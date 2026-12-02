@@ -1,5 +1,12 @@
 # FitTrack Current Project State
 
+## Journal template and dashboard quote (2026-12-02)
+
+New freeform entries on web and Flutter start with four editable Vietnamese
+headings for gratitude, joy, discomfort and improvement. Existing entries and
+prompt answers keep their previous flow. The daily quote moved below the greeting
+on both dashboards and retains existing permission and menu checks.
+
 ## Android music review fixes (2026-11-28, not yet built)
 
 - Native audio now stops in `MainActivity.onStop` instead of `onPause`; a

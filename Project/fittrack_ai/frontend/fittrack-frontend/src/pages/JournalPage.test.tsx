@@ -34,7 +34,16 @@ it("preserves prompt and entry drafts while privacy settings load, then permits 
   expect(readSessionDraft("journal-owner", "journal-entry:new")).not.toBeNull();
   await act(async () => { resolveSettings({ lockEnabled: false, reminderEnabled: false, reminderTime: "21:30", personalizedPromptsEnabled: false, aiFollowUpEnabled: false }); });
   const dialog = within(await screen.findByRole("dialog"));
+  const editor = dialog.getByRole<HTMLTextAreaElement>("textbox", { name: /Nội dung nhật ký/ });
+  expect(editor.value.split("\n").filter(line => /^\d\./.test(line))).toEqual([
+    "1. Những điều biết ơn hôm nay",
+    "2. Những điều khiến mình vui vẻ hôm nay",
+    "3. Những điều khiến mình khó chịu hôm nay",
+    "4. Những điều cần cải thiện",
+  ]);
+  expect(dialog.getByRole("button", { name: "Lưu", exact: true })).toBeDisabled();
   fireEvent.click(dialog.getByRole("button", { name: "Khôi phục nháp" }));
   expect(dialog.getByRole("textbox", { name: /Nội dung nhật ký/ })).toHaveValue("Bản nháp riêng tư");
+  expect(dialog.getByRole("button", { name: "Lưu", exact: true })).toBeEnabled();
   expect(readSessionDraft("journal-owner", "journal-prompt:prompt")).not.toBeNull();
 });

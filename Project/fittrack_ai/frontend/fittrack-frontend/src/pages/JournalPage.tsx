@@ -62,12 +62,25 @@ function PromptWriting({promptId,locked,body,mood,onBody,onMood}:{promptId:strin
  return <div className="space-y-3"><textarea aria-label="Nội dung trả lời câu hỏi hôm nay" className="min-h-56 w-full resize-y rounded-2xl border bg-white p-4 outline-none focus:border-emerald-500" placeholder="Viết vài dòng cũng được..." value={body} maxLength={20000} onChange={event=>onBody(event.target.value)}/><MoodPicker value={mood} onChange={onMood}/>{!locked&&<label className="flex items-start gap-2 text-sm text-slate-500"><input type="checkbox" checked={keep} onChange={event=>{setKeep(event.target.checked);if(!event.target.checked){clearSessionDraft(owner,name);setDraft(null)}}}/>Giữ bản nháp chữ trong tab này tối đa 12 giờ; xóa khi đăng xuất.</label>}{draft&&!locked&&<div className="flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm"><span>Có bản nháp câu trả lời.</span><Button size="sm" variant="outline" onClick={()=>{onBody(draft.body);onMood(draft.mood);setKeep(true);setDraft(null)}}>Khôi phục</Button><Button size="sm" variant="ghost" onClick={()=>{clearSessionDraft(owner,name);setDraft(null)}}>Bỏ nháp</Button></div>}</div>
 }
 
+const freeWritingHeadings = [
+  "1. Những điều biết ơn hôm nay",
+  "2. Những điều khiến mình vui vẻ hôm nay",
+  "3. Những điều khiến mình khó chịu hôm nay",
+  "4. Những điều cần cải thiện",
+];
+const freeWritingTemplate = freeWritingHeadings.map(heading => `${heading}\n- `).join("\n\n");
+
 function EntryDialog({open,entry,settings,onClose,onSaved}:{open:boolean;entry:JournalEntry|null;settings?:JournalSettings;onClose:()=>void;onSaved:()=>void}) {
  const confirm=useConfirm();
  const owner=useAuthStore(state=>state.user?.userId??"");
  const draftName=`journal-entry:${entry?.id??"new"}`;
  const [title,setTitle]=useState(entry?.title??"");
- const [body,setBody]=useState(entry?.body??"");
+ const initialBody=entry?.body??freeWritingTemplate;
+ const [body,setBody]=useState(initialBody);
+ const hasContent=entry ? !!body.trim() : body.split("\n").some(line=>{
+   const text=line.trim();
+   return text!==""&&text!=="-"&&!freeWritingHeadings.includes(text);
+ });
  const [mood,setMood]=useState<JournalMood|null>(entry?.mood??null);
  const [tagText,setTagText]=useState(entry?.tags.join(", ")??"");
  const [images,setImages]=useState<string[]>(entry?.imageUrls??[]);
@@ -83,7 +96,7 @@ function EntryDialog({open,entry,settings,onClose,onSaved}:{open:boolean;entry:J
    if(keepDraft) writeSessionDraft(owner,draftName,{title,body,mood,tagText});
  },[owner,draftName,title,body,mood,tagText,keepDraft,settings?.lockEnabled]);
  const close=async()=>{
-   const changed=title!==(entry?.title??"")||body!==(entry?.body??"")||mood!==(entry?.mood??null)||tagText!==(entry?.tags.join(", ")??"")||JSON.stringify(images)!==JSON.stringify(entry?.imageUrls??[]);
+   const changed=title!==(entry?.title??"")||body!==initialBody||mood!==(entry?.mood??null)||tagText!==(entry?.tags.join(", ")??"")||JSON.stringify(images)!==JSON.stringify(entry?.imageUrls??[]);
    if(changed&&!(await confirm(keepDraft?{title:"Đóng bài viết?",description:"Chữ đã giữ trong bản nháp của tab; ảnh mới sẽ không được giữ.",confirmText:"Đóng",cancelText:"Viết tiếp"}:{title:"Bỏ thay đổi chưa lưu?",description:"Nội dung vừa sửa trong bài viết sẽ mất.",confirmText:"Bỏ thay đổi",cancelText:"Viết tiếp",destructive:true})))return;
    onClose();
  };
@@ -96,7 +109,7 @@ function EntryDialog({open,entry,settings,onClose,onSaved}:{open:boolean;entry:J
  };
  const askFollowUp=async()=>{setAsking(true);try{setFollowUp((await journal.getJournalFollowUp(body)).question)}catch{toast.error("Hãy bật Đồng ý AI trong Hồ sơ")}finally{setAsking(false)}};
  const submit=async(event:FormEvent)=>{
-   event.preventDefault();if(busy)return;setBusy(true);
+   event.preventDefault();if(busy||!hasContent)return;setBusy(true);
    try {
      const payload={origin:entry?.origin??"FREEFORM" as JournalOrigin,promptId:entry?.prompt?.id,entryDate:entry?.entryDate,title,body,mood,tags,imageUrls:images};
      if(entry)await journal.updateJournalEntry(entry.id,payload);else await journal.createJournalEntry(payload);
@@ -108,7 +121,7 @@ function EntryDialog({open,entry,settings,onClose,onSaved}:{open:boolean;entry:J
    <label className="block space-y-2 text-sm font-medium"><span>Nội dung nhật ký *</span><textarea className="min-h-64 w-full rounded-2xl border p-4 font-normal" required maxLength={20000} value={body} onChange={event=>{setBody(event.target.value);setFollowUp("")}} placeholder="Bạn đang nghĩ gì?"/></label>
    {settings?.lockEnabled===false?<label className="flex items-start gap-2 text-sm text-slate-600"><input className="mt-1" type="checkbox" checked={keepDraft} onChange={event=>{setKeepDraft(event.target.checked);if(!event.target.checked){clearSessionDraft(owner,draftName);setRecoverable(null)}}}/><span>Giữ bản nháp trong tab này. Không nên bật trên máy dùng chung.</span></label>:<p className="text-xs text-slate-500">Nhật ký có PIN: nhớ lưu trước khi rời trang.</p>}
    <details open={!!entry?.title||!!entry?.mood||!!entry?.tags.length||!!entry?.imageUrls.length} className="rounded-xl border p-3"><summary className="cursor-pointer text-sm font-semibold">Thêm tiêu đề, tâm trạng, nhãn hoặc ảnh (tùy chọn)</summary><div className="mt-4 space-y-4"><label className="block space-y-1 text-sm">Tiêu đề<Input placeholder="Đặt tên cho trang nhật ký" value={title} onChange={event=>setTitle(event.target.value)}/></label><MoodPicker value={mood} onChange={setMood}/><label className="block space-y-1 text-sm">Nhãn<Input placeholder="Gia đình, công việc..." value={tagText} onChange={event=>setTagText(event.target.value)}/></label><label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed p-3 text-sm"><ImagePlus className="size-4"/>Thêm ảnh (tối đa 4)<input hidden type="file" accept="image/*" multiple onChange={event=>files(event.target.files)}/></label>{images.length>0&&<div className="flex flex-wrap gap-2">{images.map((url,index)=><button type="button" key={index} aria-label={`Xóa ảnh ${index+1}`} onClick={()=>setImages(values=>values.filter((_,n)=>n!==index))}><img src={url} alt={`Ảnh nhật ký ${index+1}`} className="h-20 w-20 rounded-lg object-cover"/></button>)}</div>}</div></details>
-   {settings?.aiFollowUpEnabled&&body.trim()&&<Button type="button" variant="outline" disabled={asking} onClick={askFollowUp}><Sparkles className="size-4"/>{asking?"Đang suy nghĩ...":"Gợi ý đào sâu"}</Button>}
+   {settings?.aiFollowUpEnabled&&hasContent&&<Button type="button" variant="outline" disabled={asking} onClick={askFollowUp}><Sparkles className="size-4"/>{asking?"Đang suy nghĩ...":"Gợi ý đào sâu"}</Button>}
    {followUp&&<div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4"><p className="text-sm font-semibold">Muốn đào sâu hơn?</p><p className="mt-2 leading-6">{followUp}</p><Button type="button" className="mt-3" size="sm" variant="outline" onClick={()=>{setBody(value=>`${value.trim()}\n\n${followUp}\n`);setFollowUp("")}}>Viết tiếp với câu này</Button></div>}
- </div><DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={close}>Đóng</Button><Button disabled={busy||!body.trim()}><Save className="size-4"/>{busy?"Đang lưu...":"Lưu"}</Button></DialogFooter></form></DialogContent></Dialog>
+ </div><DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={close}>Đóng</Button><Button disabled={busy||!hasContent}><Save className="size-4"/>{busy?"Đang lưu...":"Lưu"}</Button></DialogFooter></form></DialogContent></Dialog>
 }

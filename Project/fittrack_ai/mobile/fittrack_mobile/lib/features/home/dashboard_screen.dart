@@ -52,10 +52,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          PageIntro(
-            title: 'Xin chào, ${user.fullName}',
-          ),
+          PageIntro(title: 'Xin chào, ${user.fullName}'),
           const SizedBox(height: 20),
+          if (context.watch<MobileMenuController>().allows('quotes', user)) ...[
+            const DailyQuoteCard(),
+            const SizedBox(height: 20),
+          ],
           if (data!['coachInsight'] != null &&
               (user.fitnessEnabled || user.healthEnabled || user.isAdmin)) ...[
             Card(
@@ -112,10 +114,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 12),
-          ],
-          if (context.watch<MobileMenuController>().allows('quotes', user)) ...[
-            const DailyQuoteCard(),
-            const SizedBox(height: 20),
           ],
           if (!user.fitnessEnabled && !user.healthEnabled && !user.isAdmin)
             const Card(

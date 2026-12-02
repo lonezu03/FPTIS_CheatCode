@@ -218,9 +218,7 @@ class _JournalScreenState extends State<JournalScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Lưu trữ trang này?'),
-        content: const Text(
-          'Trang sẽ được ẩn khỏi lịch sử.',
-        ),
+        content: const Text('Trang sẽ được ẩn khỏi lịch sử.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -324,10 +322,7 @@ class _JournalScreenState extends State<JournalScreen> {
             ?.copyWith(fontWeight: FontWeight.w800),
       ),
       const SizedBox(height: 8),
-      const Text(
-        'Nhập PIN Nhật ký của bạn.',
-        textAlign: TextAlign.center,
-      ),
+      const Text('Nhập PIN Nhật ký của bạn.', textAlign: TextAlign.center),
       const SizedBox(height: 24),
       TextField(
         controller: _pinController,
@@ -780,12 +775,30 @@ class _JournalEntrySheet extends StatefulWidget {
 }
 
 class _JournalEntrySheetState extends State<_JournalEntrySheet> {
+  static const freeWritingHeadings = [
+    '1. Những điều biết ơn hôm nay',
+    '2. Những điều khiến mình vui vẻ hôm nay',
+    '3. Những điều khiến mình khó chịu hôm nay',
+    '4. Những điều cần cải thiện',
+  ];
+  static final freeWritingTemplate = freeWritingHeadings
+      .map((heading) => '$heading\n- ')
+      .join('\n\n');
+
   late final TextEditingController title;
   late final TextEditingController body;
   late final TextEditingController tags;
   String? mood;
   List<String> images = [];
   bool busy = false;
+  bool get hasContent => widget.entry != null
+      ? body.text.trim().isNotEmpty
+      : body.text.split('\n').any((line) {
+          final text = line.trim();
+          return text.isNotEmpty &&
+              text != '-' &&
+              !freeWritingHeadings.contains(text);
+        });
 
   @override
   void initState() {
@@ -793,7 +806,11 @@ class _JournalEntrySheetState extends State<_JournalEntrySheet> {
     title = TextEditingController(
       text: widget.entry?['title']?.toString() ?? '',
     );
-    body = TextEditingController(text: widget.entry?['body']?.toString() ?? '');
+    body = TextEditingController(
+      text: widget.entry == null
+          ? freeWritingTemplate
+          : widget.entry!['body']?.toString() ?? '',
+    );
     tags = TextEditingController(
       text: ((widget.entry?['tags'] as List?) ?? const []).join(', '),
     );
@@ -830,7 +847,7 @@ class _JournalEntrySheetState extends State<_JournalEntrySheet> {
   }
 
   Future<void> save() async {
-    if (body.text.trim().isEmpty) return;
+    if (busy || !hasContent) return;
     setState(() => busy = true);
     try {
       final entry = widget.entry;
@@ -912,6 +929,7 @@ class _JournalEntrySheetState extends State<_JournalEntrySheet> {
           ),
           TextField(
             controller: body,
+            onChanged: (_) => setState(() {}),
             minLines: 7,
             maxLines: 14,
             maxLength: 20000,
@@ -973,7 +991,7 @@ class _JournalEntrySheetState extends State<_JournalEntrySheet> {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: busy ? null : save,
+              onPressed: busy || !hasContent ? null : save,
               icon: const Icon(Icons.save_outlined),
               label: const Text('Lưu trang Nhật ký'),
             ),

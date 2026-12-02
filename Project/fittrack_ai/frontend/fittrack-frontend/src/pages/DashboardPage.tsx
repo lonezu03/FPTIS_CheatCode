@@ -101,6 +101,8 @@ export default function DashboardPage() {
         </Card>
       )}
 
+      {can.quote && <SectionBoundary title="Câu nói hôm nay"><DailyQuoteCard /></SectionBoundary>}
+
       {hasActionSections && (
         <div className="grid gap-4 lg:grid-cols-2">
           {can.todo && <SectionBoundary title="Việc hôm nay"><TodayTodosSection onAdd={() => setQuickAdd({ tab: "todo" })} /></SectionBoundary>}
@@ -110,8 +112,6 @@ export default function DashboardPage() {
           {can.finance && <SectionBoundary title="Chi tiêu"><TodayFinanceSection onAdd={() => setQuickAdd({ tab: "finance" })} /></SectionBoundary>}
         </div>
       )}
-
-      {can.quote && <SectionBoundary title="Câu nói hôm nay"><DailyQuoteCard /></SectionBoundary>}
 
       {(can.health || can.fitness) && <SectionBoundary title="Tiến độ"><ProgressOverview health={can.health} fitness={can.fitness} today={todayQuery} /></SectionBoundary>}
 
