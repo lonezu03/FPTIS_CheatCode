@@ -41,9 +41,9 @@ it("preserves prompt and entry drafts while privacy settings load, then permits 
     "3. Những điều khiến mình khó chịu hôm nay",
     "4. Những điều cần cải thiện",
   ]);
-  expect(dialog.getByRole("button", { name: "Lưu", exact: true })).toBeDisabled();
+  expect(dialog.getByRole("button", { name: /^Lưu$/ })).toBeDisabled();
   fireEvent.click(dialog.getByRole("button", { name: "Khôi phục nháp" }));
   expect(dialog.getByRole("textbox", { name: /Nội dung nhật ký/ })).toHaveValue("Bản nháp riêng tư");
-  expect(dialog.getByRole("button", { name: "Lưu", exact: true })).toBeEnabled();
+  expect(dialog.getByRole("button", { name: /^Lưu$/ })).toBeEnabled();
   expect(readSessionDraft("journal-owner", "journal-prompt:prompt")).not.toBeNull();
 });
