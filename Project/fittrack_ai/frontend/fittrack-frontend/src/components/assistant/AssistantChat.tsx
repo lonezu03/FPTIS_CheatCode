@@ -76,7 +76,7 @@ export default function AssistantChat() {
   }, [messages, open]);
 
   const chatMutation = useMutation({
-    mutationFn: chatWithAssistant,
+    mutationFn: ({ messages, xingchiConsent }: { messages: AssistantApiMessage[]; xingchiConsent: boolean }) => chatWithAssistant(messages, xingchiConsent),
     onSuccess: (response) => {
       setMessages((current) => [
         ...current,
@@ -165,6 +165,8 @@ export default function AssistantChat() {
     if (!privacyQuery.data?.consented || !content || chatMutation.isPending) {
       return;
     }
+    const xingchiConsent = privacyQuery.data.chatProvider === "xingchi";
+    if (xingchiConsent && !window.confirm("Đồng ý gửi hội thoại và dữ liệu FitTrack liên quan tới Xingchi để trả lời câu hỏi này?")) return;
     const userMessage: UiMessage = {
       id: crypto.randomUUID(),
       role: "user",
@@ -180,7 +182,7 @@ export default function AssistantChat() {
         content: messageContent,
       }))
       .slice(-20);
-    chatMutation.mutate(apiMessages);
+    chatMutation.mutate({ messages: apiMessages, xingchiConsent });
   };
 
   const dismissAction = (messageId: string) => {
@@ -239,7 +241,7 @@ export default function AssistantChat() {
                   Quyền riêng tư và dữ liệu AI
                 </div>
                 <p className="mt-2 leading-5">
-                  AnCai chỉ gửi dữ liệu cần thiết cho câu hỏi hiện tại tới Gemini. Không gửi email
+                  AnCai chỉ gửi dữ liệu cần thiết cho câu hỏi hiện tại tới {privacyQuery.data?.chatProvider === "xingchi" ? "Xingchi" : "Gemini"}. Không gửi email
                   hoặc tên của bạn.
                 </p>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5">

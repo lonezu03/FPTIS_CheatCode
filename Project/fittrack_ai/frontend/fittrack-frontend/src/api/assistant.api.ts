@@ -30,12 +30,14 @@ export type AssistantPrivacyResponse = {
   consentedAt: string | null;
   dataCategories: string[];
   retentionPolicy: string;
+  chatProvider?: "gemini" | "xingchi";
 };
 
 export async function chatWithAssistant(
   messages: AssistantApiMessage[],
+  xingchiConsent = false,
 ): Promise<AssistantChatResponse> {
-  const response = await api.post<AssistantChatResponse>("/assistant/chat", { messages });
+  const response = await api.post<AssistantChatResponse>("/assistant/chat", { messages, xingchiConsent });
   return response.data;
 }
 

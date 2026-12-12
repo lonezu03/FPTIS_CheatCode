@@ -382,6 +382,7 @@ public class TodoService {
                     || (active && taskDate != null && taskDate.isBefore(today))
                     || (todo.getStatus() == Todo.TodoStatus.DONE && todo.getCompletedAt() != null
                             && todo.getCompletedAt().toLocalDate().equals(today));
+            case "ACTIVE" -> active;
             case "OVERDUE" -> active && todo.getDueAt() != null && todo.getDueAt().isBefore(LocalDateTime.now(BUSINESS_ZONE));
             case "UPCOMING" -> active && taskDate != null && taskDate.isAfter(today);
             default -> true;

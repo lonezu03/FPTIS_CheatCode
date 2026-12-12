@@ -27,7 +27,7 @@ class _PlannerScreenState extends State<PlannerScreen>
   int calendarForwardDays = 60;
   Object? todoError;
   Object? scheduleError;
-  String todoView = 'TODAY';
+  String todoView = 'ACTIVE';
   String todoStatus = 'ALL';
   String todoCategory = 'ALL';
 
@@ -330,6 +330,8 @@ class _PlannerScreenState extends State<PlannerScreen>
       final isDone = todo['status'] == 'DONE';
       final matchesView =
           todoView == 'ALL' ||
+          (todoView == 'ACTIVE' &&
+              (todo['status'] == 'OPEN' || todo['status'] == 'IN_PROGRESS')) ||
           (todoView == 'TODAY' && date == today) ||
           (todoView == 'OVERDUE' &&
               !isDone &&
@@ -651,7 +653,7 @@ class _TodoFilters extends StatelessWidget {
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
-          children: ['TODAY', 'OVERDUE', 'UPCOMING', 'ALL']
+          children: ['ACTIVE', 'TODAY', 'OVERDUE', 'UPCOMING', 'ALL']
               .map(
                 (item) => Padding(
                   padding: const EdgeInsets.only(right: 6),
@@ -1531,6 +1533,7 @@ String _viewLabel(String value) =>
       'TODAY': 'Hôm nay',
       'OVERDUE': 'Quá hạn',
       'UPCOMING': 'Sắp tới',
+      'ACTIVE': 'Chưa hoàn thành',
       'ALL': 'Tất cả',
     }[value] ??
     value;

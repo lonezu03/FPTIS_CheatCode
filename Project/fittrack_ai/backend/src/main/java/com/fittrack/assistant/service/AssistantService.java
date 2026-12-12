@@ -36,6 +36,9 @@ public class AssistantService {
 
     public ChatResponse chat(User user, ChatRequest request) {
         requireConsent(user);
+        if ("xingchi".equals(chatProvider()) && !request.xingchiConsent()) {
+            throw new AccessDeniedException("Hãy đồng ý gửi dữ liệu tới Xingchi trước khi dùng trợ lý.");
+        }
         int totalCharacters = request.messages()
                 .stream()
                 .mapToInt(message -> message.content().length())
@@ -62,6 +65,8 @@ public class AssistantService {
         }
         return new ChatResponse(reply, action, geminiClient.getModel());
     }
+
+    public String chatProvider() { return geminiClient.getProvider(); }
 
     public ExecuteActionResponse execute(
             User user,

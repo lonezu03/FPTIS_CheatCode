@@ -226,6 +226,9 @@ class _FinanceScreenState extends State<FinanceScreen>
                               final cameraFile = useCamera
                                   ? await ImagePicker().pickImage(
                                       source: ImageSource.camera,
+                                      maxWidth: 1600,
+                                      maxHeight: 2000,
+                                      imageQuality: 85,
                                     )
                                   : null;
                               final file = useCamera

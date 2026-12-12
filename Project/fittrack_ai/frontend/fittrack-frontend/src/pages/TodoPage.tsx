@@ -46,7 +46,7 @@ const weekDays: Array<{ value: string; label: string }> = [
   { value: 'THURSDAY', label: 'T5' }, { value: 'FRIDAY', label: 'T6' }, { value: 'SATURDAY', label: 'T7' }, { value: 'SUNDAY', label: 'CN' },
 ];
 
-type View = 'ALL' | 'TODAY' | 'OVERDUE' | 'UPCOMING';
+type View = 'ACTIVE' | 'ALL' | 'TODAY' | 'OVERDUE' | 'UPCOMING';
 type StatusFilter = 'ALL' | 'OPEN' | 'IN_PROGRESS' | 'DONE';
 type Draft = {
   title: string;
@@ -89,7 +89,7 @@ function TodoWorkspace() {
   const ownerId = useAuthStore(state => state.user?.userId);
   const storageKey = `fittrack:todo:${ownerId ?? 'anonymous'}`;
   const [preferences] = useState(() => readPlannerStorage<{ view?: View; status?: StatusFilter; category?: 'ALL' | TodoCategory }>(storageKey + ':filters'));
-  const [view, setView] = useState<View>(preferences?.view && ['ALL', 'TODAY', 'OVERDUE', 'UPCOMING'].includes(preferences.view) ? preferences.view : 'TODAY');
+  const [view, setView] = useState<View>(preferences?.view && ['ACTIVE', 'ALL', 'TODAY', 'OVERDUE', 'UPCOMING'].includes(preferences.view) ? preferences.view : 'ACTIVE');
   const [status, setStatus] = useState<StatusFilter>(preferences?.status && ['ALL', 'OPEN', 'IN_PROGRESS', 'DONE'].includes(preferences.status) ? preferences.status : 'ALL');
   const [category, setCategory] = useState<'ALL' | TodoCategory>(preferences?.category && ['ALL', ...categories.map(item => item.value)].includes(preferences.category) ? preferences.category : 'ALL');
   const [page, setPage] = useState(1);
@@ -251,7 +251,7 @@ function TodoWorkspace() {
       <Card>
         <CardHeader className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><CardTitle>Kế hoạch công việc cá nhân</CardTitle><p className="mt-1 text-sm text-muted-foreground">Deadline không thay thế cho giờ bắt đầu, thời lượng hay lời nhắc.</p></div><Button onClick={resetEditor} variant="outline"><Plus className="mr-2 size-4" />Việc mới</Button></div>
-          <div className="flex flex-wrap gap-2">{([['TODAY', `Hôm nay (${counts.today})`], ['OVERDUE', `Quá hạn (${counts.overdue})`], ['UPCOMING', `Sắp tới (${counts.upcoming})`], ['ALL', `Tất cả (${counts.all})`]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={view === value} onClick={() => { setView(value); setPage(1); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${view === value ? 'border-emerald-600 bg-emerald-600 text-white' : 'bg-background text-muted-foreground hover:border-emerald-300'}`}>{label}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{([['ACTIVE', 'Chưa hoàn thành'], ['TODAY', `Hôm nay (${counts.today})`], ['OVERDUE', `Quá hạn (${counts.overdue})`], ['UPCOMING', `Sắp tới (${counts.upcoming})`], ['ALL', `Tất cả (${counts.all})`]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={view === value} onClick={() => { setView(value); setPage(1); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${view === value ? 'border-emerald-600 bg-emerald-600 text-white' : 'bg-background text-muted-foreground hover:border-emerald-300'}`}>{label}</button>)}</div>
           <div className="flex flex-wrap gap-2"><select aria-label="Lọc trạng thái" value={status} onChange={event => { setStatus(event.target.value as StatusFilter); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="ALL">Mọi trạng thái</option><option value="OPEN">Chưa làm</option><option value="IN_PROGRESS">Đang làm</option><option value="DONE">Đã xong</option></select><select aria-label="Lọc danh mục" value={category} onChange={event => { setCategory(event.target.value as 'ALL' | TodoCategory); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="ALL">Mọi danh mục</option>{categories.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div>
         </CardHeader>
         <CardContent className="space-y-3">

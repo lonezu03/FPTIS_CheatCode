@@ -1,5 +1,26 @@
 # FitTrack Current Project State
 
+## 2026-12-13: Xingchi chat, capture UX and active Todo view
+
+- Chat supports optional `ASSISTANT_PROVIDER=xingchi` via Responses API;
+  set `XINGCHI_API_KEY` server-side and optionally `XINGCHI_MODEL`. Gemini
+  remains the default and still handles photo recognition and journal text.
+  Confirm chatbot text and proposed actions on staging with a test account
+  before enabling Xingchi in production; local CLI smoke is not backend E2E.
+  Web/mobile explicitly confirm each Xingchi send; older clients cannot send
+  chats when this provider is active without the new consent field.
+- Browser meal and receipt images now preview before sending with separate
+  capture/file inputs; Android receipt capture resizes photos.
+  Existing result-review and explicit save flows remain.
+- Shared exercise catalog adds eight gym entries through its existing
+  idempotent startup seeder. Web/mobile flute diagrams clarify open/closed holes.
+- Todo adds `ACTIVE` (OPEN + IN_PROGRESS, any date); web defaults to this
+  when no filter preference exists, and mobile defaults to it on entry.
+  Deploy the backend with ACTIVE support before deploying the web.
+- Verification: web build and 83 Flutter tests passed on an intermediate patch;
+  Maven blocked by invalid JAVA_HOME (PATH exposes only Java 17). Re-run backend
+  tests with JDK 21 and do a physical-device camera check before release.
+
 ## Journal template and dashboard quote (2026-12-02)
 
 New freeform entries on web and Flutter start with four editable Vietnamese

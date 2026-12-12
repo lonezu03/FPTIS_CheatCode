@@ -77,6 +77,8 @@ export default function TransactionDialog({
   const [form, setForm] = useState<TransactionForm>(() => copyFrom ? transactionFormFromTemplate(copyFrom, accounts) : transactionFormFrom(initial));
   useEffect(() => { if (!recovery && !saved.current) writeConvenience(draftKey, hasDraftContent(form) ? form : null); }, [draftKey, form, recovery]);
   const [receiptWarning, setReceiptWarning] = useState<string | null>(null);
+  const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
+  const readingReceipt = useRef(false);
   // A receipt result is ignored when the user edited the form while it was being read.
   const formRevision = useRef(0);
   const analysisRevision = useRef(0);
@@ -102,13 +104,14 @@ export default function TransactionDialog({
     onError: (error) => toast.error(getApiErrorMessage(error, "Không thể đọc ảnh hóa đơn.")),
   });
   const onReceiptSelected = (file?: File) => {
-    if (!file) return;
+    if (!file || readingReceipt.current || receiptMutation.isPending) return;
     if (!RECEIPT_TYPES.includes(file.type)) { toast.error("Chỉ hỗ trợ ảnh PNG, JPEG, WebP, AVIF hoặc GIF."); return; }
     if (file.size > RECEIPT_MAX_BYTES) { toast.error("Ảnh phải nhỏ hơn 1,5 MB."); return; }
-    analysisRevision.current = formRevision.current;
+    readingReceipt.current = true;
     const reader = new FileReader();
-    reader.onload = () => { if (typeof reader.result === "string") receiptMutation.mutate(reader.result); };
+    reader.onload = () => { if (typeof reader.result === "string") { setReceiptPreview(reader.result); setReceiptWarning(null); } };
     reader.onerror = () => toast.error("Không thể đọc file ảnh.");
+    reader.onloadend = () => { readingReceipt.current = false; };
     reader.readAsDataURL(file);
   };
   const mutation = useMutation({
@@ -172,8 +175,16 @@ export default function TransactionDialog({
         )}
         <form id="finance-transaction" className="grid gap-4 sm:grid-cols-2" onChange={() => { formRevision.current += 1; }} onSubmit={(event) => { event.preventDefault(); if (!receiptMutation.isPending && !mutation.isPending && valid) mutation.mutate(); }}>
           {!initial && <div className="sm:col-span-2 rounded-xl border p-3 space-y-2">
-            <label className="text-sm font-medium" htmlFor="finance-receipt">Chụp hoặc tải ảnh hóa đơn để điền nhanh</label>
-            <input id="finance-receipt" className="block w-full text-sm" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" capture="environment" disabled={receiptMutation.isPending} onChange={(event) => { onReceiptSelected(event.target.files?.[0]); event.target.value = ""; }} />
+            <p className="text-sm font-medium">Điền nhanh từ ảnh hóa đơn</p>
+            <div className="flex flex-wrap gap-2">
+              <label className="rounded-md border px-3 py-2 text-sm">Chụp ảnh<input aria-label="Chụp ảnh hóa đơn" className="sr-only" type="file" accept="image/*" capture="environment" disabled={receiptMutation.isPending} onChange={(event) => { onReceiptSelected(event.target.files?.[0]); event.target.value = ""; }} /></label>
+              <label className="rounded-md border px-3 py-2 text-sm">Chọn ảnh<input aria-label="Chọn ảnh hóa đơn" className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" disabled={receiptMutation.isPending} onChange={(event) => { onReceiptSelected(event.target.files?.[0]); event.target.value = ""; }} /></label>
+            </div>
+            {receiptPreview && <div className="flex flex-wrap items-center gap-2">
+              <img src={receiptPreview} alt="Ảnh hóa đơn đã chọn" className="h-24 w-24 rounded-md object-contain" />
+              <Button type="button" variant="outline" disabled={receiptMutation.isPending} onClick={() => { analysisRevision.current = formRevision.current; receiptMutation.mutate(receiptPreview); }}>Đọc hóa đơn</Button>
+              <Button type="button" variant="outline" disabled={receiptMutation.isPending} onClick={() => { setReceiptPreview(null); setReceiptWarning(null); }}>Bỏ ảnh</Button>
+            </div>}
             <p className="text-xs text-muted-foreground">{receiptMutation.isPending ? "Đang đọc hóa đơn..." : receiptWarning ?? "Tạo bản nháp để bạn kiểm tra trước khi lưu."}</p>
           </div>}
           <Field label="Số tiền (VND)" required className="sm:col-span-2">

@@ -79,7 +79,8 @@ public class AssistantController {
                         "Đơn cơm và số dư chỉ khi hỏi về đặt cơm",
                         "Tên đồng nghiệp chỉ khi yêu cầu đặt hoặc trả hộ"
                 ),
-                "FitTrack không lưu nội dung hội thoại ở backend; trình duyệt chỉ giữ hội thoại đến khi tải lại hoặc người dùng xóa."
+                "FitTrack không lưu nội dung hội thoại ở backend; trình duyệt chỉ giữ hội thoại đến khi tải lại hoặc người dùng xóa.",
+                assistantService.chatProvider()
         );
     }
 }

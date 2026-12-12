@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -72,6 +73,39 @@ class GeminiChatClientTest {
     @AfterEach
     void tearDown() {
         server.stop(0);
+    }
+
+    @Test
+    void mapsXingchiResponsesAndDisablesResponseStorage() throws Exception {
+        server.createContext("/v1/responses", exchange -> {
+            requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] body = """
+                    {"status":"completed","output":[
+                      {"type":"message","content":[{"type":"output_text","text":"Đã chuẩn bị đề xuất."}]},
+                      {"type":"function_call","name":"create_meal_log","arguments":"{}"}
+                    ]}
+                    """.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        var mapper = JsonMapper.builderWithJackson2Defaults().build();
+        var client = new GeminiChatClient(mapper, "", "gemini-test", baseUrl);
+        ReflectionTestUtils.setField(client, "provider", "xingchi");
+        ReflectionTestUtils.setField(client, "xingchiKey", "test-key");
+        ReflectionTestUtils.setField(client, "xingchiModel", "xingchi-test");
+        ReflectionTestUtils.setField(client, "xingchiBase", baseUrl);
+
+        var result = client.respond(List.of(new ChatMessage("user", "Đề xuất một bữa ăn")), "{}");
+
+        assertEquals("Đã chuẩn bị đề xuất.", result.reply());
+        assertEquals("create_meal_log", result.toolCall().name());
+        var sent = mapper.readTree(requestBody.get());
+        assertEquals("xingchi-test", sent.path("model").asText());
+        assertEquals("user", sent.path("input").path(1).path("role").asText());
+        assertEquals("function", sent.path("tools").path(0).path("type").asText());
+        assertTrue(sent.path("tools").path(0).path("parameters").isObject());
+        assertEquals(false, sent.path("store").asBoolean(true));
     }
 
     @Test

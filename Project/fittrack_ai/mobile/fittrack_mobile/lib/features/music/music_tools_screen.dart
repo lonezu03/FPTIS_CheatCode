@@ -559,7 +559,7 @@ class _MusicToolsScreenState extends State<MusicToolsScreen>
       Text(
         '${_pitchLabel(_fluteTarget)} · ${musicPitchHz(_fluteTarget).toStringAsFixed(1)} Hz',
       ),
-      const Text('Lỗ 1 gần miệng thổi. Lỗ tô đậm cần bịt kín.'),
+      const Text('Lỗ 1 gần miệng thổi. ● Bịt kín · ○ Để mở.'),
       Wrap(
         spacing: 8,
         runSpacing: 8,

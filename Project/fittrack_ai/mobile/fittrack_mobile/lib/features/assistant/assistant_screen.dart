@@ -82,6 +82,21 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Future<void> _send() async {
     final text = input.text.trim();
     if (text.isEmpty || sending || privacy?['consented'] != true) return;
+    final useXingchi = privacy?['chatProvider'] == 'xingchi';
+    if (useXingchi) {
+      final agreed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Gửi câu hỏi tới Xingchi?'),
+          content: const Text('Xingchi sẽ nhận hội thoại và dữ liệu FitTrack liên quan để trả lời câu hỏi này.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Hủy')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Đồng ý gửi')),
+          ],
+        ),
+      );
+      if (!mounted || agreed != true || sending || input.text.trim() != text || privacy?['consented'] != true) return;
+    }
     setState(() {
       messages.add(_ChatMessage(role: 'user', content: text));
       input.clear();
@@ -95,6 +110,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       final raw = await context.read<ApiClient>().post(
         '/assistant/chat',
         data: {
+          'xingchiConsent': useXingchi,
           'messages': payload.length > 20
               ? payload.sublist(payload.length - 20)
               : payload,
@@ -230,8 +246,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      const Text(
-                        'AnCai chỉ gửi dữ liệu cần thiết cho câu hỏi hiện tại tới Gemini; không gửi email hoặc tên của bạn.',
+                      Text(
+                        'AnCai chỉ gửi dữ liệu cần thiết cho câu hỏi hiện tại tới ${privacy?['chatProvider'] == 'xingchi' ? 'Xingchi' : 'Gemini'}; không gửi email hoặc tên của bạn.',
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 16),

@@ -389,16 +389,18 @@ function MealEditor({ open, mealType, date, log, draftItems, foods: initialFoods
     setPhotoAnalysis(data);
     setPhotoMatches(data.items.map(item => ({ ...item, foodId: foods.filter(food => normalizeFoodName(food.name) === normalizeFoodName(item.name)).length === 1 ? foods.find(food => normalizeFoodName(food.name) === normalizeFoodName(item.name))!.id : "" })));
   }, onError: showMutationError("Không thể phân tích ảnh món ăn") });
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const handlePhoto = async (file?: File) => {
     if (!file || photoReading.current || photoMutation.isPending) return;
     if (!["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"].includes(file.type)) { toast.error("Chỉ hỗ trợ ảnh PNG, JPEG, WebP, GIF hoặc AVIF."); return; }
     if (file.size === 0 || file.size > 1_500_000) { toast.error("Ảnh phải có dung lượng tối đa 1,5 MB."); return; }
     photoReading.current = true;
+    setPhotoPreview(null);
+    setPhotoAnalysis(null);
+    setPhotoMatches([]);
     try {
       const dataUri = await fileToDataUri(file);
-      setPhotoAnalysis(null);
-      setPhotoMatches([]);
-      photoMutation.mutate(dataUri);
+      setPhotoPreview(dataUri);
     } catch { toast.error("Không thể đọc ảnh. Vui lòng chọn ảnh khác."); }
     finally { photoReading.current = false; }
   };
@@ -432,7 +434,16 @@ function MealEditor({ open, mealType, date, log, draftItems, foods: initialFoods
             setItems(available); setRecovery(null);
           }} disabled={hydrated.some(result => result.isFetching)}>Khôi phục bản nháp</Button><Button size="sm" variant="outline" onClick={() => { writeConvenience(draftKey, null); setRecovery(null); }}>Bỏ bản nháp cũ</Button></div></div>}
           <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_auto_auto]"><Input placeholder="Nhập hoặc quét mã vạch" aria-label="Mã vạch" value={barcode} onChange={event => setBarcode(event.target.value)} /><Button variant="outline" disabled={!barcode.trim() || barcodeMutation.isPending} onClick={() => barcodeMutation.mutate()}><ScanLine className="size-4" /> Tra mã</Button><label className={`inline-flex h-10 items-center justify-center gap-2 rounded-md border bg-background px-4 text-sm font-medium ${photoMutation.isPending ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted"}`}><Camera className="size-4" /> Phân tích ảnh<input className="hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" capture="environment" disabled={photoMutation.isPending} onChange={event => { void handlePhoto(event.target.files?.[0]); event.target.value = ""; }} /></label></div>
-          {photoMutation.isPending && <p className="mb-3 text-xs text-emerald-700">Gemini đang phân tích ảnh…</p>}
+          <label className="mb-3 inline-flex cursor-pointer rounded-md border px-3 py-2 text-sm focus-within:ring-2">
+            Chọn ảnh bữa ăn
+            <input aria-label="Chọn ảnh bữa ăn" className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" disabled={photoMutation.isPending} onChange={event => { void handlePhoto(event.target.files?.[0]); event.target.value = ""; }} />
+          </label>
+          {photoPreview && <div className="mb-3 flex flex-wrap items-center gap-2">
+            <img src={photoPreview} alt="Ảnh bữa ăn đã chọn" className="h-24 w-24 rounded-md object-cover" />
+            <Button variant="outline" disabled={photoMutation.isPending} onClick={() => { setPhotoAnalysis(null); setPhotoMatches([]); photoMutation.mutate(photoPreview); }}>Phân tích ảnh</Button>
+            <Button variant="outline" disabled={photoMutation.isPending} onClick={() => { setPhotoPreview(null); setPhotoAnalysis(null); setPhotoMatches([]); }}>Bỏ ảnh</Button>
+          </div>}
+          {photoMutation.isPending && <p className="mb-3 text-xs text-emerald-700">Đang phân tích ảnh…</p>}
           {photoAnalysis && <div className="mb-3 space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs"><p className="font-semibold">Ước tính từ ảnh — chọn món tương ứng trước khi thêm vào bản nháp</p>{photoMatches.map((item, index) => <div key={`${item.name}-${index}`} className="grid gap-1 sm:grid-cols-2"><span>{item.name}: khoảng {item.estimatedGrams ?? "?"}g, {item.calories ?? "?"} kcal</span><select aria-label={`Món trong kho cho ${item.name}`} className="h-9 min-w-0 rounded-md border bg-background px-2" value={item.foodId} onChange={event => setPhotoMatches(current => current.map((value, position) => position === index ? { ...value, foodId: event.target.value } : value))}><option value="">Chọn món trong kho (hoặc bỏ qua)</option>{foods.map(food => <option key={food.id} value={food.id}>{food.name}</option>)}</select></div>)}<p className="text-muted-foreground">{photoAnalysis.note}</p><Button type="button" size="sm" disabled={!photoMatches.some(item => item.foodId)} onClick={applyPhotoMatches}>Thêm món đã chọn vào bản nháp</Button><p className="text-muted-foreground">Món chưa nhận ra được, hãy tìm hoặc tạo trong kho thực phẩm.</p></div>}
           {photoAnalysis && <p className="mb-3 text-xs text-amber-800">Ảnh chỉ ước tính, hãy chỉnh lại số lượng trước khi lưu.</p>}
           <Input

@@ -9,7 +9,7 @@ import type { FluteNote } from "./flute-data";
 export default function FluteFingering({ note, compact = false, className }: { note: FluteNote; compact?: boolean; className?: string }) {
   const gradientId = `bamboo-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const width = 340;
-  const height = compact ? 64 : 78;
+  const height = compact ? 64 : 89;
   const mid = 32;
   const holeX = (hole: number) => 118 + (hole - 1) * 34;
   const label = note.covered.map((covered, index) => `lỗ ${index + 1} ${covered ? "bịt" : "mở"}`).join(", ");
@@ -40,6 +40,9 @@ export default function FluteFingering({ note, compact = false, className }: { n
           </text>
         </g>
       ))}
+      {!compact && <text x={width / 2} y={80} textAnchor="middle" fontSize={12} fill="currentColor">
+        ● Bịt kín   ○ Để mở
+      </text>}
     </svg>
   );
 }

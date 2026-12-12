@@ -30,6 +30,7 @@ public final class TodoFilters {
                         cb.and(cb.equal(root.get("status"), Todo.TodoStatus.DONE),
                                 cb.greaterThanOrEqualTo(root.get("completedAt"), day),
                                 cb.lessThan(root.get("completedAt"), tomorrow))));
+                case "ACTIVE" -> predicates.add(active);
                 case "OVERDUE" -> predicates.add(cb.and(active, cb.lessThan(root.get("dueAt"), now)));
                 case "UPCOMING" -> predicates.add(cb.and(active, cb.greaterThanOrEqualTo(date, tomorrow)));
                 case "ALL" -> { }

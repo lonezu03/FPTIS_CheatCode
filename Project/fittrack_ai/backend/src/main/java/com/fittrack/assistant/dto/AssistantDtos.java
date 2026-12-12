@@ -29,8 +29,10 @@ public final class AssistantDtos {
     public record ChatRequest(
             @NotEmpty
             @Size(max = 20)
-            List<@Valid ChatMessage> messages
+            List<@Valid ChatMessage> messages,
+            boolean xingchiConsent
     ) {
+        public ChatRequest(List<ChatMessage> messages) { this(messages, false); }
     }
 
     public record ProposedAction(
@@ -64,7 +66,8 @@ public final class AssistantDtos {
             boolean consented,
             LocalDateTime consentedAt,
             List<String> dataCategories,
-            String retentionPolicy
+            String retentionPolicy,
+            String chatProvider
     ) {
     }
 

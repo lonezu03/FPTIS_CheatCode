@@ -45,6 +45,14 @@ public class GeminiChatClient {
     private final String apiKey;
     private final String model;
     private final URI chatCompletionsUri;
+    @Value("${app.assistant.provider:gemini}")
+    private String provider = "gemini";
+    @Value("${app.assistant.xingchi.api-key:}")
+    private String xingchiKey = "";
+    @Value("${app.assistant.xingchi.model:gpt-6.1-sol}")
+    private String xingchiModel = "gpt-6.1-sol";
+    @Value("${app.assistant.xingchi.base-url:https://api.xingchiapi.com/v1}")
+    private String xingchiBase = "https://api.xingchiapi.com/v1";
 
     public GeminiChatClient(
             ObjectMapper objectMapper,
@@ -64,14 +72,15 @@ public class GeminiChatClient {
     }
 
     public AiResult respond(List<ChatMessage> messages, String contextJson) {
-        if (apiKey.isBlank()) {
+        boolean xingchi = "xingchi".equals(getProvider());
+        if (xingchi ? xingchiKey.isBlank() : apiKey.isBlank()) {
             throw new ExternalServiceException(
-                    "Chatbot chưa được cấu hình GEMINI_API_KEY trên backend"
+                    "Chatbot chưa được cấu hình " + (xingchi ? "XINGCHI_API_KEY" : "GEMINI_API_KEY") + " trên backend"
             );
         }
 
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("model", model);
+        payload.put("model", getModel());
 
         List<Map<String, String>> chatMessages = new ArrayList<>();
         chatMessages.add(Map.of(
@@ -98,6 +107,7 @@ public class GeminiChatClient {
         payload.put("max_tokens", 1_500);
 
         try {
+            if (xingchi) return respondWithXingchi(chatMessages);
             String requestBody = objectMapper.writeValueAsString(payload);
             HttpRequest request = HttpRequest.newBuilder(chatCompletionsUri)
                     .timeout(Duration.ofSeconds(90))
@@ -126,19 +136,64 @@ public class GeminiChatClient {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new ExternalServiceException(
-                    "Yêu cầu tới Gemini đã bị gián đoạn",
+                        "Yêu cầu tới " + (xingchi ? "Xingchi" : "Gemini") + " đã bị gián đoạn",
                     exception
             );
         } catch (IOException exception) {
             throw new ExternalServiceException(
-                    "Không thể kết nối tới Gemini",
+                        "Không thể kết nối tới " + (xingchi ? "Xingchi" : "Gemini"),
                     exception
             );
         }
     }
 
     public String getModel() {
-        return model;
+        return "xingchi".equals(getProvider()) ? xingchiModel : model;
+    }
+
+    public String getProvider() {
+        return "xingchi".equalsIgnoreCase(provider) ? "xingchi" : "gemini";
+    }
+
+    private AiResult respondWithXingchi(List<Map<String, String>> input) throws IOException, InterruptedException {
+        var tools = toolDefinitions().stream().map(tool -> {
+            var definition = new LinkedHashMap<Object, Object>((Map<?, ?>) tool.get("function"));
+            definition.put("type", "function");
+            definition.put("strict", false);
+            return definition;
+        }).toList();
+        var payload = Map.of("model", xingchiModel, "input", input, "tools", tools,
+                "tool_choice", "auto", "parallel_tool_calls", false, "store", false, "max_output_tokens", 2500);
+        var request = HttpRequest.newBuilder(URI.create(xingchiBase.replaceAll("/+$", "") + "/responses"))
+                .timeout(Duration.ofSeconds(90))
+                .header("Authorization", "Bearer " + xingchiKey)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
+                .build();
+        var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            log.warn("Xingchi Responses API returned HTTP {}", response.statusCode());
+            throw new ExternalServiceException("Xingchi tạm thời không xử lý được yêu cầu (HTTP " + response.statusCode() + ")");
+        }
+        var result = objectMapper.readTree(response.body());
+        if (!"completed".equals(result.path("status").asText())) {
+            throw new ExternalServiceException("Xingchi chưa xử lý hoàn tất yêu cầu");
+        }
+        var reply = new StringBuilder();
+        ToolCall call = null;
+        for (var item : result.path("output")) {
+            if ("function_call".equals(item.path("type").asText())) {
+                if (call != null) throw new ExternalServiceException("Xingchi trả về nhiều thao tác cùng lúc");
+                call = new ToolCall(item.path("name").asText(), objectMapper.readTree(item.path("arguments").asText("{}")));
+            }
+            for (var content : item.path("content")) {
+                if ("output_text".equals(content.path("type").asText())) reply.append(content.path("text").asText());
+            }
+        }
+        if (reply.toString().isBlank() && call == null) {
+            throw new ExternalServiceException("Xingchi không trả về nội dung hợp lệ");
+        }
+        return new AiResult(reply.toString().trim(), call);
     }
 
     public String respondTextOnly(String systemInstruction, String userMessage) {

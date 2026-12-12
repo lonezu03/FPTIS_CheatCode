@@ -63,7 +63,7 @@ export type TodoPayload = {
 };
 
 export type TodoQuery = {
-  view?: 'ALL' | 'TODAY' | 'OVERDUE' | 'UPCOMING';
+  view?: 'ACTIVE' | 'ALL' | 'TODAY' | 'OVERDUE' | 'UPCOMING';
   category?: TodoCategory;
   status?: TodoStatus;
 };

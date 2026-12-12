@@ -70,6 +70,14 @@ public class ExerciseSeeder implements CommandLineRunner {
     private record SeedExercise(String name, String muscleGroup, String equipment, String description) {}
 
     private static final List<SeedExercise> EXERCISES = List.of(
+            new SeedExercise("Smith Machine Reverse Lunge", "Legs", "Smith Machine", "Bước một chân ra sau, hạ gối có kiểm soát rồi đẩy qua bàn chân trước để trở lại. Đặt chốt an toàn trước khi tập."),
+            new SeedExercise("Smith Machine Standing Calf Raise", "Calves", "Smith Machine", "Đặt mũi bàn chân lên bục chắc chắn, nhón gót rồi hạ chậm. Giữ gối mềm và cài chốt an toàn."),
+            new SeedExercise("Single-Arm Machine Chest Press", "Chest", "Chest Press Machine", "Dùng máy có tay đòn độc lập, giữ lưng áp đệm và thân không xoay khi đẩy từng bên."),
+            new SeedExercise("Single-Arm Machine High Row", "Back", "High Row Machine", "Giữ ngực áp đệm, kéo khuỷu tay xuống và về sau; tránh xoay thân khi kéo từng bên."),
+            new SeedExercise("Incline Bench Dumbbell Y Raise", "Shoulders", "Dumbbell + Incline Bench", "Nằm sấp trên ghế nghiêng, dùng tạ nhẹ nâng tay tạo hình chữ Y rồi hạ chậm; không nhún vai."),
+            new SeedExercise("Incline Bench Chest-Supported Dumbbell Shrug", "Back", "Dumbbell + Incline Bench", "Áp ngực lên ghế nghiêng, giữ tay duỗi tự nhiên và kéo hai bả vai lại gần nhau; hạ chậm."),
+            new SeedExercise("Seated Single-Leg Leg Press", "Legs", "Leg Press Machine", "Đặt một chân lên bàn đạp, giữ hông áp ghế và hạ trong tầm kiểm soát. Không khóa cứng gối."),
+            new SeedExercise("Cable Cuffed Lateral Raise", "Shoulders", "Cable Machine", "Gắn đai cổ tay vào ròng rọc thấp, nâng tay sang bên trong tầm thoải mái và giữ thân không nghiêng."),
             new SeedExercise("Barbell Bench Press", "Chest", "Barbell + Flat Bench", "Nằm chắc trên ghế phẳng, kéo bả vai về sau, hạ thanh đòn có kiểm soát xuống giữa ngực rồi đẩy lên; giữ cổ tay thẳng và chân bám sàn."),
             new SeedExercise("Incline Barbell Bench Press", "Chest", "Barbell + Incline Bench", "Đặt ghế nghiêng khoảng 20–35 độ, giữ bả vai cố định và hạ thanh về phần ngực trên trước khi đẩy lên."),
             new SeedExercise("Dumbbell Bench Press", "Chest", "Dumbbell + Flat Bench", "Nằm ghế phẳng, giữ tạ hai bên ngực, đẩy lên theo vòng cung nhẹ và không va hai quả tạ ở đỉnh."),
