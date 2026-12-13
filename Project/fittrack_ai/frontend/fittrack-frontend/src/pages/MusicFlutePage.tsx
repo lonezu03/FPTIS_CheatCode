@@ -8,9 +8,10 @@ import { SectionCard, TipsList } from "@/features/music/MusicParts";
 import NoteReadingDrill from "@/features/music/NoteReadingDrill";
 import ScaleDrill from "@/features/music/ScaleDrill";
 import TunerPanel from "@/features/music/TunerPanel";
+import VietnameseSongLibrary from "@/features/music/VietnameseSongLibrary";
 import { useTabParam } from "@/features/music/useTabParam";
 
-const TABS = ["fingering", "long-tones", "scale", "reading", "songs", "tuner", "tips"] as const;
+const TABS = ["fingering", "long-tones", "scale", "reading", "songs", "library", "tuner", "tips"] as const;
 
 export default function MusicFlutePage() {
   const [tab, setTab] = useTabParam(TABS, "fingering");
@@ -25,6 +26,7 @@ export default function MusicFlutePage() {
           <TabsTrigger value="scale">Thang âm</TabsTrigger>
           <TabsTrigger value="reading">Đọc nốt</TabsTrigger>
           <TabsTrigger value="songs">Bài dễ</TabsTrigger>
+          <TabsTrigger value="library">Kho bài hát</TabsTrigger>
           <TabsTrigger value="tuner">Kiểm tra cao độ</TabsTrigger>
           <TabsTrigger value="tips">Mẹo</TabsTrigger>
         </TabsList>
@@ -43,6 +45,7 @@ export default function MusicFlutePage() {
         <TabsContent value="songs">
           <FluteSongs />
         </TabsContent>
+        <TabsContent value="library"><VietnameseSongLibrary instrument="sheet" /></TabsContent>
         <TabsContent value="tuner">
           <SectionCard title="Kiểm tra cao độ" description="Thổi một nốt, app hiện nốt gần nhất và lệch bao nhiêu cent. Đô (C5) chuẩn = 523,25 Hz.">
             <TunerPanel initialMode="flute" />

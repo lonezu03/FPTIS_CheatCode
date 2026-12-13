@@ -7,10 +7,11 @@ import { SectionCard, TipsList } from "@/features/music/MusicParts";
 import OneMinuteChanges from "@/features/music/OneMinuteChanges";
 import StrummingPatterns from "@/features/music/StrummingPatterns";
 import TunerPanel from "@/features/music/TunerPanel";
+import VietnameseSongLibrary from "@/features/music/VietnameseSongLibrary";
 import { useMusicSummary } from "@/features/music/useMusicQueries";
 import { useTabParam } from "@/features/music/useTabParam";
 
-const TABS = ["chords", "fingers", "one-minute", "strum", "tuner", "tips"] as const;
+const TABS = ["chords", "songs", "fingers", "one-minute", "strum", "tuner", "tips"] as const;
 
 export default function MusicGuitarPage() {
   const [tab, setTab] = useTabParam(TABS, "chords");
@@ -24,6 +25,7 @@ export default function MusicGuitarPage() {
       <Tabs value={tab} onValueChange={setTab} className="gap-4">
         <TabsList className="flex w-full max-w-full justify-start overflow-x-auto [&>button]:shrink-0">
           <TabsTrigger value="chords">Hợp âm</TabsTrigger>
+          <TabsTrigger value="songs">Kho bài hát</TabsTrigger>
           <TabsTrigger value="fingers">Bài tập ngón</TabsTrigger>
           <TabsTrigger value="one-minute">Đổi hợp âm 1 phút</TabsTrigger>
           <TabsTrigger value="strum">Tiết tấu</TabsTrigger>
@@ -33,6 +35,7 @@ export default function MusicGuitarPage() {
         <TabsContent value="chords">
           <ChordLibrary />
         </TabsContent>
+        <TabsContent value="songs"><VietnameseSongLibrary instrument="guitar" /></TabsContent>
         <TabsContent value="fingers">
           <FingerExercises />
         </TabsContent>

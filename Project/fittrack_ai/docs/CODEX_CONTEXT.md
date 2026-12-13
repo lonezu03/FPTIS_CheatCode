@@ -1,5 +1,14 @@
 # FitTrack Current Project State
 
+## Vietnamese song reference catalog (2026-12-13)
+
+- Web guitar and flute pages now share a searchable directory of 38 Vietnamese
+  titles (29 with chord sources, 12 with score sources; overlap allowed).
+  Filter by genre/source and paginate; search accepts Vietnamese without accents.
+- Entries link to external chord and score pages, with no copied lyrics or
+  arrangements. External score links are not C5 flute transcriptions; the existing
+  in-app flute exercises remain available. No API or mobile changes.
+
 ## Web daily-use improvements — phase 1 (2026-12-13)
 
 - Music: daily shortcuts and repeat from history prefill an editable log,

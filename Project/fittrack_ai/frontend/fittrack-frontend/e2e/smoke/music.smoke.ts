@@ -2,6 +2,22 @@ import { expect, test } from "@playwright/test";
 import { installApiMock } from "./mock-api";
 
 test.describe("Âm nhạc", () => {
+  test("Kho bài hát Việt lọc nguồn và tìm không dấu trên màn hình hẹp", async ({ context, page }) => {
+    await installApiMock(context, { loggedIn: true });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/music/guitar?tab=songs");
+    await expect(page.getByText("29 bài phù hợp.")).toBeVisible();
+    await page.getByRole("button", { name: "Trang sau" }).click();
+    await expect(page.getByText("Trang 2/3")).toBeVisible();
+    await page.getByLabel("Tìm bài hát").fill("diem xua");
+    await expect(page.getByRole("heading", { name: "Diễm xưa" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Hợp âm · Hợp Âm Chuẩn" })).toHaveAttribute("href", /\/301\/diem-xua/);
+    await page.goto("/music/flute?tab=library");
+    await expect(page.getByText("12 bài phù hợp.")).toBeVisible();
+    await page.getByLabel("Tìm bài hát").fill("trong com");
+    await expect(page.getByRole("link", { name: "Bản nhạc · Trường Ca" })).toHaveAttribute("href", /\/6238-trong-com$/);
+  });
+
   test("Tập lại trên màn nhỏ giữ bản nháp khi hủy và không tự lưu", async ({ context, page }) => {
     const api = await installApiMock(context, { loggedIn: true });
     await page.setViewportSize({ width: 360, height: 800 });
