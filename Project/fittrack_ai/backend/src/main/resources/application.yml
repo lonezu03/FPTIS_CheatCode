@@ -85,7 +85,7 @@ app:
     requests-per-minute: ${ASSISTANT_REQUESTS_PER_MINUTE:6}
     xingchi:
       api-key: ${XINGCHI_API_KEY:}
-      model: ${XINGCHI_MODEL:gpt-6.1-sol}
+      model: ${XINGCHI_MODEL:gpt-6.3-astra}
       base-url: ${XINGCHI_BASE_URL:https://api.xingchiapi.com/v1}
 
   frontend-url: ${APP_FRONTEND_URL:http://localhost:5173}

@@ -49,8 +49,8 @@ public class GeminiChatClient {
     private String provider = "gemini";
     @Value("${app.assistant.xingchi.api-key:}")
     private String xingchiKey = "";
-    @Value("${app.assistant.xingchi.model:gpt-6.1-sol}")
-    private String xingchiModel = "gpt-6.1-sol";
+    @Value("${app.assistant.xingchi.model:gpt-6.3-astra}")
+    private String xingchiModel = "gpt-6.3-astra";
     @Value("${app.assistant.xingchi.base-url:https://api.xingchiapi.com/v1}")
     private String xingchiBase = "https://api.xingchiapi.com/v1";
 

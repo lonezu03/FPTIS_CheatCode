@@ -1,5 +1,24 @@
 # FitTrack Current Project State
 
+## AnCai PT Xingchi model (2026-12-13)
+
+- The backend defaults to `gpt-6.3-astra` for chat when
+  `ASSISTANT_PROVIDER=xingchi`. An explicit `XINGCHI_MODEL` still overrides it.
+- `GeminiChatClientTest` passed both tests on JDK 21. The isolated Codex CLI
+  smoke prompt received `OK` from Xingchi using `gpt-6.3-astra`.
+- For Render, deploy the updated backend and update or remove any existing
+  `XINGCHI_MODEL` override. Keep `XINGCHI_API_KEY` server-side. Verify a chat
+  reply and an action proposal with a staging test account before production.
+
+## Android 1.3.1+13 (2026-12-13)
+
+- Rebuilt Android release APK with the latest Xingchi consent, receipt capture,
+  active Todo default and flute diagram updates. Output:
+  `mobile/fittrack_mobile/build/app/outputs/flutter-apk/app-release.apk`.
+- Verified APK metadata: AnCai 1.3.1, versionCode 13, 73,571,589 bytes.
+  Build script verified the Android notification drawable. No device install
+  or backend deploy was performed; Xingchi and new exercises depend on backend.
+
 ## 2026-12-13: Xingchi chat, capture UX and active Todo view
 
 - Chat supports optional `ASSISTANT_PROVIDER=xingchi` via Responses API;
