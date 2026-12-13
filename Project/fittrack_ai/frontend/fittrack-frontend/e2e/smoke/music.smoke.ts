@@ -2,6 +2,23 @@ import { expect, test } from "@playwright/test";
 import { installApiMock } from "./mock-api";
 
 test.describe("Âm nhạc", () => {
+  test("Tập lại trên màn nhỏ giữ bản nháp khi hủy và không tự lưu", async ({ context, page }) => {
+    const api = await installApiMock(context, { loggedIn: true });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/music");
+    const note = page.getByRole("textbox", { name: "Ghi chú" });
+    await note.fill("Bản nháp chưa lưu");
+    const repeat = page.getByRole("listitem").filter({ hasText: "Ngón 4 còn yếu" }).getByRole("button", { name: "Tập lại", exact: true });
+    await repeat.click();
+    await page.getByRole("button", { name: "Giữ bản ghi" }).click();
+    await expect(note).toHaveValue("Bản nháp chưa lưu");
+    await repeat.click();
+    await page.getByRole("button", { name: "Thay bản ghi" }).click();
+    await expect(note).toHaveValue("");
+    await expect(page.getByLabel(/BPM đạt được/)).toHaveValue("64");
+    expect(api.calls.filter((call) => call.method === "POST" && call.path === "/api/music/sessions")).toHaveLength(0);
+  });
+
   test("Luyện tập hôm nay: thống kê, ghi nhanh buổi tập và xóa buổi tập", async ({ context, page }) => {
     const api = await installApiMock(context, { loggedIn: true });
 

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useImperativeHandle, useRef, useState, type FormEvent, type Ref } from "react";
 import { Save } from "lucide-react";
 
 import type { MusicInstrument } from "@/api/music.api";
@@ -34,11 +34,24 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   ) : null;
 }
 
-/** One-click session log. Remount with a new `key` to apply a prefill from the routine. */
-export default function QuickLogCard({ prefill }: { prefill?: LogPrefill | null }) {
+export type QuickLogHandle = { status: () => { dirty: boolean; busy: boolean }; prefill: (value: LogPrefill) => void };
+
+export default function QuickLogCard({ prefill, ref }: { prefill?: LogPrefill | null; ref?: Ref<QuickLogHandle> }) {
   const [form, setForm] = useState<SessionForm>(() => initialForm(prefill));
   const [errors, setErrors] = useState<SessionFormErrors>({});
   const log = useLogMusicSession();
+  const baseline = useRef(form);
+  const saving = useRef(false);
+  useImperativeHandle(ref, () => ({
+    status: () => ({ dirty: JSON.stringify(form) !== JSON.stringify(baseline.current), busy: saving.current }),
+    prefill: (value) => {
+      if (saving.current) return;
+      const next = initialForm(value);
+      baseline.current = next;
+      setForm(next);
+      setErrors({});
+    },
+  }), [form]);
   const set = <K extends keyof SessionForm>(key: K, value: SessionForm[K]) => setForm((current) => ({ ...current, [key]: value }));
 
   const options = exercisesFor(form.instrument);
@@ -47,15 +60,25 @@ export default function QuickLogCard({ prefill }: { prefill?: LogPrefill | null 
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (saving.current) return;
     const { input, errors: next } = toSessionInput(form);
     setErrors(next);
     if (!input) return;
-    log.mutate(input, { onSuccess: () => setForm((current) => ({ ...current, note: "" })) });
+    saving.current = true;
+    log.mutate(input, {
+      onSuccess: () => {
+        const next = { ...form, note: "" };
+        baseline.current = next;
+        setForm(next);
+      },
+      onSettled: () => { saving.current = false; },
+    });
   };
 
   return (
     <SectionCard title="Ghi nhanh buổi tập" description="Ghi lại để theo dõi chuỗi ngày và tiến bộ BPM.">
-      <form className="grid gap-3" onSubmit={submit} noValidate>
+      <form onSubmit={submit} noValidate>
+        <fieldset disabled={log.isPending} className="grid min-w-0 gap-3">
         <Segmented
           label="Nhạc cụ"
           value={form.instrument}
@@ -129,6 +152,7 @@ export default function QuickLogCard({ prefill }: { prefill?: LogPrefill | null 
         <Button type="submit" disabled={log.isPending}>
           <Save className="size-4" /> {log.isPending ? "Đang lưu…" : "Lưu buổi tập"}
         </Button>
+        </fieldset>
       </form>
     </SectionCard>
   );

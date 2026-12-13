@@ -1,5 +1,24 @@
 # FitTrack Current Project State
 
+## Web daily-use improvements — phase 1 (2026-12-13)
+
+- Music: daily shortcuts and repeat from history prefill an editable log,
+  confirm before discarding edits, and never save implicitly. History and CSV
+  share instrument/date filters; exact exercise filtering needs backend support.
+- Todo: compatible saved filters/reset, Today groups within the server page,
+  inline ordered checklists, and links from active tasks to Focus.
+- Focus: verifies the linked task, prioritizes any active session, loads active
+  tasks before pagination, and has focus/break time presets. Starting and
+  finishing remain explicit; finishing does not complete the Todo.
+- Journal: verify PIN status before reading the workspace, retry on status
+  failure, resume permitted drafts and append prompts without replacing text.
+  Quotes: tag shortcuts, focused reading and clipboard fallback preserve rotation.
+- Scope is web only; no deploy, schema or API contract changes. Follow up with
+  device checks and scope phase 2 (server-side search, saved views, journal restore).
+- Verification: web lint/build passed; 25 focused Vitest tests passed, including
+  isolated reruns of two outside-scope tests that timed out in the parallel full
+  suite. Three Music browser smoke tests passed, including the 360px draft guard.
+
 ## Web functional follow-up (2026-12-13)
 
 - Replacing a receipt on web clears the previous preview before reading the

@@ -91,7 +91,7 @@ describe("NutritionPage", () => {
     await screen.findByRole('dialog');
     const fileInput = container.ownerDocument.querySelector('input[type="file"]')!;
     fireEvent.change(fileInput, { target: { files: [new File(['photo'], 'milk.jpg', { type: 'image/jpeg' })] } });
-    const analyze = await screen.findByRole('button', { name: 'Phân tích ảnh', exact: true });
+    const analyze = await screen.findByRole('button', { name: /^Phân tích ảnh$/ });
     expect(analyzeFoodPhoto).not.toHaveBeenCalled();
     fireEvent.click(analyze);
     const addMatches = await screen.findByRole('button', { name: 'Thêm món đã chọn vào bản nháp' });

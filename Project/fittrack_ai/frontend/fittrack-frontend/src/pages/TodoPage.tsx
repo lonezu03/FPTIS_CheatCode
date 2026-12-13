@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -48,6 +48,31 @@ const weekDays: Array<{ value: string; label: string }> = [
 
 type View = 'ACTIVE' | 'ALL' | 'TODAY' | 'OVERDUE' | 'UPCOMING';
 type StatusFilter = 'ALL' | 'OPEN' | 'IN_PROGRESS' | 'DONE';
+const activeOnly = (view: View) => view === 'ACTIVE' || view === 'OVERDUE' || view === 'UPCOMING';
+const isActive = (todo: Todo) => todo.status === 'OPEN' || todo.status === 'IN_PROGRESS';
+const vietnamTime = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+});
+
+function groupToday(todos: Todo[], time: string) {
+  const groups: Array<{ label: string; items: Todo[] }> = [
+    { label: 'Quá hạn', items: [] },
+    { label: 'Việc chuyển tiếp', items: [] },
+    { label: 'Cần làm hôm nay', items: [] },
+    { label: 'Đã xong hôm nay', items: [] },
+    { label: 'Công việc khác trong lịch hôm nay', items: [] },
+  ];
+  const today = time.slice(0, 10);
+  for (const todo of todos) {
+    const scheduledDay = (todo.startAt ?? todo.dueAt)?.slice(0, 10);
+    const group = isActive(todo)
+      ? todo.dueAt && todo.dueAt < time ? 0 : scheduledDay && scheduledDay < today ? 1 : 2
+      : todo.status === 'DONE' && todo.completedAt?.slice(0, 10) === today ? 3 : 4;
+    groups[group].items.push(todo);
+  }
+  return groups.filter(group => group.items.length > 0);
+}
 type Draft = {
   title: string;
   description: string;
@@ -89,7 +114,10 @@ function TodoWorkspace() {
   const ownerId = useAuthStore(state => state.user?.userId);
   const storageKey = `fittrack:todo:${ownerId ?? 'anonymous'}`;
   const [preferences] = useState(() => readPlannerStorage<{ view?: View; status?: StatusFilter; category?: 'ALL' | TodoCategory }>(storageKey + ':filters'));
-  const [view, setView] = useState<View>(preferences?.view && ['ACTIVE', 'ALL', 'TODAY', 'OVERDUE', 'UPCOMING'].includes(preferences.view) ? preferences.view : 'ACTIVE');
+  const [view, setView] = useState<View>(() => {
+    const initial = preferences?.view && ['ACTIVE', 'ALL', 'TODAY', 'OVERDUE', 'UPCOMING'].includes(preferences.view) ? preferences.view : 'ACTIVE';
+    return preferences?.status === 'DONE' && activeOnly(initial) ? 'ALL' : initial;
+  });
   const [status, setStatus] = useState<StatusFilter>(preferences?.status && ['ALL', 'OPEN', 'IN_PROGRESS', 'DONE'].includes(preferences.status) ? preferences.status : 'ALL');
   const [category, setCategory] = useState<'ALL' | TodoCategory>(preferences?.category && ['ALL', ...categories.map(item => item.value)].includes(preferences.category) ? preferences.category : 'ALL');
   const [page, setPage] = useState(1);
@@ -124,6 +152,9 @@ function TodoWorkspace() {
     void client.invalidateQueries({ queryKey: ['todos'] });
     void client.invalidateQueries({ queryKey: ['calendar'] });
     void client.invalidateQueries({ queryKey: ['dashboard-today'] });
+    void client.invalidateQueries({ queryKey: ['focus-todos'] });
+    void client.invalidateQueries({ queryKey: ['focus-linked-todo'] });
+    void client.invalidateQueries({ queryKey: ['todo-detail'] });
   };
   const createMutation = useMutation({
     mutationFn: createTodo,
@@ -175,8 +206,7 @@ function TodoWorkspace() {
     onError: error => toast.error(getApiErrorMessage(error, 'Không thể cập nhật công việc')),
   });
 
-  const allTodos = query.data?.content ?? [];
-  const todos = allTodos;
+  const todos = query.data?.content ?? [];
   const counts = query.data?.counts ?? { today: 0, overdue: 0, upcoming: 0, done: 0, all: 0 };
   const revealEditor = () => requestAnimationFrame(() => {
     editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -235,6 +265,20 @@ function TodoWorkspace() {
     revealEditor();
     toast.success('Đã tách thông tin. Hãy kiểm tra lại rồi bấm Tạo công việc.');
   };
+  const listBusy = inlineMutation.isPending || toggleMutation.isPending || skipMutation.isPending || removeMutation.isPending || updateMutation.isPending || query.isFetching;
+  const renderTodo = (todo: Todo) => <TodoCard
+    key={todo.id} todo={todo} now={renderNow} busy={listBusy}
+    onStart={() => toggleMutation.mutate({ todo, nextStatus: 'IN_PROGRESS' })}
+    onMove={date => { if (date) moveTo(todo, date); else { setMovingTodo(todo); setMoveDate(''); } }}
+    onChecklist={index => {
+      const payload = todoPayload(todo, todo.status);
+      inlineMutation.mutate({ todo, payload: { ...payload, subtasks: payload.subtasks?.map((item, position) => position === index ? { ...item, completed: !item.completed } : item) } });
+    }}
+    onEdit={() => beginEdit(todo)}
+    onToggle={() => toggleMutation.mutate({ todo, nextStatus: todo.status === 'DONE' ? 'OPEN' : 'DONE' })}
+    onSkip={() => skipMutation.mutate(todo)}
+    onDelete={() => removeMutation.mutate(todo.id)}
+  />;
 
   return <div className="space-y-6">
     <PageHeader title="Việc cần làm" />
@@ -251,11 +295,17 @@ function TodoWorkspace() {
       <Card>
         <CardHeader className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><CardTitle>Kế hoạch công việc cá nhân</CardTitle><p className="mt-1 text-sm text-muted-foreground">Deadline không thay thế cho giờ bắt đầu, thời lượng hay lời nhắc.</p></div><Button onClick={resetEditor} variant="outline"><Plus className="mr-2 size-4" />Việc mới</Button></div>
-          <div className="flex flex-wrap gap-2">{([['ACTIVE', 'Chưa hoàn thành'], ['TODAY', `Hôm nay (${counts.today})`], ['OVERDUE', `Quá hạn (${counts.overdue})`], ['UPCOMING', `Sắp tới (${counts.upcoming})`], ['ALL', `Tất cả (${counts.all})`]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={view === value} onClick={() => { setView(value); setPage(1); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${view === value ? 'border-emerald-600 bg-emerald-600 text-white' : 'bg-background text-muted-foreground hover:border-emerald-300'}`}>{label}</button>)}</div>
-          <div className="flex flex-wrap gap-2"><select aria-label="Lọc trạng thái" value={status} onChange={event => { setStatus(event.target.value as StatusFilter); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="ALL">Mọi trạng thái</option><option value="OPEN">Chưa làm</option><option value="IN_PROGRESS">Đang làm</option><option value="DONE">Đã xong</option></select><select aria-label="Lọc danh mục" value={category} onChange={event => { setCategory(event.target.value as 'ALL' | TodoCategory); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="ALL">Mọi danh mục</option>{categories.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div>
+          <div className="flex flex-wrap gap-2">{([['ACTIVE', 'Chưa hoàn thành'], ['TODAY', `Hôm nay (${counts.today})`], ['OVERDUE', `Quá hạn (${counts.overdue})`], ['UPCOMING', `Sắp tới (${counts.upcoming})`], ['ALL', `Tất cả (${counts.all})`]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={view === value} onClick={() => { setView(value); if (status === 'DONE' && activeOnly(value)) setStatus('ALL'); setPage(1); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${view === value ? 'border-emerald-600 bg-emerald-600 text-white' : 'bg-background text-muted-foreground hover:border-emerald-300'}`}>{label}</button>)}</div>
+          <div className="flex flex-wrap gap-2"><select aria-label="Lọc trạng thái" value={status} onChange={event => { const next = event.target.value as StatusFilter; setStatus(next); if (next === 'DONE' && activeOnly(view)) setView('ALL'); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="ALL">Mọi trạng thái</option><option value="OPEN">Chưa làm</option><option value="IN_PROGRESS">Đang làm</option><option value="DONE">Đã xong</option></select><select aria-label="Lọc danh mục" value={category} onChange={event => { setCategory(event.target.value as 'ALL' | TodoCategory); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="ALL">Mọi danh mục</option>{categories.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select><Button type="button" variant="ghost" size="sm" disabled={view === 'ACTIVE' && status === 'ALL' && category === 'ALL'} onClick={() => { setView('ACTIVE'); setStatus('ALL'); setCategory('ALL'); setPage(1); }}>Đặt lại bộ lọc</Button></div>
         </CardHeader>
         <CardContent className="space-y-3">
-          {query.isLoading ? <div className="space-y-3" role="status" aria-label="Đang tải công việc">{[0, 1, 2].map(i => <div key={i} className="flex gap-3 rounded-2xl border p-4"><Skeleton className="size-10 shrink-0 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-5 w-1/2" /><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/3" /></div></div>)}</div> : query.isError ? <ErrorState title="Không thể tải danh sách công việc." message={getApiErrorMessage(query.error, 'Vui lòng thử lại.')} onRetry={() => void query.refetch()} retrying={query.isFetching} /> : todos.length === 0 ? <EmptyState kind="calendar" title="Chưa có công việc trong chế độ này" description="Tạo việc mới hoặc đổi bộ lọc để xem kế hoạch khác." actionLabel="Tạo công việc đầu tiên" onAction={resetEditor} /> : todos.map(todo => <TodoCard key={todo.id} todo={todo} now={renderNow} busy={inlineMutation.isPending || toggleMutation.isPending} onStart={() => toggleMutation.mutate({ todo, nextStatus: 'IN_PROGRESS' })} onMove={date => { if (date) moveTo(todo, date); else { setMovingTodo(todo); setMoveDate(''); } }} onChecklist={index => inlineMutation.mutate({ todo, payload: { ...todoPayload(todo, todo.status), subtasks: todo.subtasks.map((item, position) => ({ title: item.title, completed: position === index ? !item.completed : item.completed, sortOrder: item.sortOrder })) } })} onEdit={() => beginEdit(todo)} onToggle={() => toggleMutation.mutate({ todo, nextStatus: todo.status === 'DONE' ? 'OPEN' : 'DONE' })} onSkip={() => skipMutation.mutate(todo)} onDelete={() => removeMutation.mutate(todo.id)} />)}
+          {query.isLoading ? <div className="space-y-3" role="status" aria-label="Đang tải công việc">{[0, 1, 2].map(i => <div key={i} className="flex gap-3 rounded-2xl border p-4"><Skeleton className="size-10 shrink-0 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-5 w-1/2" /><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/3" /></div></div>)}</div> : query.isError ? <ErrorState title="Không thể tải danh sách công việc." message={getApiErrorMessage(query.error, 'Vui lòng thử lại.')} onRetry={() => void query.refetch()} retrying={query.isFetching} /> : todos.length === 0 ? <EmptyState kind="calendar" title="Chưa có công việc trong chế độ này" description="Tạo việc mới hoặc đổi bộ lọc để xem kế hoạch khác." actionLabel="Tạo công việc đầu tiên" onAction={resetEditor} /> : view === 'TODAY' ? <div className="space-y-5">
+            <p className="text-xs text-muted-foreground">Các nhóm chỉ hiển thị công việc trên trang này.</p>
+            {groupToday(todos, vietnamTime.format(renderNow).replace(' ', 'T')).map(group => <section key={group.label} className="space-y-2">
+              <h3 className="text-sm font-semibold">{group.label}</h3>
+              {group.items.map(renderTodo)}
+            </section>)}
+          </div> : todos.map(renderTodo)}
           <DataPagination page={page} pageSize={pageSize} totalItems={query.data?.totalElements ?? 0} totalPages={query.data?.totalPages ?? 0} onPageChange={setPage} onPageSizeChange={size => { setPageSize(size); setPage(1); }} />
         </CardContent>
       </Card>
@@ -273,9 +323,9 @@ function TodoCard({ todo, now, busy, onStart, onMove, onChecklist, onEdit, onTog
   const doneCount = todo.subtasks.filter(item => item.completed).length;
   const overdue = (todo.status === 'OPEN' || todo.status === 'IN_PROGRESS') && todo.dueAt && new Date(todo.dueAt).getTime() < now;
   return <div className={`group rounded-2xl border p-4 transition ${todo.status === 'DONE' ? 'bg-muted/50 opacity-75' : overdue ? 'border-red-200 bg-red-50/30' : 'bg-card hover:border-emerald-200 hover:shadow-sm'}`}>
-    <div className="flex flex-wrap items-start gap-3"><button className="grid size-10 shrink-0 place-items-center rounded-full text-emerald-600" onClick={onToggle} aria-label={todo.status === 'DONE' ? 'Mở lại công việc' : 'Đánh dấu hoàn thành'}>{todo.status === 'DONE' ? <Check className="size-5" /> : <Circle className="size-5" />}</button><button className="min-w-0 flex-1 text-left" onClick={onEdit}><div className="flex flex-wrap items-center gap-2"><p className={`break-words font-semibold ${todo.status === 'DONE' || todo.status === 'SKIPPED' ? 'line-through' : ''}`}>{todo.title}</p><Badge variant={todo.priority === 'HIGH' ? 'destructive' : 'secondary'}>{priorityLabel(todo.priority)}</Badge><Badge variant="outline">{categoryLabel(todo.category)}</Badge>{todo.status === 'IN_PROGRESS' && <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">Đang làm</Badge>}{todo.status === 'SKIPPED' && <Badge variant="outline">Đã bỏ qua</Badge>}</div>{todo.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{todo.description}</p>}<div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">{todo.startAt && <span className="flex items-center gap-1"><CalendarClock className="size-3.5" /> Bắt đầu {formatDate(todo.startAt)}</span>}{todo.dueAt && <span className={`flex items-center gap-1 ${overdue ? 'font-semibold text-red-600' : ''}`}><Clock3 className="size-3.5" /> Hạn {formatDate(todo.dueAt)}</span>}{todo.estimatedMinutes && <span className="flex items-center gap-1"><Timer className="size-3.5" /> {todo.estimatedMinutes} phút</span>}{todo.reminderEnabled && <span className="flex items-center gap-1 text-amber-600"><Bell className="size-3.5" /> Nhắc {formatShortDate(todo.reminderAt)}</span>}{todo.recurrenceRule !== 'NONE' && <span className="flex items-center gap-1 text-violet-600"><Repeat2 className="size-3.5" /> {recurrenceLabel(todo)}</span>}{todo.subtasks.length > 0 && <span className="flex items-center gap-1"><ListChecks className="size-3.5" /> {doneCount}/{todo.subtasks.length} bước</span>}</div></button><div className="flex w-full justify-end gap-2 border-t pt-2 sm:w-auto sm:justify-start sm:border-0 sm:pt-0">{todo.recurrenceRule !== 'NONE' && todo.status !== 'DONE' && todo.status !== 'SKIPPED' && <button className="rounded-lg p-2 text-muted-foreground hover:bg-amber-50 hover:text-amber-700" onClick={onSkip} aria-label="Bỏ qua lần này" title="Bỏ qua lần này"><SkipForward className="size-4" /></button>}<button className="rounded-lg p-2 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700" onClick={onEdit} aria-label="Sửa công việc"><Pencil className="size-4" /></button><button className="rounded-lg p-2 text-muted-foreground hover:bg-red-50 hover:text-red-600" onClick={onDelete} aria-label="Xóa công việc"><Trash2 className="size-4" /></button></div></div>
-    {todo.subtasks.length > 0 && <div className="mt-3 space-y-1 border-t pt-2">{todo.subtasks.map((item, index) => <label key={item.id ?? index} className="flex min-h-10 items-center gap-3 text-sm"><input type="checkbox" className="size-4" checked={item.completed} disabled={busy || !['OPEN', 'IN_PROGRESS'].includes(todo.status)} onChange={() => onChecklist(index)} /><span className={item.completed ? 'line-through text-muted-foreground' : ''}>{item.title}</span></label>)}</div>}
-    {['OPEN', 'IN_PROGRESS'].includes(todo.status) && <div className="mt-3 flex flex-wrap gap-2">{todo.status === 'OPEN' && <Button size="sm" variant="outline" disabled={busy} onClick={onStart}>Bắt đầu làm</Button>}<Button size="sm" variant="outline" disabled={busy} onClick={() => { const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); onMove(dateTimeInput(tomorrow).slice(0, 10)); }}>Dời sang ngày mai</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => onMove()}>Chọn ngày khác</Button></div>}
+    <div className="flex flex-wrap items-start gap-3"><button className="grid size-10 shrink-0 place-items-center rounded-full text-emerald-600" disabled={busy} onClick={onToggle} aria-label={todo.status === 'DONE' ? 'Mở lại công việc' : 'Đánh dấu hoàn thành'}>{todo.status === 'DONE' ? <Check className="size-5" /> : <Circle className="size-5" />}</button><button className="min-w-0 flex-1 text-left" onClick={onEdit}><div className="flex flex-wrap items-center gap-2"><p className={`break-words font-semibold ${todo.status === 'DONE' || todo.status === 'SKIPPED' ? 'line-through' : ''}`}>{todo.title}</p><Badge variant={todo.priority === 'HIGH' ? 'destructive' : 'secondary'}>{priorityLabel(todo.priority)}</Badge><Badge variant="outline">{categoryLabel(todo.category)}</Badge>{todo.status === 'IN_PROGRESS' && <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">Đang làm</Badge>}{todo.status === 'SKIPPED' && <Badge variant="outline">Đã bỏ qua</Badge>}</div>{todo.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{todo.description}</p>}<div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">{todo.startAt && <span className="flex items-center gap-1"><CalendarClock className="size-3.5" /> Bắt đầu {formatDate(todo.startAt)}</span>}{todo.dueAt && <span className={`flex items-center gap-1 ${overdue ? 'font-semibold text-red-600' : ''}`}><Clock3 className="size-3.5" /> Hạn {formatDate(todo.dueAt)}</span>}{todo.estimatedMinutes && <span className="flex items-center gap-1"><Timer className="size-3.5" /> {todo.estimatedMinutes} phút</span>}{todo.reminderEnabled && <span className="flex items-center gap-1 text-amber-600"><Bell className="size-3.5" /> Nhắc {formatShortDate(todo.reminderAt)}</span>}{todo.recurrenceRule !== 'NONE' && <span className="flex items-center gap-1 text-violet-600"><Repeat2 className="size-3.5" /> {recurrenceLabel(todo)}</span>}{todo.subtasks.length > 0 && <span className="flex items-center gap-1"><ListChecks className="size-3.5" /> {doneCount}/{todo.subtasks.length} bước</span>}</div></button><div className="flex w-full justify-end gap-2 border-t pt-2 sm:w-auto sm:justify-start sm:border-0 sm:pt-0">{todo.recurrenceRule !== 'NONE' && todo.status !== 'DONE' && todo.status !== 'SKIPPED' && <button className="rounded-lg p-2 text-muted-foreground hover:bg-amber-50 hover:text-amber-700" disabled={busy} onClick={onSkip} aria-label="Bỏ qua lần này" title="Bỏ qua lần này"><SkipForward className="size-4" /></button>}<button className="rounded-lg p-2 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700" onClick={onEdit} aria-label="Sửa công việc"><Pencil className="size-4" /></button><button className="rounded-lg p-2 text-muted-foreground hover:bg-red-50 hover:text-red-600" disabled={busy} onClick={onDelete} aria-label="Xóa công việc"><Trash2 className="size-4" /></button></div></div>
+    {todo.subtasks.length > 0 && <div className="mt-3 space-y-1 border-t pt-2"><progress className="h-2 w-full accent-emerald-600" aria-label={`Tiến độ checklist: ${todo.title}`} value={doneCount} max={todo.subtasks.length} />{todo.subtasks.map((item, index) => <label key={item.id ?? index} className="flex min-h-10 items-center gap-3 text-sm"><input type="checkbox" className="size-4" checked={item.completed} disabled={busy || !['OPEN', 'IN_PROGRESS'].includes(todo.status)} onChange={() => onChecklist(index)} /><span className={item.completed ? 'line-through text-muted-foreground' : ''}>{item.title}</span></label>)}</div>}
+    {['OPEN', 'IN_PROGRESS'].includes(todo.status) && <div className="mt-3 flex flex-wrap gap-2">{todo.status === 'OPEN' && <Button size="sm" variant="outline" disabled={busy} onClick={onStart}>Bắt đầu làm</Button>}<Button size="sm" variant="outline" disabled={busy} onClick={() => { const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); onMove(dateTimeInput(tomorrow).slice(0, 10)); }}>Dời sang ngày mai</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => onMove()}>Chọn ngày khác</Button><Button asChild size="sm" variant="ghost"><Link to={`/focus?todo=${encodeURIComponent(todo.id)}`}>Tập trung</Link></Button></div>}
   </div>;
 }
 

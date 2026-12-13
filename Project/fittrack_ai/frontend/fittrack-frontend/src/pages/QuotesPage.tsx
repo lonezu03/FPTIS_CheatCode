@@ -83,6 +83,8 @@ export default function QuotesPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<FavoriteQuote | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [reading, setReading] = useState<FavoriteQuote | "today" | null>(null);
+  const [manualCopy, setManualCopy] = useState<FavoriteQuote | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [pendingSave, setPendingSave] = useState<PendingSave | null>(null);
   const [duplicate, setDuplicate] = useState<FavoriteQuote | null>(null);
@@ -99,6 +101,15 @@ export default function QuotesPage() {
     }),
   });
   const tagsQuery = useQuery({ queryKey: ["quotes", "tags"], queryFn: getQuoteTags });
+  const today = vietnamDate();
+  const todayHistory = useQuery({
+    queryKey: ["quotes", "daily-preview", today],
+    queryFn: () => getQuoteHistory(0, 1),
+    enabled: reading === "today",
+  });
+  const readingQuote = reading === "today"
+    ? todayHistory.data?.content.find(item => item.displayDate === today)?.quote
+    : reading;
 
   const invalidate = async () => {
     await Promise.all([
@@ -194,9 +205,14 @@ export default function QuotesPage() {
   };
 
   const copyQuote = async (quote: FavoriteQuote) => {
-    await navigator.clipboard.writeText(quote.content);
-    toast.success("Đã sao chép câu nói");
+    try {
+      await navigator.clipboard.writeText(quote.content);
+      toast.success("Đã sao chép câu nói");
+    } catch {
+      setManualCopy(quote);
+    }
   };
+  const filterTag = (value: string) => { setTag(value); pager.resetPage(); };
 
   if (quotesQuery.isLoading) return <PageLoading />;
   if (quotesQuery.isError || !quotesQuery.data) {
@@ -212,6 +228,9 @@ export default function QuotesPage() {
           description="Lưu những câu khiến bạn muốn dừng lại, suy nghĩ và đọc lại đúng lúc."
         />
           <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => setReading("today")}>
+              <BookOpen className="size-4" /> Về câu hôm nay
+            </Button>
             <Button type="button" variant="outline" onClick={() => setHistoryOpen(true)}>
               <History className="size-4" /> Lịch sử
             </Button>
@@ -243,7 +262,7 @@ export default function QuotesPage() {
             </div>
             <select
               value={tag}
-              onChange={(event) => { setTag(event.target.value); pager.resetPage(); }}
+              onChange={(event) => filterTag(event.target.value)}
               className="h-10 rounded-xl border border-input bg-background px-3 text-sm outline-none focus:border-emerald-500"
               aria-label="Lọc theo nhãn"
             >
@@ -300,6 +319,9 @@ export default function QuotesPage() {
                 quote={quote}
                 onCopy={() => copyQuote(quote)}
                 onDetail={() => setDetailId(quote.id)}
+                onRead={() => setReading(quote)}
+                onTag={filterTag}
+                selectedTag={tag}
                 onEdit={() => { setEditing(quote); setFormOpen(true); }}
                 onArchive={() => stateMutation.mutate({ id: quote.id, action: "archive" })}
                 onRestore={() => stateMutation.mutate({ id: quote.id, action: "restore" })}
@@ -350,6 +372,35 @@ export default function QuotesPage() {
       />
       <QuoteHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
 
+      <Dialog open={Boolean(reading)&&!manualCopy} onOpenChange={open=>{if(!open&&!manualCopy)setReading(null)}}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{reading === "today" ? "Câu nói hôm nay" : "Đọc tập trung"}</DialogTitle>
+            <DialogDescription>Dành một chút thời gian để đọc lại.</DialogDescription>
+          </DialogHeader>
+          {reading === "today" && todayHistory.isLoading ? <Skeleton className="h-20" />
+            : reading === "today" && todayHistory.isError ? <ErrorState title="Không thể tải câu hôm nay" onRetry={() => void todayHistory.refetch()} retrying={todayHistory.isFetching} />
+              : readingQuote ? <div className="space-y-3">
+                <blockquote className="whitespace-pre-wrap break-words text-xl leading-relaxed">“{readingQuote.content}”</blockquote>
+                {readingQuote.author&&<p className="text-sm text-muted-foreground">— {readingQuote.author}</p>}
+              </div> : <p className="text-sm text-muted-foreground">Hôm nay chưa có câu nào xuất hiện trên Tổng quan.</p>}
+          <DialogFooter>
+            {reading !== "today"&&<Button type="button" variant="outline" onClick={()=>setReading("today")}>Về câu hôm nay</Button>}
+            {readingQuote&&<Button type="button" variant="outline" onClick={()=>void copyQuote(readingQuote)}>Sao chép</Button>}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(manualCopy)} onOpenChange={open=>{if(!open)setManualCopy(null)}}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Sao chép thủ công</DialogTitle>
+            <DialogDescription>Trình duyệt không cho phép tự sao chép. Hãy chọn nội dung bên dưới để sao chép.</DialogDescription>
+          </DialogHeader>
+          <textarea readOnly aria-label="Nội dung để sao chép" className="min-h-24 w-full rounded-xl border p-3" value={manualCopy?.content??""} onFocus={event=>event.currentTarget.select()} />
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={Boolean(duplicate)} onOpenChange={(open) => { if (!open) { setDuplicate(null); setPendingSave(null); } }}>
         <DialogContent>
           <DialogHeader>
@@ -386,6 +437,9 @@ function QuoteCard({
   quote,
   onCopy,
   onDetail,
+  onRead,
+  onTag,
+  selectedTag,
   onEdit,
   onArchive,
   onRestore,
@@ -395,6 +449,9 @@ function QuoteCard({
   quote: FavoriteQuote;
   onCopy: () => void;
   onDetail: () => void;
+  onRead: () => void;
+  onTag: (tag: string) => void;
+  selectedTag: string;
   onEdit: () => void;
   onArchive: () => void;
   onRestore: () => void;
@@ -437,22 +494,31 @@ function QuoteCard({
         <div className="mt-auto pt-5">
           {quote.tags.length > 0 && (
             <div className="mb-4 flex flex-wrap gap-1.5">
-              {quote.tags.map((item) => <span key={item} className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-800">#{item}</span>)}
+              {quote.tags.map((item) => <button key={item} type="button" aria-label={`Lọc nhãn ${item}`} aria-pressed={selectedTag===item} className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-800 hover:bg-emerald-100" onClick={()=>onTag(selectedTag===item?"":item)}>#{item}</button>)}
             </div>
           )}
-          <div className="flex items-center justify-between border-t pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
             <span className={`inline-flex items-center gap-1.5 text-xs ${quote.includeInDaily && quote.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"}`}>
               {quote.includeInDaily && quote.status === "ACTIVE" ? <Check className="size-3.5" /> : <Archive className="size-3.5" />}
               {quote.status === "ARCHIVED" ? "Đã lưu trữ" : quote.includeInDaily ? "Có trong câu hằng ngày" : "Không hiện hằng ngày"}
             </span>
+            <div className="flex flex-wrap gap-1">
+            <Button type="button" size="sm" variant="ghost" onClick={onRead}>Đọc tập trung</Button>
             <Button type="button" size="sm" variant="ghost" onClick={onCopy}>
               <Clipboard className="size-4" /> Sao chép
             </Button>
+            </div>
           </div>
         </div>
       </CardContent>
     </Card>
   );
+}
+
+function vietnamDate(): string {
+  const parts = new Intl.DateTimeFormat("en", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts();
+  const part = (key: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === key)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 function ActionButton({ icon: Icon, label, onClick, destructive = false }: { icon: typeof Pencil; label: string; onClick: () => void; destructive?: boolean }) {
