@@ -1,5 +1,19 @@
 # FitTrack Current Project State
 
+## Schedule and Todo integration (2026-12-13)
+
+- Web event creation and editing now warns about overlapping active Schedule
+  events, open or in-progress Todos, and planned workouts. Completed plan items,
+  disabled events, and the event being edited are excluded. Warnings identify
+  each source type and saving remains available.
+- Flutter's unified calendar now lets users complete an open or in-progress Todo
+  from its calendar row and labels carried-forward items with their original
+  date. Completion uses the existing Todo API and refreshes the planner data.
+- No API, database, or storage contract changed.
+- Verification: focused conflict unit tests passed (3 tests), web lint and
+  production build passed. Flutter analysis is running. No full web test suite,
+  Flutter test suite, device smoke test, or deployment was performed.
+
 ## Vietnamese song reference catalog (2026-12-13)
 
 - Web guitar and flute pages now share a searchable directory of 38 Vietnamese

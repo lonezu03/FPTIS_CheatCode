@@ -410,7 +410,9 @@ class _PlannerScreenState extends State<PlannerScreen>
                   ? scheduleError == null
                         ? _ScheduleList(
                             items: schedules,
+                            todos: todos,
                             onAdd: _createSchedule,
+                            onCompleteTodo: (todo) => _toggleTodo(todo, true),
                             busy: busy,
                             loadingMore: calendarLoadingMore,
                             onReload: _load,
@@ -1358,7 +1360,9 @@ class _DateButton extends StatelessWidget {
 class _ScheduleList extends StatelessWidget {
   const _ScheduleList({
     required this.items,
+    required this.todos,
     required this.onAdd,
+    required this.onCompleteTodo,
     required this.busy,
     required this.loadingMore,
     required this.onReload,
@@ -1366,7 +1370,9 @@ class _ScheduleList extends StatelessWidget {
     required this.moreDays,
   });
   final List<Map<String, dynamic>> items;
+  final List<Map<String, dynamic>> todos;
   final VoidCallback onAdd;
+  final Future<void> Function(Map<String, dynamic>) onCompleteTodo;
   final bool busy;
   final bool loadingMore;
   final Future<void> Function() onReload;
@@ -1414,6 +1420,18 @@ class _ScheduleList extends StatelessWidget {
         final isTodo = item['sourceType'] == 'TODO';
         final isWorkout = item['sourceType'] == 'WORKOUT';
         final completed = (isTodo || isWorkout) && item['status'] == 'DONE';
+        final canCompleteTodo = isTodo &&
+            (item['status'] == 'OPEN' || item['status'] == 'IN_PROGRESS');
+        Map<String, dynamic>? todo;
+        if (canCompleteTodo) {
+          for (final candidate in todos) {
+            if (candidate['id']?.toString() == item['sourceId']?.toString()) {
+              todo = candidate;
+              break;
+            }
+          }
+        }
+        final carryOver = item['carryOver'] == true;
         return Card(
           child: ListTile(
             onTap: isWorkout
@@ -1440,8 +1458,15 @@ class _ScheduleList extends StatelessWidget {
               ),
             ),
             subtitle: Text(
-              '${_dateLabel(item['startAt'])} • ${isTodo ? 'Việc cần làm' : isWorkout ? 'Lịch tập' : 'Sự kiện'}${completed ? ' • Đã hoàn thành' : ''}${item['recurring'] == true ? ' • Lặp lại' : ''}',
+              '${_dateLabel(item['startAt'])} • ${isTodo ? 'Việc cần làm' : isWorkout ? 'Lịch tập' : 'Sự kiện'}${carryOver ? ' • Chuyển tiếp từ ${_dateLabel(item['originalStartAt'])}' : ''}${completed ? ' • Đã hoàn thành' : ''}${item['recurring'] == true ? ' • Lặp lại' : ''}',
             ),
+            trailing: todo == null
+                ? null
+                : IconButton(
+                    tooltip: 'Hoàn thành việc cần làm',
+                    onPressed: busy ? null : () => onCompleteTodo(todo),
+                    icon: const Icon(Icons.check_circle_outline),
+                  ),
           ),
         );
       },

@@ -16,6 +16,7 @@ import {
   type SchedulePayload,
 } from '@/api/schedule.api';
 import { getApiErrorMessage } from '@/lib/format';
+import { findScheduleConflicts, scheduleConflictLabel } from '@/lib/schedule-conflicts';
 import { completeTodo } from '@/api/todo.api';
 import PageHeader from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
@@ -108,7 +109,7 @@ function ScheduleWorkspace() {
   const entries = calendarQuery.data ?? [];
   const conflictRange = useMemo(() => draft.startAt ? { from: isoLocal(startOfDay(new Date(draft.startAt))), to: isoLocal(addDays(startOfDay(new Date(draft.endAt || draft.startAt)), 1)) } : null, [draft.startAt, draft.endAt]);
   const conflictQuery = useQuery({ queryKey: ['calendar', 'event-conflicts', conflictRange?.from, conflictRange?.to], queryFn: () => getCalendar(conflictRange!.from, conflictRange!.to), enabled: Boolean(conflictRange && draft.title.trim() && (!draft.endAt || draft.endAt >= draft.startAt)), retry: false });
-  const conflicts = (conflictQuery.data ?? []).filter(item => item.sourceType === 'EVENT' && item.sourceId !== editingId && new Date(item.startAt).getTime() < new Date(draft.endAt || draft.startAt).getTime() && new Date(item.endAt || item.startAt).getTime() > new Date(draft.startAt).getTime());
+  const conflicts = findScheduleConflicts(conflictQuery.data ?? [], draft.startAt, draft.endAt || null, editingId);
   const newEvent = (day: Date) => { setSavedDraft(readEventDraft(storageKey + ':draft')); setEditingId(null); const start = new Date(day); start.setHours(9, 0, 0, 0); const end = new Date(start); end.setHours(10); setDraft({ ...emptyDraft(), startAt: inputDateTime(isoLocal(start)), endAt: inputDateTime(isoLocal(end)) }); revealEditor(); };
 
   const loadEvent = (item: ScheduleItem) => {
@@ -160,7 +161,7 @@ function ScheduleWorkspace() {
         {calendarQuery.isLoading ? <CalendarSkeleton view={view} /> : calendarQuery.isError ? <ErrorState title="Không thể tải lịch hợp nhất." message={getApiErrorMessage(calendarQuery.error, 'Hãy thử lại.')} onRetry={() => void calendarQuery.refetch()} retrying={calendarQuery.isFetching} /> : <CalendarBody onCreate={newEvent} view={view} focusDate={focusDate} entries={entries} onEdit={editEvent} onDelete={id => removeMutation.mutate(id)} onComplete={id => completeMutation.mutate(id)} completingId={completeMutation.isPending ? completeMutation.variables : undefined} />}
       </CardContent>
     </Card>
-    <div ref={editorRef} className="scroll-mt-24">{conflicts.length > 0 && <p role="status" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Khung giờ này trùng {conflicts.length} sự kiện: {conflicts.map(item => item.title).join(', ')}. Bạn vẫn có thể lưu nếu đây là chủ ý.</p>}{conflictQuery.isError && draft.startAt && <p className="mb-3 text-sm text-amber-800">Chưa kiểm tra được lịch trùng. Hãy kiểm tra lịch trước khi lưu.</p>}<EventEditor draft={draft} editing={Boolean(editingId)} pending={saveMutation.isPending} onChange={setDraft} onSave={save} onCancel={() => { setEditingId(null); setDraft(emptyDraft()); }} /></div>
+    <div ref={editorRef} className="scroll-mt-24">{conflicts.length > 0 && <p role="status" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Khung giờ này có {conflicts.length} mục bị trùng: {conflicts.map(scheduleConflictLabel).join(', ')}. Bạn vẫn có thể lưu nếu đây là chủ ý.</p>}{conflictQuery.isError && draft.startAt && <p className="mb-3 text-sm text-amber-800">Chưa kiểm tra được lịch trùng. Hãy kiểm tra lịch trước khi lưu.</p>}<EventEditor draft={draft} editing={Boolean(editingId)} pending={saveMutation.isPending} onChange={setDraft} onSave={save} onCancel={() => { setEditingId(null); setDraft(emptyDraft()); }} /></div>
   </div>;
 }
 
