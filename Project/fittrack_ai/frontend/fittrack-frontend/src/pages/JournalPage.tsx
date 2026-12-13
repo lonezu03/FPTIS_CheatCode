@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
 const moods: Array<{value:JournalMood;icon:string;label:string}>=[{value:"VERY_LOW",icon:"😞",label:"Rất tệ"},{value:"LOW",icon:"🙁",label:"Không ổn"},{value:"NEUTRAL",icon:"😐",label:"Bình thường"},{value:"GOOD",icon:"🙂",label:"Tốt"},{value:"VERY_GOOD",icon:"😊",label:"Rất tốt"}];
@@ -116,7 +116,7 @@ function EntryDialog({open,entry,settings,onClose,onSaved}:{open:boolean;entry:J
      clearSessionDraft(owner,draftName);toast.success("Đã lưu bài viết");onSaved();
    }catch{toast.error("Chưa thể lưu bài viết, nội dung vẫn còn để thử lại")}finally{setBusy(false)}
  };
- return <Dialog open={open} onOpenChange={next=>{if(!next&&!busy)close()}}><DialogContent className="max-h-[92dvh] max-w-2xl overflow-y-auto" onInteractOutside={event=>{if(busy)event.preventDefault()}}><form onSubmit={submit}><DialogHeader><DialogTitle>{entry?"Chỉnh sửa trang nhật ký":"Viết tự do"}</DialogTitle></DialogHeader><div className="space-y-4 py-5">
+ return <Dialog open={open} onOpenChange={next=>{if(!next&&!busy)close()}}><DialogContent className="max-h-[92dvh] max-w-2xl overflow-y-auto" onInteractOutside={event=>{if(busy)event.preventDefault()}}><form onSubmit={submit}><DialogHeader><DialogTitle>{entry?"Chỉnh sửa trang nhật ký":"Viết tự do"}</DialogTitle><DialogDescription className="sr-only">Viết, chỉnh sửa và lưu nội dung trang nhật ký cá nhân.</DialogDescription></DialogHeader><div className="space-y-4 py-5">
    {recoverable&&<div className="space-y-2 rounded-xl border bg-emerald-50 p-3 text-sm"><p>Có bản nháp chữ chưa lưu trong tab này.</p><div className="flex flex-wrap gap-2"><Button type="button" size="sm" onClick={()=>{setTitle(recoverable.title??"");setBody(recoverable.body);setMood(recoverable.mood);setTagText(recoverable.tagText??"");setKeepDraft(true);setRecoverable(null)}}>Khôi phục nháp</Button><Button type="button" size="sm" variant="outline" onClick={()=>{clearSessionDraft(owner,draftName);setRecoverable(null)}}>Bỏ nháp</Button></div></div>}
    <label className="block space-y-2 text-sm font-medium"><span>Nội dung nhật ký *</span><textarea className="min-h-64 w-full rounded-2xl border p-4 font-normal" required maxLength={20000} value={body} onChange={event=>{setBody(event.target.value);setFollowUp("")}} placeholder="Bạn đang nghĩ gì?"/></label>
    {settings?.lockEnabled===false?<label className="flex items-start gap-2 text-sm text-slate-600"><input className="mt-1" type="checkbox" checked={keepDraft} onChange={event=>{setKeepDraft(event.target.checked);if(!event.target.checked){clearSessionDraft(owner,draftName);setRecoverable(null)}}}/><span>Giữ bản nháp trong tab này. Không nên bật trên máy dùng chung.</span></label>:<p className="text-xs text-slate-500">Nhật ký có PIN: nhớ lưu trước khi rời trang.</p>}

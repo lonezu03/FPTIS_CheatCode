@@ -78,6 +78,7 @@ describe("NutritionPage", () => {
 
   it("ảnh ước tính gram cho món ml chỉ tạo 1 khẩu phần và không gửi GRAM", async () => {
     vi.mocked(createMealLog).mockClear();
+    vi.mocked(analyzeFoodPhoto).mockClear();
     const milk = { id: 'milk', name: 'Sữa thử', calories: 60, protein: 3, carbs: 4, fat: 3, unit: '100ml', servingSizeGrams: 100, custom: false, active: true };
     const original = await getNutritionDiary('2026-10-07');
     vi.mocked(getNutritionDiary).mockResolvedValue({ ...original, meals: [] });
@@ -90,12 +91,16 @@ describe("NutritionPage", () => {
     await screen.findByRole('dialog');
     const fileInput = container.ownerDocument.querySelector('input[type="file"]')!;
     fireEvent.change(fileInput, { target: { files: [new File(['photo'], 'milk.jpg', { type: 'image/jpeg' })] } });
+    const analyze = await screen.findByRole('button', { name: 'Phân tích ảnh', exact: true });
+    expect(analyzeFoodPhoto).not.toHaveBeenCalled();
+    fireEvent.click(analyze);
     const addMatches = await screen.findByRole('button', { name: 'Thêm món đã chọn vào bản nháp' });
     await waitFor(() => expect(addMatches).toBeEnabled());
     fireEvent.click(addMatches);
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByText(/Ảnh chỉ ước tính, hãy chỉnh lại số lượng/)).toBeInTheDocument();
     expect(dialog.getByRole('spinbutton')).toHaveValue(1);
+    expect(createMealLog).not.toHaveBeenCalled();
     const save = dialog.getByRole('button', { name: 'Lưu 1 món' });
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { AlternativeExercise, Exercise } from "@/api/workout.api";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { toLocalDateInput } from "@/lib/format";
 import { writeSessionDraft } from "@/lib/sessionDraft";
@@ -161,6 +161,7 @@ export default function LiveWorkoutDialog({
                 <Timer className="mr-1 inline h-4 w-4" /> {formatClock(elapsed)}
               </span>
             </DialogTitle>
+            <DialogDescription className="sr-only">Chọn bài tập, ghi số lần và mức tạ từng hiệp, rồi lưu khi hoàn thành.</DialogDescription>
           </DialogHeader>
           {editingSession && <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Ngày tập<Input type="date" value={sessionDate} onChange={event => setSessionDate(event.target.value)} /></label><label className="text-sm">Thời lượng (phút)<Input type="number" min={1} max={600} value={durationMinutes} onChange={event => setDurationMinutes(Number(event.target.value))} /></label></div>}
 

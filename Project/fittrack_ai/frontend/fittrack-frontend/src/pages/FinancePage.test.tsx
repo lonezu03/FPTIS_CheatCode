@@ -1,10 +1,12 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import FinancePage from "./FinancePage";
 import {
+  analyzeFinanceReceipt,
+  createFinanceTransaction,
   getFinanceAccounts,
   getFinanceBudgets,
   getFinanceCategories,
@@ -85,6 +87,22 @@ describe("FinancePage", () => {
   it("opens the new transaction dialog for ?action=new", async () => {
     mount("/finance?action=new");
     expect(await screen.findByRole("dialog", { name: "Ghi giao dịch nhanh" })).toBeInTheDocument();
+  });
+
+  it("clears the previous receipt while a replacement is read and analyzes only on request", async () => {
+    vi.mocked(analyzeFinanceReceipt).mockReturnValue(new Promise(() => {}));
+    mount("/finance?action=new");
+    const input = await screen.findByLabelText("Chọn ảnh hóa đơn");
+    fireEvent.change(input, { target: { files: [new File(["A"], "first.jpg", { type: "image/jpeg" })] } });
+    const readButton = { name: "Đọc hóa đơn" };
+    await screen.findByRole("button", readButton);
+    fireEvent.change(input, { target: { files: [new File(["B"], "second.jpg", { type: "image/jpeg" })] } });
+    expect(screen.queryByRole("button", readButton)).not.toBeInTheDocument();
+    expect(analyzeFinanceReceipt).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", readButton));
+    await waitFor(() => expect(analyzeFinanceReceipt).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(analyzeFinanceReceipt).mock.calls[0][0]).toBe("data:image/jpeg;base64,Qg==");
+    expect(createFinanceTransaction).not.toHaveBeenCalled();
   });
 
   it("shows a skeleton while transactions load", async () => {

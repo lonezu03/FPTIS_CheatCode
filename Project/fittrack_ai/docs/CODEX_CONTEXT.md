@@ -1,5 +1,15 @@
 # FitTrack Current Project State
 
+## Web functional follow-up (2026-12-13)
+
+- Replacing a receipt on web clears the previous preview before reading the
+  replacement; zero-byte images are rejected and analysis still requires an
+  explicit click. Added a receipt replacement regression and aligned nutrition
+  tests with the preview → analyze → draft → save workflow.
+- Feature-gated routes explain denied access without mounting their content;
+  admin bypass is unchanged. Added accessible descriptions to live workout and
+  journal dialogs. No responsive refactor or deployment in this pass.
+
 ## AnCai PT Xingchi model (2026-12-13)
 
 - The backend defaults to `gpt-6.3-astra` for chat when

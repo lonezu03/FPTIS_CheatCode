@@ -106,8 +106,10 @@ export default function TransactionDialog({
   const onReceiptSelected = (file?: File) => {
     if (!file || readingReceipt.current || receiptMutation.isPending) return;
     if (!RECEIPT_TYPES.includes(file.type)) { toast.error("Chỉ hỗ trợ ảnh PNG, JPEG, WebP, AVIF hoặc GIF."); return; }
-    if (file.size > RECEIPT_MAX_BYTES) { toast.error("Ảnh phải nhỏ hơn 1,5 MB."); return; }
+    if (file.size === 0 || file.size > RECEIPT_MAX_BYTES) { toast.error("Ảnh không được rỗng và có dung lượng tối đa 1,5 MB."); return; }
     readingReceipt.current = true;
+    setReceiptPreview(null);
+    setReceiptWarning(null);
     const reader = new FileReader();
     reader.onload = () => { if (typeof reader.result === "string") { setReceiptPreview(reader.result); setReceiptWarning(null); } };
     reader.onerror = () => toast.error("Không thể đọc file ảnh.");
@@ -182,7 +184,7 @@ export default function TransactionDialog({
             </div>
             {receiptPreview && <div className="flex flex-wrap items-center gap-2">
               <img src={receiptPreview} alt="Ảnh hóa đơn đã chọn" className="h-24 w-24 rounded-md object-contain" />
-              <Button type="button" variant="outline" disabled={receiptMutation.isPending} onClick={() => { analysisRevision.current = formRevision.current; receiptMutation.mutate(receiptPreview); }}>Đọc hóa đơn</Button>
+              <Button type="button" variant="outline" disabled={receiptMutation.isPending} onClick={() => { if (readingReceipt.current || receiptMutation.isPending) return; analysisRevision.current = formRevision.current; receiptMutation.mutate(receiptPreview); }}>Đọc hóa đơn</Button>
               <Button type="button" variant="outline" disabled={receiptMutation.isPending} onClick={() => { setReceiptPreview(null); setReceiptWarning(null); }}>Bỏ ảnh</Button>
             </div>}
             <p className="text-xs text-muted-foreground">{receiptMutation.isPending ? "Đang đọc hóa đơn..." : receiptWarning ?? "Tạo bản nháp để bạn kiểm tra trước khi lưu."}</p>
