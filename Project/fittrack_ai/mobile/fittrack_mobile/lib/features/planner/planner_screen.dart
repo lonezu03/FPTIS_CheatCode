@@ -1464,7 +1464,7 @@ class _ScheduleList extends StatelessWidget {
                 ? null
                 : IconButton(
                     tooltip: 'Hoàn thành việc cần làm',
-                    onPressed: busy ? null : () => onCompleteTodo(todo),
+                    onPressed: busy ? null : () => onCompleteTodo(todo!),
                     icon: const Icon(Icons.check_circle_outline),
                   ),
           ),

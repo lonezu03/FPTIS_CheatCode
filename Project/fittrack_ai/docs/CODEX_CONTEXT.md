@@ -10,9 +10,14 @@
   from its calendar row and labels carried-forward items with their original
   date. Completion uses the existing Todo API and refreshes the planner data.
 - No API, database, or storage contract changed.
-- Verification: focused conflict unit tests passed (3 tests), web lint and
-  production build passed. Flutter analysis is running. No full web test suite,
-  Flutter test suite, device smoke test, or deployment was performed.
+- Changed files: `frontend/fittrack-frontend/src/` (event conflict warning and
+  focused tests), `mobile/fittrack_mobile/lib/features/planner/planner_screen.dart`
+  (calendar Todo actions and carry-forward date label).
+- Verification: focused conflict tests passed (3 tests); web lint, all 53 web
+  test files (420 tests), and production build passed. Flutter analysis with
+  `--no-pub --no-fatal-infos` and the Flutter test suite passed. Analysis still
+  reports informational lint notices. No physical-device smoke test or
+  deployment was performed.
 
 ## Vietnamese song reference catalog (2026-12-13)
 
