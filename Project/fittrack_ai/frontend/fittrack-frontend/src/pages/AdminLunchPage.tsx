@@ -125,7 +125,7 @@ export default function AdminLunchPage() {
         onValueChange={(tab) => setSearchParams(tabSearchParams(tab))}
         className="gap-4"
       >
-        <TabsList className="grid h-auto w-full grid-cols-4 sm:w-fit">
+        <TabsList className="grid h-auto w-full grid-cols-2 sm:w-fit sm:grid-cols-4">
           <TabsTrigger value="menu" className="min-h-9 px-3">
             <UtensilsCrossed aria-hidden="true" />
             Menu & tổng hợp

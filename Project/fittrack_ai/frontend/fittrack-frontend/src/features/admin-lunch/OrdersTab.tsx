@@ -48,7 +48,7 @@ export default function OrdersTab({ menu, menusLoading, ordersQuery, orders, con
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <LunchMetric label="Tổng số phần" value={counts.total} />
         <LunchMetric label="Đã trừ quỹ" value={counts.fund} tone="success" />
         <LunchMetric label="Đã thu bên ngoài" value={counts.external} />

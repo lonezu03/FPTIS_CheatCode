@@ -1,5 +1,17 @@
 # FitTrack Current Project State
 
+## Reports, notifications and sign-in (2026-12-24, night)
+
+- `components/charts/IntakeChart` (energy or protein per day against the target, one axis)
+  replaces the unlabelled weekly charts and the triple-axis dashboard chart. Days that were
+  not logged completely are left empty.
+- The weekly report compares with the period of the same length right before; averages only
+  when both periods have a complete day.
+- The notification panel groups by day and can show unread only.
+- `SessionBootstrap`: a visitor without a stored user sees the public pages at once instead
+  of waiting for a cold server; a late refresh failure never removes a session that was
+  just created by hand. `/login` redirects when already signed in.
+
 ## Medicines module (2026-12-24, night)
 
 - `com.fittrack.medicine`, Flyway V53, `/api/medicines`, web `/medicines`, permission =

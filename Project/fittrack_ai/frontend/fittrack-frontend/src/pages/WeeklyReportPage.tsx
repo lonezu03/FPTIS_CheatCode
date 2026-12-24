@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { decideWeeklyCheckIn, getCurrentWeeklyCheckIn, getWeeklyRecommendations, type WeeklyRecommendation } from "../api/recommendation.api";
 import { toast } from "sonner";
 import { getWeeklyReport, type WeeklyReport } from "../api/report.api";
-import { toLocalDateInput } from "../lib/format";
+import { formatDate, toLocalDateInput } from "../lib/format";
+import { shiftDay } from "../lib/vietnam-time";
 
 import PageHeader from "../components/PageHeader";
 import MacroProgressCard from "../components/MacroProgressCard";
@@ -12,6 +13,7 @@ import RecommendationCard from "../components/RecommendationCard";
 import EmptyState from "../components/common/EmptyState";
 import ErrorState from "../components/common/ErrorState";
 import FormField from "../components/common/FormField";
+import IntakeChart from "../components/charts/IntakeChart";
 import PageLoading from "../components/common/PageLoading";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -20,9 +22,15 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-import { Bar, BarChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Beef, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Flame, Lightbulb, Ruler, Scale, Utensils } from "lucide-react";
 
-import { Beef, CalendarDays, Dumbbell, Flame, Lightbulb, Ruler, Scale, Utensils } from "lucide-react";
+const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+const signed = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1, signDisplay: "exceptZero" });
+
+function comparison(value: number, before: number) {
+  const change = Math.round((value - before) * 10) / 10;
+  return change === 0 ? "Bằng kỳ trước" : `${signed.format(change)} so với kỳ trước`;
+}
 
 function getDefaultToDate() {
   return toLocalDateInput();
@@ -49,6 +57,16 @@ export default function WeeklyReportPage() {
     enabled: rangeReady,
   });
 
+  // The period of the same length right before, for the comparison under each figure.
+  const length = rangeReady ? Math.round((Date.parse(toDate) - Date.parse(fromDate)) / 86_400_000) + 1 : 7;
+  const previous = rangeReady ? { fromDate: shiftDay(fromDate, -length), toDate: shiftDay(toDate, -length) } : null;
+  const previousQuery = useQuery({
+    queryKey: ["weekly-report", previous?.fromDate, previous?.toDate],
+    queryFn: () => getWeeklyReport(previous!),
+    enabled: Boolean(previous && reportQuery.data),
+  });
+  const move = (days: number) => { setFromDate(shiftDay(fromDate, days)); setToDate(shiftDay(toDate, days)); };
+
   const recommendationQuery = useQuery({
     queryKey: ["weekly-recommendations", fromDate, toDate],
     queryFn: () => getWeeklyRecommendations({ fromDate, toDate }),
@@ -71,32 +89,20 @@ export default function WeeklyReportPage() {
       />
 
       <Card>
-        <CardHeader>
-          <CardTitle>Khoảng báo cáo</CardTitle>
-        </CardHeader>
-
-        <CardContent className="grid items-end gap-4 md:grid-cols-3">
-          <FormField label="Từ ngày" hint="Ngày bắt đầu của khoảng báo cáo.">
-            <Input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
-          </FormField>
-
-          <FormField label="Đến ngày" hint="Ngày kết thúc của khoảng báo cáo.">
-            <Input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} />
-          </FormField>
-
-          <Button
-            variant="outline"
-            onClick={() => {
-              setFromDate(getDefaultFromDate());
-              setToDate(getDefaultToDate());
-            }}
-          >
-            Đặt lại 7 ngày gần nhất
-          </Button>
+        <CardContent className="flex flex-wrap items-end gap-3">
+          <div className="grid min-w-64 flex-1 grid-cols-2 gap-3 md:max-w-md">
+            <FormField label="Từ ngày" htmlFor="report-from"><Input id="report-from" type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></FormField>
+            <FormField label="Đến ngày" htmlFor="report-to"><Input id="report-to" type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} /></FormField>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="icon" aria-label="Kỳ trước" disabled={!rangeReady} onClick={() => move(-length)}><ChevronLeft className="size-4" /></Button>
+            <Button variant="outline" size="icon" aria-label="Kỳ sau" disabled={!rangeReady || toDate >= getDefaultToDate()} onClick={() => move(length)}><ChevronRight className="size-4" /></Button>
+            <Button variant="outline" onClick={() => { setFromDate(getDefaultFromDate()); setToDate(getDefaultToDate()); }}>7 ngày gần nhất</Button>
+          </div>
         </CardContent>
       </Card>
 
-      {checkInQuery.data && <Card className="border-emerald-200 bg-emerald-50/40"><CardHeader><CardTitle>AnCai Coach · Check-in tuần</CardTitle></CardHeader><CardContent className="space-y-4"><div className="grid gap-3 sm:grid-cols-4"><CoachMetric label="Dữ liệu đầy đủ" value={`${checkInQuery.data.completeDays}/7 ngày`} /><CoachMetric label="Độ tin cậy" value={`${Math.round(checkInQuery.data.confidencePercent)}%`} /><CoachMetric label="Thay đổi cân nặng" value={checkInQuery.data.weightChange == null ? "Chưa đủ dữ liệu" : `${checkInQuery.data.weightChange > 0 ? "+" : ""}${checkInQuery.data.weightChange} kg`} /><CoachMetric label="Số ngày tập" value={`${checkInQuery.data.workoutDays} ngày`} /></div><p className="rounded-xl bg-card/80 p-4 text-sm leading-6">{checkInQuery.data.rationale}</p><div className="grid gap-2 sm:grid-cols-2"><div className="rounded-xl border bg-card p-3 text-sm">Năng lượng: <b>{Math.round(checkInQuery.data.currentCalories)}</b> → <b>{Math.round(checkInQuery.data.proposedCalories)} kcal</b></div><div className="rounded-xl border bg-card p-3 text-sm">Chất đạm: <b>{Math.round(checkInQuery.data.currentProtein)}</b> → <b>{Math.round(checkInQuery.data.proposedProtein)} g</b></div></div>{checkInQuery.data.status === "PENDING" && <div className="flex flex-wrap gap-2"><Button disabled={decisionMutation.isPending || !checkInQuery.data.canApply} onClick={() => decisionMutation.mutate({ id: checkInQuery.data.id, decision: "ACCEPT" })}>Áp dụng đề xuất</Button><Button variant="outline" disabled={decisionMutation.isPending} onClick={() => decisionMutation.mutate({ id: checkInQuery.data.id, decision: "IGNORE" })}>Giữ hiện tại</Button></div>}{!checkInQuery.data.dataSufficient && <p className="text-xs text-amber-700">AnCai không đổi mục tiêu khi dữ liệu nhật ký chưa đủ.</p>}</CardContent></Card>}
+      {checkInQuery.data && <Card className="border-emerald-200 bg-emerald-50/40"><CardHeader><CardTitle>AnCai Coach · Check-in tuần</CardTitle></CardHeader><CardContent className="space-y-4"><div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><CoachMetric label="Dữ liệu đầy đủ" value={`${checkInQuery.data.completeDays}/7 ngày`} /><CoachMetric label="Độ tin cậy" value={`${Math.round(checkInQuery.data.confidencePercent)}%`} /><CoachMetric label="Thay đổi cân nặng" value={checkInQuery.data.weightChange == null ? "Chưa đủ dữ liệu" : `${signed.format(checkInQuery.data.weightChange)} kg`} /><CoachMetric label="Số ngày tập" value={`${checkInQuery.data.workoutDays} ngày`} /></div><p className="rounded-xl bg-card/80 p-4 text-sm leading-6">{checkInQuery.data.rationale}</p><div className="grid gap-2 sm:grid-cols-2"><div className="rounded-xl border bg-card p-3 text-sm">Năng lượng: <b>{Math.round(checkInQuery.data.currentCalories)}</b> → <b>{Math.round(checkInQuery.data.proposedCalories)} kcal</b></div><div className="rounded-xl border bg-card p-3 text-sm">Chất đạm: <b>{Math.round(checkInQuery.data.currentProtein)}</b> → <b>{Math.round(checkInQuery.data.proposedProtein)} g</b></div></div>{checkInQuery.data.status === "PENDING" && <div className="flex flex-wrap gap-2"><Button disabled={decisionMutation.isPending || !checkInQuery.data.canApply} onClick={() => decisionMutation.mutate({ id: checkInQuery.data.id, decision: "ACCEPT" })}>Áp dụng đề xuất</Button><Button variant="outline" disabled={decisionMutation.isPending} onClick={() => decisionMutation.mutate({ id: checkInQuery.data.id, decision: "IGNORE" })}>Giữ hiện tại</Button></div>}{!checkInQuery.data.dataSufficient && <p className="text-xs text-amber-700">AnCai không đổi mục tiêu khi dữ liệu nhật ký chưa đủ.</p>}</CardContent></Card>}
 
       {!rangeReady && <p role="alert" className="text-sm text-amber-700">Chọn ngày bắt đầu không sau ngày kết thúc.</p>}
       {reportQuery.isLoading && <PageLoading />}
@@ -108,6 +114,7 @@ export default function WeeklyReportPage() {
       {report && (
         <WeeklyReportContent
           report={report}
+          previous={previousQuery.data}
           recommendations={recommendations}
           recommendationsError={recommendationQuery.isError}
           recommendationsRetrying={recommendationQuery.isFetching}
@@ -120,41 +127,50 @@ export default function WeeklyReportPage() {
 
 function WeeklyReportContent({
   report,
+  previous,
   recommendations,
   recommendationsError = false,
   recommendationsRetrying = false,
   onRetryRecommendations,
 }: {
   report: WeeklyReport;
+  previous?: WeeklyReport;
   recommendations?: WeeklyRecommendation;
   recommendationsError?: boolean;
   recommendationsRetrying?: boolean;
   onRetryRecommendations?: () => void;
 }) {
-  const includedNutrition = report.dailyNutrition.filter((day) => day.dataIncluded);
+  const hasNutrition = report.dailyNutrition.some((day) => day.dataIncluded);
+  const intakeDays = report.dailyNutrition.map((day) => (day.dataIncluded ? day : { ...day, calories: null, protein: null }));
+  // An average without a single complete day is 0 and would look like a real drop.
+  const averagesComparable = Boolean(previous && previous.completeNutritionDays > 0 && report.completeNutritionDays > 0);
   const overviewCards = [
     {
       title: "Năng lượng trung bình",
       value: report.averageCalories,
       suffix: "kcal",
+      before: averagesComparable ? previous?.averageCalories : undefined,
       icon: Flame,
     },
     {
       title: "Protein trung bình",
       value: report.averageProtein,
       suffix: "g",
+      before: averagesComparable ? previous?.averageProtein : undefined,
       icon: Beef,
     },
     {
       title: "Bữa ăn",
       value: report.totalMeals,
       suffix: "",
+      before: previous?.totalMeals,
       icon: Utensils,
     },
     {
       title: "Buổi tập",
       value: report.totalWorkouts,
       suffix: "",
+      before: previous?.totalWorkouts,
       icon: Dumbbell,
     },
   ];
@@ -164,7 +180,7 @@ function WeeklyReportContent({
       <div className="flex flex-wrap gap-2">
         <Badge variant="secondary">
           <CalendarDays className="mr-1 h-3 w-3" />
-          {report.fromDate} - {report.toDate}
+          {formatDate(report.fromDate)} – {formatDate(report.toDate)}
         </Badge>
 
         <Badge variant="secondary">{report.workoutDays} ngày luyện tập</Badge>
@@ -181,7 +197,7 @@ function WeeklyReportContent({
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-4">
         {overviewCards.map((item) => {
           const Icon = item.icon;
 
@@ -194,9 +210,10 @@ function WeeklyReportContent({
 
               <CardContent>
                 <p className="text-2xl font-bold md:text-3xl">
-                  {item.value}
+                  {number.format(item.value)}
                   {item.suffix && <span className="ml-1 text-sm font-normal text-muted-foreground">{item.suffix}</span>}
                 </p>
+                {item.before != null && <p className="mt-1 text-xs text-muted-foreground">{comparison(item.value, item.before)}</p>}
               </CardContent>
             </Card>
           );
@@ -207,7 +224,7 @@ function WeeklyReportContent({
         <div className="flex items-start gap-3"><Lightbulb className="mt-0.5 size-5 shrink-0 text-emerald-700"/><div><p className="font-semibold text-emerald-950">Tóm tắt để hành động</p><p className="mt-1 text-sm leading-6 text-emerald-900/70">{buildActionSummary(report)}</p></div></div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-4">
         <MacroProgressCard
           title="Mức đạt năng lượng"
           current={report.averageCalories}
@@ -243,51 +260,14 @@ function WeeklyReportContent({
         />
       </div>
 
-      <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Năng lượng mỗi ngày</CardTitle>
-          </CardHeader>
-
-          <CardContent className="h-[240px] md:h-[320px]">
-            {includedNutrition.length === 0 ? (
-              <EmptyState kind="food" title="Chưa có dữ liệu dinh dưỡng" description="Ghi bữa ăn trong khoảng này để xem xu hướng năng lượng." />
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={includedNutrition}>
-                  <XAxis dataKey="date" tickFormatter={(date: string) => date.slice(5).split("-").reverse().join("/")} minTickGap={24} tick={{ fontSize: 11 }} />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="calories" name="Năng lượng thực tế" />
-                  <Bar dataKey="targetCalories" name="Mục tiêu năng lượng" />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Chất đạm mỗi ngày</CardTitle>
-          </CardHeader>
-
-          <CardContent className="h-[240px] md:h-[320px]">
-            {includedNutrition.length === 0 ? (
-              <EmptyState kind="food" title="Chưa có dữ liệu chất đạm" description="Ghi bữa ăn trong khoảng này để xem xu hướng chất đạm." />
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={includedNutrition}>
-                  <XAxis dataKey="date" tickFormatter={(date: string) => date.slice(5).split("-").reverse().join("/")} minTickGap={24} tick={{ fontSize: 11 }} />
-                  <YAxis />
-                  <Tooltip />
-                  <Line type="monotone" dataKey="protein" name="Protein thực tế" strokeWidth={2} />
-                  <Line type="monotone" dataKey="targetProtein" name="Mục tiêu protein" strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader><CardTitle>Ăn uống mỗi ngày</CardTitle></CardHeader>
+        <CardContent>
+          {hasNutrition ? <IntakeChart days={intakeDays} /> : (
+            <EmptyState kind="food" title="Chưa có dữ liệu dinh dưỡng" description="Ghi bữa ăn và xác nhận đủ ngày để xem xu hướng." />
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -376,7 +356,7 @@ function BodyChangeCard({
   unit: string;
   icon: ElementType;
 }) {
-  const displayChange = change == null ? "Chưa có dữ liệu" : `${change > 0 ? "+" : ""}${change} ${unit}`;
+  const displayChange = change == null ? "Chưa có dữ liệu" : `${signed.format(change)} ${unit}`;
 
   return (
     <Card>
@@ -390,7 +370,7 @@ function BodyChangeCard({
 
         {start != null && end != null && (
           <p className="mt-1 text-sm text-muted-foreground">
-            {start} - {end} {unit}
+            {number.format(start)} → {number.format(end)} {unit}
           </p>
         )}
       </CardContent>

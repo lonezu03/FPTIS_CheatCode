@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import axios from "axios";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Check, Dumbbell, Eye, EyeOff, UtensilsCrossed } from "lucide-react";
 import { loginApi, registerApi, resendVerificationApi } from "../api/auth.api";
 import { useAuthStore } from "../store/auth.store";
@@ -19,6 +19,8 @@ export default function LoginPage() {
   const [success, setSuccess] = useState("");
 
   const setSession = useAuthStore((state) => state.setSession);
+  const token = useAuthStore((state) => state.token);
+  const passwordChangeRequired = useAuthStore((state) => state.user?.passwordChangeRequired);
   const navigate = useNavigate();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -104,6 +106,8 @@ export default function LoginPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (token) return <Navigate to={passwordChangeRequired ? "/change-password" : "/dashboard"} replace />;
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-background p-3 sm:p-5 lg:p-7">

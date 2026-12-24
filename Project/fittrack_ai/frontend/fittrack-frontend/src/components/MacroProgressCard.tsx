@@ -31,7 +31,7 @@ export default function MacroProgressCard({ title, current, target, unit, percen
 
       <Progress value={safePercent} />
 
-      {percent > 100 && <p className="mt-2 text-xs text-orange-600">You are over your target.</p>}
+      {percent > 100 && <p className="mt-2 text-xs text-muted-foreground">Vượt mục tiêu {(current - target).toFixed(0)} {unit}.</p>}
     </div>
   );
 }

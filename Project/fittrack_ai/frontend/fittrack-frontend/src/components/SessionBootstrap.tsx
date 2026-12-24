@@ -5,10 +5,21 @@ import { SessionRefreshError } from "../api/session-refresh";
 import { useAuthStore } from "../store/auth.store";
 import { Button } from "@/components/ui/button";
 
+const PUBLIC_PATHS = ["/login", "/verify-email", "/forgot-password", "/reset-password"];
+const SLOW_AFTER_MS = 4_000;
+
 export default function SessionBootstrap({ children }: PropsWithChildren) {
   const initialized = useAuthStore((state) => state.initialized);
   const [attempt, setAttempt] = useState(0);
   const [unreachable, setUnreachable] = useState(false);
+  const [slow, setSlow] = useState(false);
+  // A visitor who was never signed in here can use the sign-in pages while the server wakes up.
+  const [visitor] = useState(() => !useAuthStore.getState().user && PUBLIC_PATHS.includes(window.location.pathname));
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -20,6 +31,11 @@ export default function SessionBootstrap({ children }: PropsWithChildren) {
       })
       .catch((error) => {
         if (!active) return;
+        // The visitor signed in by hand before this answer arrived: keep that new session.
+        if (useAuthStore.getState().token) {
+          useAuthStore.getState().setInitialized(true);
+          return;
+        }
         // The server could not be reached (cold start, 5xx, rate limit). Keep the
         // stored session and let the user retry instead of logging them out.
         if (error instanceof SessionRefreshError && !error.sessionInvalid && useAuthStore.getState().user) {
@@ -33,6 +49,8 @@ export default function SessionBootstrap({ children }: PropsWithChildren) {
       active = false;
     };
   }, [attempt]);
+
+  if (visitor) return children;
 
   if (!initialized && unreachable) {
     return (
@@ -71,7 +89,12 @@ export default function SessionBootstrap({ children }: PropsWithChildren) {
   }
 
   if (!initialized) {
-    return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Đang khôi phục phiên đăng nhập...</div>;
+    return (
+      <div role="status" className="grid min-h-screen place-content-center gap-2 p-5 text-center text-sm text-muted-foreground">
+        <p>Đang khôi phục phiên đăng nhập...</p>
+        {slow && <p>Máy chủ đang khởi động, có thể mất đến một phút.</p>}
+      </div>
+    );
   }
   return children;
 }

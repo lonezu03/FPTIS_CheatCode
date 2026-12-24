@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import WeeklyReportPage from "./WeeklyReportPage";
 import { getWeeklyReport, type WeeklyReport } from "@/api/report.api";
+import { shiftDay } from "@/lib/vietnam-time";
 import { getCurrentWeeklyCheckIn, getWeeklyRecommendations } from "@/api/recommendation.api";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -41,6 +42,31 @@ beforeEach(() => {
   vi.mocked(getCurrentWeeklyCheckIn).mockRejectedValue(new Error("no check-in"));
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe("WeeklyReportPage period", () => {
+  it("compares with the period before and moves by whole periods", async () => {
+    vi.mocked(getWeeklyRecommendations).mockRejectedValue(new Error("down"));
+    const first = { ...report, averageCalories: 1950, totalWorkouts: 4, completeNutritionDays: 5 };
+    vi.mocked(getWeeklyReport).mockResolvedValueOnce(report).mockResolvedValue(first);
+    show();
+    expect(await screen.findByText("+150 so với kỳ trước")).toBeInTheDocument();
+    expect(screen.getAllByText("Bằng kỳ trước").length).toBeGreaterThan(0);
+    const [current, before] = vi.mocked(getWeeklyReport).mock.calls.map(([range]) => range!);
+    expect(shiftDay(before!.toDate!, 1)).toBe(current!.fromDate);
+    expect(screen.getByRole("button", { name: "Kỳ sau" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Kỳ trước" }));
+    expect(screen.getByLabelText("Đến ngày")).toHaveValue(before!.toDate);
+    expect(screen.getByLabelText("Từ ngày")).toHaveValue(before!.fromDate);
+  });
+
+  it("does not compare averages with a period that has no complete day", async () => {
+    vi.mocked(getWeeklyRecommendations).mockRejectedValue(new Error("down"));
+    vi.mocked(getWeeklyReport).mockResolvedValueOnce(report).mockResolvedValue({ ...report, averageCalories: 0, averageProtein: 0, completeNutritionDays: 0, totalMeals: 10 });
+    show();
+    expect(await screen.findByText("+8 so với kỳ trước")).toBeInTheDocument();
+    expect(screen.queryByText("+2.100 so với kỳ trước")).toBeNull();
+  });
+});
 
 describe("WeeklyReportPage recommendations", () => {
   it("shows an error with retry instead of an endless skeleton when recommendations fail", async () => {

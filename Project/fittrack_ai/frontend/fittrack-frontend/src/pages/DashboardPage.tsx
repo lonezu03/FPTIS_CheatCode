@@ -154,7 +154,7 @@ function ProgressOverview({ health, fitness, today }: { health: boolean; fitness
       ) : today.isError || !data ? (
         <p role="alert" className="text-sm text-destructive">Không tải được mục tiêu dinh dưỡng. <button className="underline" onClick={() => void today.refetch()}>Thử lại</button></p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
           <MacroProgressCard title="Mục tiêu năng lượng" current={data.totalCalories} target={data.targetCalories} unit="kcal" percent={data.caloriesProgressPercent} />
           <MacroProgressCard title="Mục tiêu chất đạm" current={data.totalProtein} target={data.targetProtein} unit="g" percent={data.proteinProgressPercent} />
           <MacroProgressCard title="Mục tiêu tinh bột" current={data.totalCarbs} target={data.targetCarbs} unit="g" percent={data.carbsProgressPercent} />
@@ -164,7 +164,7 @@ function ProgressOverview({ health, fitness, today }: { health: boolean; fitness
       {fitness && achievementQuery.data && (
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><Trophy className="size-5 text-amber-600" />Tuần này</CardTitle></CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+          <CardContent className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Metric label="Chuỗi ngày ghi bữa" value={`${achievementQuery.data.mealLoggingStreak} ngày`} className="bg-emerald-50 dark:bg-emerald-950/30" />
             <Metric label="Chuỗi ngày tập" value={`${achievementQuery.data.workoutStreak} ngày`} className="bg-blue-50 dark:bg-blue-950/30" />
             <Metric label="Ngày đạt protein" value={achievementQuery.data.proteinHitDaysThisWeek} className="bg-amber-50 dark:bg-amber-950/30" />

@@ -124,7 +124,7 @@ export default function ActiveMenuPanel({
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
           <LunchMetric label="Số phần đã đặt" value={menu.totalOrders} />
           <LunchMetric label="Chưa thanh toán" value={menu.unpaidOrders} tone={menu.unpaidOrders > 0 ? "warning" : "default"} />
           <LunchMetric label="Doanh số dự kiến" value={formatCurrency(menu.totalOrders * menu.price)} />
@@ -149,7 +149,7 @@ export default function ActiveMenuPanel({
 function SummaryDetails({ summary, onCopy }: { summary: LunchSummary; onCopy: (text: string) => Promise<void> }) {
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         <LunchMetric label="Tổng phần" value={summary.totalOrders} />
         <LunchMetric label="Trừ quỹ" value={summary.paidFundOrders} tone="success" />
         <LunchMetric label="Thu bên ngoài" value={summary.paidExternalOrders} />

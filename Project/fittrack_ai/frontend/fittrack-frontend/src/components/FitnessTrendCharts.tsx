@@ -1,50 +1,9 @@
-import {
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Legend,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { Activity, Dumbbell, Scale } from "lucide-react";
 import type { ProgressPoint } from "../api/dashboard.api";
 import BodyTrendChart from "./charts/BodyTrendChart";
+import IntakeChart from "./charts/IntakeChart";
 import EmptyState from "./common/EmptyState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-const compactNumber = new Intl.NumberFormat("vi-VN", {
-  maximumFractionDigits: 1,
-});
-
-function parseLocalDate(value: string) {
-  return new Date(`${value}T00:00:00`);
-}
-
-function formatShortDate(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-  }).format(parseLocalDate(value));
-}
-
-function formatLongDate(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", {
-    weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(parseLocalDate(value));
-}
-
-const tooltipStyle = {
-  border: "1px solid #e2e8f0",
-  borderRadius: "12px",
-  boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
-  fontSize: "12px",
-};
 
 export default function FitnessTrendCharts({ points }: { points: ProgressPoint[] }) {
   const bodyPoints = points
@@ -100,92 +59,13 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
           </div>
         </CardHeader>
 
-        <CardContent className="h-[280px] pl-1 pr-3 sm:h-[330px] sm:pl-3 sm:pr-5">
+        <CardContent>
           {activityPoints.length === 0 ? (
             <EmptyState
               title="Chưa có dữ liệu hoạt động"
               description="Ghi bữa ăn hoặc buổi tập để xem xu hướng tại đây."
             />
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart
-                data={activityPoints}
-                margin={{ top: 10, right: 4, left: -8, bottom: 4 }}
-                accessibilityLayer
-              >
-                <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  tickFormatter={formatShortDate}
-                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={22}
-                />
-                <YAxis
-                  yAxisId="calories"
-                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={43}
-                />
-                <YAxis
-                  yAxisId="macro"
-                  orientation="right"
-                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={34}
-                />
-                <YAxis yAxisId="workout" hide domain={[0, "dataMax + 1"]} />
-                <Tooltip
-                  labelFormatter={(label) => formatLongDate(String(label))}
-                  formatter={(value, name) => {
-                    const unit = name === "Năng lượng" ? " kcal" : name === "Chất đạm" ? " g" : " buổi";
-                    return [`${compactNumber.format(Number(value))}${unit}`, name];
-                  }}
-                  contentStyle={tooltipStyle}
-                  cursor={{ fill: "var(--muted)", opacity: 0.65 }}
-                />
-                <Legend
-                  verticalAlign="top"
-                  align="right"
-                  height={34}
-                  iconType="circle"
-                  wrapperStyle={{ fontSize: 12 }}
-                />
-                <Bar
-                  yAxisId="calories"
-                  dataKey="calories"
-                  name="Năng lượng"
-                  fill="#10b981"
-                  fillOpacity={0.82}
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={32}
-                />
-                <Line
-                  yAxisId="macro"
-                  type="monotone"
-                  dataKey="protein"
-                  name="Chất đạm"
-                  stroke="#f59e0b"
-                  strokeWidth={2.5}
-                  dot={{ r: 2.5, fill: "var(--card)", strokeWidth: 2 }}
-                  activeDot={{ r: 5 }}
-                />
-                <Line
-                  yAxisId="workout"
-                  type="monotone"
-                  dataKey="workoutCount"
-                  name="Buổi tập"
-                  stroke="#2563eb"
-                  strokeWidth={2.5}
-                  dot={{ r: 3, fill: "var(--card)", strokeWidth: 2 }}
-                  activeDot={{ r: 5 }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          )}
+          ) : <IntakeChart days={activityPoints} />}
         </CardContent>
       </Card>
     </div>

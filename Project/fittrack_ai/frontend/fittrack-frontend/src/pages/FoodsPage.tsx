@@ -306,32 +306,33 @@ export default function FoodsPage() {
               <Input id="food-fat" type="number" min={0} step="any" value={draft.fat ?? ""} onChange={(event) => setDraft({ ...draft, fat: event.target.value === "" ? null : Number(event.target.value) })} />
             </FormField>
 
-            <div className="md:col-span-3">
-              <h3 className="font-semibold">Vi chất và thành phần mở rộng</h3>
-              <p className="text-xs text-muted-foreground">Chưa biết thì để trống, đừng nhập 0.</p>
-            </div>
-
-            {([
-              ["fiber", "Chất xơ", "g", "Hỗ trợ tiêu hóa và cảm giác no."],
-              ["sugar", "Đường", "g", "Tổng lượng đường trong khẩu phần."],
-              ["sodium", "Natri", "mg", "Thành phần chính cần theo dõi khi ăn mặn."],
-              ["potassium", "Kali", "mg", "Khoáng chất hỗ trợ cơ và tim."],
-              ["calcium", "Canxi", "mg", "Khoáng chất hỗ trợ xương và răng."],
-              ["iron", "Sắt", "mg", "Khoáng chất tham gia tạo máu."],
-              ["vitaminC", "Vitamin C", "mg", "Vitamin hỗ trợ miễn dịch và hấp thu sắt."],
-              ["water", "Nước", "ml", "Lượng nước ước tính trong khẩu phần."],
-            ] as const).map(([key, label, unit, hint]) => (
-              <FormField key={key} label={label} htmlFor={`food-${key}`} unit={unit} hint={hint}>
-                <Input
-                  id={`food-${key}`}
-                  type="number"
-                  min={0}
-                  step="any"
-                  value={draft[key] ?? ""}
-                  onChange={(event) => setDraft({ ...draft, [key]: event.target.value === "" ? null : Number(event.target.value) })}
-                />
-              </FormField>
-            ))}
+            <details className="rounded-xl border p-4 md:col-span-3">
+              <summary className="cursor-pointer font-semibold">Vi chất và thành phần mở rộng (không bắt buộc)</summary>
+              <p className="mt-1 text-xs text-muted-foreground">Chưa biết thì để trống, đừng nhập 0.</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+                {([
+                  ["fiber", "Chất xơ", "g", "Hỗ trợ tiêu hóa và cảm giác no."],
+                  ["sugar", "Đường", "g", "Tổng lượng đường trong khẩu phần."],
+                  ["sodium", "Natri", "mg", "Thành phần chính cần theo dõi khi ăn mặn."],
+                  ["potassium", "Kali", "mg", "Khoáng chất hỗ trợ cơ và tim."],
+                  ["calcium", "Canxi", "mg", "Khoáng chất hỗ trợ xương và răng."],
+                  ["iron", "Sắt", "mg", "Khoáng chất tham gia tạo máu."],
+                  ["vitaminC", "Vitamin C", "mg", "Vitamin hỗ trợ miễn dịch và hấp thu sắt."],
+                  ["water", "Nước", "ml", "Lượng nước ước tính trong khẩu phần."],
+                ] as const).map(([key, label, unit, hint]) => (
+                  <FormField key={key} label={label} htmlFor={`food-${key}`} unit={unit} hint={hint}>
+                    <Input
+                      id={`food-${key}`}
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={draft[key] ?? ""}
+                      onChange={(event) => setDraft({ ...draft, [key]: event.target.value === "" ? null : Number(event.target.value) })}
+                    />
+                  </FormField>
+                ))}
+              </div>
+            </details>
 
             {isAdmin && (
               <label className="md:col-span-3 flex items-start gap-3 rounded-xl border bg-emerald-50/60 p-4 text-sm">

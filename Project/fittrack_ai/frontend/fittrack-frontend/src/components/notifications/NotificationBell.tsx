@@ -18,12 +18,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { formatDateTime, getApiErrorMessage } from "@/lib/format";
+import { shiftDay, vietnamToday } from "@/lib/vietnam-time";
 
 export default function NotificationBell() {
   const user = useAuthStore(state => state.user);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => new Set());
   const query = useQuery({
     queryKey: lunchKeys.notifications(),
@@ -75,7 +77,7 @@ export default function NotificationBell() {
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 pr-9">
             <SheetTitle>Thông báo</SheetTitle>
             <Button
               variant="ghost"
@@ -89,20 +91,32 @@ export default function NotificationBell() {
           </div>
         </SheetHeader>
         <div className="space-y-2 px-4 pb-6">
+          {(query.data?.notifications.length ?? 0) > 0 && (
+            <div className="flex gap-2" role="group" aria-label="Lọc thông báo">
+              {[false, true].map((value) => (
+                <button key={String(value)} type="button" aria-pressed={unreadOnly === value} onClick={() => setUnreadOnly(value)}
+                  className={`min-h-10 rounded-full border px-3.5 text-xs font-semibold ${unreadOnly === value ? "border-emerald-700 bg-emerald-700 text-white" : "bg-background text-muted-foreground"}`}>
+                  {value ? `Chưa đọc (${query.data?.unreadCount ?? 0})` : "Tất cả"}
+                </button>
+              ))}
+            </div>
+          )}
+          {unreadOnly && query.data?.unreadCount === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Bạn đã đọc hết thông báo.</p>}
           {query.isLoading ? <p className="p-6 text-sm text-muted-foreground">Đang tải thông báo...</p> : query.isError ? <div className="rounded-xl border p-4"><p className="text-sm">Không thể tải thông báo.</p><Button variant="outline" className="mt-2" onClick={() => void query.refetch()}>Thử lại</Button></div> : (query.data?.notifications ?? []).length === 0 ? (
             <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
               Chưa có thông báo.
             </p>
           ) : (
-            query.data?.notifications.map((notification) => (
-              <article key={notification.id} className="rounded-xl border overflow-hidden">
+            groupByDay((query.data?.notifications ?? []).filter((item) => !unreadOnly || !item.readAt)).map(([label, items]) => <section key={label} aria-label={label} className="space-y-2">
+              <h3 className="pt-2 text-xs font-semibold text-muted-foreground">{label}</h3>
+              {items.map((notification) => (
+              <article key={notification.id} className={`overflow-hidden rounded-xl border ${notification.readAt ? "" : "border-emerald-200"}`}>
               <button
-                key={notification.id}
                 type="button"
                 onClick={() => openNotification(notification)}
                 className={[
-                  "w-full rounded-xl border p-3 text-left transition hover:bg-slate-50",
-                  notification.readAt ? "bg-card" : "border-emerald-200 bg-emerald-50/60",
+                  "w-full p-3 text-left transition hover:bg-muted/60",
+                  notification.readAt ? "bg-card" : "bg-emerald-50/60",
                 ].join(" ")}
               >
                 <div className="flex items-start gap-2">
@@ -123,10 +137,23 @@ export default function NotificationBell() {
                 <Button size="sm" variant="outline" disabled={actionMutation.isPending} onClick={() => actionMutation.mutate({ id: notification.referenceId!, snooze: true, notificationId: notification.id })}>Nhắc lại 10 phút</Button>
               </div>}
               </article>
-            ))
+              ))}
+            </section>)
           )}
         </div>
       </SheetContent>
     </Sheet>
   );
+}
+
+/** Newest first; the server sends local Vietnamese time without a zone. */
+function groupByDay(notifications: LunchNotification[]): Array<[string, LunchNotification[]]> {
+  const today = vietnamToday();
+  const yesterday = shiftDay(today, -1);
+  const groups: Record<string, LunchNotification[]> = { "Hôm nay": [], "Hôm qua": [], "Trước đó": [] };
+  for (const item of notifications) {
+    const day = item.createdAt.slice(0, 10);
+    groups[day >= today ? "Hôm nay" : day === yesterday ? "Hôm qua" : "Trước đó"].push(item);
+  }
+  return Object.entries(groups).filter(([, items]) => items.length > 0);
 }
