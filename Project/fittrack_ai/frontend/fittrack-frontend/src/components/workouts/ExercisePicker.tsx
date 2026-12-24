@@ -214,7 +214,7 @@ function ExercisePickerContent({
                               "flex min-h-24 items-start gap-3 rounded-xl border p-3 text-left transition",
                               active
                                 ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100"
-                                : "border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/40",
+                                : "border-slate-200 bg-card hover:border-emerald-300 hover:bg-emerald-50/40",
                             ].join(" ")}
                           >
                             <ExerciseThumb exercise={exercise} />

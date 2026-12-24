@@ -132,7 +132,7 @@ export default function LunchPaymentPanel({ walletBalance, outstandingDebt }: Pr
               src={settings.qrImageUrl}
               alt="Mã QR thanh toán quỹ cơm"
               className="mx-auto aspect-square w-full max-w-64 border"
-              imageClassName="object-contain"
+              imageClassName="bg-white object-contain"
             />
           ) : (
             <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">

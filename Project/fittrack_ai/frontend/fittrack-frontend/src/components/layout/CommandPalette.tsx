@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ElementType, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { BookHeart, Carrot, CornerDownLeft, Dumbbell, LoaderCircle, Pin, ReceiptText, Search } from "lucide-react";
+import { BookHeart, Carrot, CornerDownLeft, Dumbbell, ListTodo, LoaderCircle, Pin, ReceiptText, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { searchAll, type NavCommandId, type NavGroup, type SearchResult } from "@/lib/navigation";
 import { getFinanceTransactions } from "@/api/finance.api";
 import { getJournalEntries } from "@/api/journal.api";
 import { getFoodsManagementPageApi } from "@/api/food.api";
 import { getExercisesPageApi } from "@/api/exercise.api";
+import { getTodoPage, type TodoStatus } from "@/api/todo.api";
+import { useDebounced } from "@/lib/use-debounced";
 
 type CommandPaletteProps = {
   open: boolean;
@@ -20,7 +22,7 @@ type CommandPaletteProps = {
 
 type Entry = { key: string; label: string; caption: string; icon: ElementType; to?: string; run?: () => void; pinned?: boolean };
 
-/** Ctrl/⌘ + K: jump to a module, or find records (transactions, journal, foods, exercises) by keyword. */
+/** Ctrl/⌘ + K: jump to a module, or find records (todos, transactions, journal, foods, exercises) by keyword. */
 export default function CommandPalette({ open, onOpenChange, groups, pinned, onCommand }: CommandPaletteProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -36,18 +38,22 @@ export default function CommandPalette({ open, onOpenChange, groups, pinned, onC
 
 const money = new Intl.NumberFormat("vi-VN");
 const shortDate = (iso: string) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
+const todoStatus: Record<TodoStatus, string> = {
+  OPEN: "Chưa làm",
+  IN_PROGRESS: "Đang làm",
+  DONE: "Đã xong",
+  SKIPPED: "Đã bỏ qua",
+  ARCHIVED: "Đã lưu trữ",
+  CANCELLED: "Đã hủy",
+};
 const withQuery = (path: string, query: string) => `${path}?q=${encodeURIComponent(query)}`;
 
 /** Record search runs only for modules the user can open; each source fails on its own. */
 function useDataSearch(query: string, groups: NavGroup[]) {
-  const [debounced, setDebounced] = useState("");
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(query.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
+  const debounced = useDebounced(query.trim(), 300);
 
   const routes = useMemo(() => new Set(groups.flatMap((group) => group.items.map((item) => item.to))), [groups]);
-  const sources = ["/finance", "/journal", "/foods", "/exercises"].filter((route) => routes.has(route));
+  const sources = ["/todos", "/finance", "/journal", "/foods", "/exercises"].filter((route) => routes.has(route));
 
   const result = useQuery({
     queryKey: ["palette-search", debounced, sources],
@@ -57,6 +63,19 @@ function useDataSearch(query: string, groups: NavGroup[]) {
     queryFn: async (): Promise<Entry[]> => {
       const q = debounced;
       const tasks: Promise<Entry[]>[] = [];
+      if (sources.includes("/todos")) {
+        tasks.push(
+          getTodoPage({ view: "ALL", q, page: 0, size: 4 }).then((page) =>
+            page.content.map((todo) => ({
+              key: `todo-${todo.id}`,
+              label: todo.title,
+              caption: `Việc cần làm · ${todoStatus[todo.status]}${todo.dueAt ? ` · hạn ${shortDate(todo.dueAt)}` : ""}`,
+              icon: ListTodo,
+              to: `/todos?todo=${encodeURIComponent(todo.id)}`,
+            })),
+          ),
+        );
+      }
       if (sources.includes("/finance")) {
         tasks.push(
           getFinanceTransactions({ q, page: 0, size: 4 }).then((page) =>
@@ -211,7 +230,7 @@ function PaletteBody({ groups, pinned, onCommand, onClose }: { groups: NavGroup[
             setCursor(0);
           }}
           onKeyDown={onKeyDown}
-          placeholder="Tìm chức năng hoặc dữ liệu (giao dịch, nhật ký, món ăn…)"
+          placeholder="Tìm chức năng hoặc dữ liệu (việc, giao dịch, nhật ký, món ăn…)"
           aria-label="Tìm nhanh"
           role="combobox"
           aria-expanded="true"

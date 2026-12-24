@@ -44,6 +44,9 @@ class LunchNotificationServiceTest {
     @Mock
     private ApplicationMailService mailService;
 
+    @Mock
+    private org.springframework.context.ApplicationEventPublisher events;
+
     @InjectMocks
     private LunchNotificationService service;
 

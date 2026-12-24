@@ -60,7 +60,7 @@ export default function LunchOrderSummary({
           ) : (
             <ul className="space-y-2">
               {selectedItems.map((item, index) => (
-                <li key={`${item.id}-${index}`} className="flex items-start gap-2 rounded-lg border bg-white px-3 py-2 text-sm">
+                <li key={`${item.id}-${index}`} className="flex items-start gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white">
                     {index + 1}
                   </span>

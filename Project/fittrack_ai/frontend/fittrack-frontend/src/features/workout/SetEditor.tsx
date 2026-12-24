@@ -30,7 +30,7 @@ export default function SetEditor({
         {group.sets.map((set, setIndex) => (
           <div key={set.key} className={`grid grid-cols-3 gap-2 rounded-xl border p-3 sm:grid-cols-[38px_1.2fr_0.8fr_0.8fr_0.7fr_42px] sm:border-0 sm:p-1 ${set.completed ? "border-emerald-300 bg-emerald-50" : "bg-slate-50"}`}>
             <div className="flex items-center font-bold sm:justify-center"><span className="sm:hidden">Hiệp&nbsp;</span>{setIndex + 1}</div>
-            <select aria-label={`Hiệp ${setIndex + 1} loại hiệp`} className="col-span-2 h-10 min-w-0 rounded-lg border bg-white px-2 text-sm sm:col-span-1" value={set.setType} onChange={(event) => onUpdate((item) => updateSet(item, set.key, { setType: event.target.value as WorkoutSetType }))}>
+            <select aria-label={`Hiệp ${setIndex + 1} loại hiệp`} className="col-span-2 h-10 min-w-0 rounded-lg border bg-card px-2 text-sm sm:col-span-1" value={set.setType} onChange={(event) => onUpdate((item) => updateSet(item, set.key, { setType: event.target.value as WorkoutSetType }))}>
               {Object.entries(setTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
             <label className="text-xs font-medium sm:contents"><span className="mb-1 block sm:hidden">Kg</span><Input aria-label={`Hiệp ${setIndex + 1} mức tạ kg`} type="number" min={0} step={0.5} value={set.weight} onChange={(event) => onUpdate((item) => updateSet(item, set.key, { weight: Number(event.target.value) }))} /></label>

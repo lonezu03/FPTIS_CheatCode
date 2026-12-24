@@ -4,7 +4,7 @@ import {getApiErrorMessage} from '@/lib/format';
 type Cell={day:string;status:string;scheduled:boolean};
 type Calendar={cells:Cell[];done:number;eligibleDays:number;currentStreak:number;longestStreak:number;completionRate:number|null;historyVerified:boolean};
 const labels:Record<string,string>={DONE:'Đã làm',SKIPPED:'Bỏ qua',MISSED:'Chưa làm',PENDING:'Hôm nay chưa xong',REST:'Ngày nghỉ',UNKNOWN:'Lịch cũ chưa xác minh',BEFORE_START:'Chưa bắt đầu',FUTURE:'Tương lai'};
-const colors:Record<string,string>={DONE:'bg-emerald-600',SKIPPED:'bg-amber-400',MISSED:'bg-rose-300',PENDING:'bg-sky-300',REST:'bg-slate-100',UNKNOWN:'bg-slate-300',BEFORE_START:'bg-white',FUTURE:'bg-slate-50'};
+const colors:Record<string,string>={DONE:'bg-emerald-600',SKIPPED:'bg-amber-400',MISSED:'bg-rose-300',PENDING:'bg-sky-300',REST:'bg-slate-100',UNKNOWN:'bg-slate-300',BEFORE_START:'bg-card',FUTURE:'bg-slate-50'};
 export default function HabitHeatmap({id,from,to,revision}:{id:string;from:string;to:string;revision:string}){
  const query=useQuery({queryKey:['habit-calendar',id,from,to,revision],queryFn:async()=>(await api.get<Calendar>(`/todos/habits/${id}/calendar`,{params:{from,to}})).data});
  if(query.isPending)return <p role="status">Đang tải bản đồ thói quen…</p>;

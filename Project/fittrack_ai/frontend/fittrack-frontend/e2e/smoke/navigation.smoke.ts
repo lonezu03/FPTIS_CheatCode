@@ -63,4 +63,34 @@ test.describe("Điều hướng sau đăng nhập", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page).toHaveURL(/\/finance\/savings$/);
   });
+
+  test("hướng dẫn và trợ lý chỉ tải khi bấm mở", async ({ page }) => {
+    const scripts: string[] = [];
+    page.on("request", (request) => scripts.push(request.url()));
+    await openDashboard(page);
+    await page.waitForLoadState("networkidle");
+    expect(scripts.filter((url) => /UserGuideDialog|AssistantChat/.test(url))).toEqual([]);
+
+    await page.getByRole("button", { name: "Mở AnCai PT" }).click();
+    await expect(page.getByRole("button", { name: "Đóng AnCai PT" }).last()).toBeVisible();
+    await page.getByRole("button", { name: "Đóng AnCai PT" }).last().click();
+
+    await page.getByRole("button", { name: "Hướng dẫn sử dụng" }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect(scripts.some((url) => /UserGuideDialog/.test(url))).toBe(true);
+  });
+
+  test("đổi giao diện tối và giữ nguyên sau khi tải lại", async ({ page }) => {
+    await openDashboard(page);
+    await page.getByRole("button", { name: "Chuyển sang giao diện tối" }).click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.goto("/profile");
+    await page.getByRole("radio", { name: "Sáng" }).check();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await expect(page.getByText("Máy chủ chưa bật tính năng này")).toBeVisible();
+    await page.getByRole("link", { name: "Đổi mật khẩu" }).click();
+    await expect(page).toHaveURL(/\/change-password$/);
+  });
 });

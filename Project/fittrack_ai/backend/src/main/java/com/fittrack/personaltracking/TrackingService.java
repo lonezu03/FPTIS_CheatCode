@@ -21,7 +21,9 @@ public class TrackingService {
  private final com.fittrack.user.repository.UserRepository users;
  private static final ZoneId VN=ZoneId.of("Asia/Ho_Chi_Minh");
  @Transactional(readOnly=true) public PageResponse<Response> list(User u,String kind,boolean archived,int page,int size){
-  return PageResponse.from(entries.findByOwnerIdAndKindAndArchivedOrderByStartDateDesc(u.getId(),kind,archived,PageRequest.of(Math.max(0,page),Math.max(1,Math.min(50,size)))).map(this::response));
+  var found=entries.findByOwnerIdAndKindAndArchivedOrderByStartDateDesc(u.getId(),kind,archived,PageRequest.of(Math.max(0,page),Math.max(1,Math.min(50,size))));
+  var latest=latest(kind,found.map(TrackingEntry::getId).getContent());
+  return PageResponse.from(found.map(e->response(e,latest.get(e.getId()))));
  }
  public Response save(User u,String kind,String id,Request r){
   if("RECOVERY".equals(kind))users.findByIdForUpdate(u.getId()).orElseThrow();
@@ -74,7 +76,7 @@ public class TrackingService {
     var phase=new GoalPhase();phase.setGoalId(e.getId());phase.setTitle(p.title());phase.setTargetDate(p.targetDate());phase.setTarget(p.target());phase.setPosition(position++);phases.save(phase);previous=p.targetDate();
    }
   }
-  return response(e);
+  return response(e,id==null?null:latest(kind,List.of(id)).get(id));
  }
  public void archive(User u,String kind,String id,Long version){var e=owned(u,kind,id,true);if(!Objects.equals(e.getVersion(),version))throw conflict("Dữ liệu đã thay đổi");e.setArchived(true);if("HABIT".equals(kind)&&e.getHabitArchivedOn()==null)e.setHabitArchivedOn(LocalDate.now(VN));}
  @Transactional(readOnly=true) public List<CheckinResponse> history(User u,String kind,String id,LocalDate from,LocalDate to){owned(u,kind,id,false);range(from,to);return checkins.findByEntryIdAndDayBetweenOrderByDayAsc(id,from,to).stream().map(this::response).toList();}
@@ -91,7 +93,9 @@ public class TrackingService {
   var c=checkins.findByEntryIdAndDay(id,day).orElseGet(TrackingCheckin::new);c.setEntryId(id);c.setDay(day);c.setStatus("HABIT".equals(kind)?r.status():"RECORDED");c.setValue(r.value());c.setNote(r.note());c.setEvidence(r.evidence());return response(checkins.save(c));
  }
  private TrackingEntry owned(User u,String kind,String id,boolean lock){return (lock?entries.lock(id,u.getId(),kind):entries.findByIdAndOwnerIdAndKind(id,u.getId(),kind)).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy mục của bạn"));}
- private Response response(TrackingEntry e){return new Response(e.getId(),e.getKind(),e.getTitle(),e.getNote(),e.getMetric(),e.getUnit(),e.getBaseline(),e.getTarget(),e.getStartDate(),e.getTargetDate(),e.getWeekdays()==null||e.getWeekdays().isBlank()?List.of():Arrays.stream(e.getWeekdays().split(",")).map(Integer::parseInt).toList(),e.getSleepStart(),e.getSleepEnd(),e.getQuality(),e.getFatigue(),e.getSoreness(),e.isArchived(),e.getVersion(),e.getKind().endsWith("GOAL")?phases.findByGoalIdOrderByPositionAsc(e.getId()).stream().map(p->new Phase(p.getTitle(),p.getTargetDate(),p.getTarget())).toList():List.of());}
+ /** Latest recorded value per goal, so lists can show progress without loading every history. */
+ private Map<String,TrackingCheckin> latest(String kind,List<String> ids){return !kind.endsWith("GOAL")||ids.isEmpty()?Map.of():checkins.findLatest(ids).stream().collect(Collectors.toMap(TrackingCheckin::getEntryId,c->c));}
+ private Response response(TrackingEntry e,TrackingCheckin last){return new Response(e.getId(),e.getKind(),e.getTitle(),e.getNote(),e.getMetric(),e.getUnit(),e.getBaseline(),e.getTarget(),e.getStartDate(),e.getTargetDate(),e.getWeekdays()==null||e.getWeekdays().isBlank()?List.of():Arrays.stream(e.getWeekdays().split(",")).map(Integer::parseInt).toList(),e.getSleepStart(),e.getSleepEnd(),e.getQuality(),e.getFatigue(),e.getSoreness(),e.isArchived(),e.getVersion(),e.getKind().endsWith("GOAL")?phases.findByGoalIdOrderByPositionAsc(e.getId()).stream().map(p->new Phase(p.getTitle(),p.getTargetDate(),p.getTarget())).toList():List.of(),last==null?null:last.getValue(),last==null?null:last.getDay());}
  private CheckinResponse response(TrackingCheckin c){return new CheckinResponse(c.getId(),c.getDay(),c.getStatus(),c.getValue(),c.getNote(),c.getEvidence());}
  private static void range(LocalDate from,LocalDate to){if(from==null||to==null||to.isBefore(from)||java.time.temporal.ChronoUnit.DAYS.between(from,to)>366)throw bad("Khoảng lịch sử tối đa 366 ngày");}
  private static boolean validNumber(java.math.BigDecimal v){return v!=null&&v.scale()<=3&&v.precision()-v.scale()<=15;}

@@ -24,7 +24,7 @@ export default function ApiActivityOverlay() {
           aria-busy="true"
           aria-label="Đang xử lý yêu cầu"
         >
-          <div className="flex max-w-sm items-center gap-3 rounded-2xl border border-emerald-100 bg-white px-5 py-4 shadow-2xl">
+          <div className="flex max-w-sm items-center gap-3 rounded-2xl border border-emerald-100 bg-card px-5 py-4 shadow-2xl">
             <LoaderCircle className="size-6 shrink-0 animate-spin text-emerald-700" aria-hidden="true" />
             <div>
               <p className="font-semibold text-slate-900">Đang xử lý...</p>

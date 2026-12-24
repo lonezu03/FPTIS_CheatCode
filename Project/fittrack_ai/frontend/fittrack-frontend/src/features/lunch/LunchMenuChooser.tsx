@@ -27,7 +27,7 @@ export default function LunchMenuChooser({
             key={candidate.id}
             type="button"
             onClick={() => onSelect(candidate.id)}
-            className={`rounded-xl border bg-white p-3 text-left transition hover:border-emerald-400 ${candidate.id === selectedMenuId ? "border-emerald-600 ring-2 ring-emerald-200" : "border-slate-200"}`}
+            className={`rounded-xl border bg-card p-3 text-left transition hover:border-emerald-400 ${candidate.id === selectedMenuId ? "border-emerald-600 ring-2 ring-emerald-200" : "border-slate-200"}`}
             disabled={disabled}
           >
             <div className="flex items-center justify-between gap-2">

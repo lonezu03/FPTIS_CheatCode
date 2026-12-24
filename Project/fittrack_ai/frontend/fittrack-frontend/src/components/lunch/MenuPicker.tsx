@@ -60,7 +60,7 @@ export default function MenuPicker({
           aria-checked={selectionType === "COMBO"}
           className={cn(
             "h-auto min-h-12 justify-start px-3 py-2 text-left",
-            selectionType === "COMBO" && "bg-white shadow-sm hover:bg-white"
+            selectionType === "COMBO" && "bg-card shadow-sm hover:bg-card"
           )}
           disabled={disabled || menu.regularItems.length < 2}
           onClick={() => {
@@ -82,7 +82,7 @@ export default function MenuPicker({
           aria-checked={selectionType === "SINGLE"}
           className={cn(
             "h-auto min-h-12 justify-start px-3 py-2 text-left",
-            selectionType === "SINGLE" && "bg-white shadow-sm hover:bg-white"
+            selectionType === "SINGLE" && "bg-card shadow-sm hover:bg-card"
           )}
           disabled={disabled || menu.specialItems.length === 0}
           onClick={() => {
@@ -135,7 +135,7 @@ export default function MenuPicker({
               <div
                 key={item.id}
                 className={cn(
-                  "group flex min-h-16 items-center gap-3 rounded-xl border bg-white p-2 text-left text-sm transition",
+                  "group flex min-h-16 items-center gap-3 rounded-xl border bg-card p-2 text-left text-sm transition",
                   selected
                     ? "border-emerald-400 bg-emerald-50 text-emerald-950 shadow-sm"
                     : "border-slate-200 hover:border-slate-300 hover:bg-slate-50",
@@ -159,7 +159,7 @@ export default function MenuPicker({
                   <span
                     className={cn(
                       "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-                      selected ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 bg-white"
+                      selected ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 bg-card"
                     )}
                   >
                     {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />}
@@ -175,7 +175,7 @@ export default function MenuPicker({
                 {selectionType === "COMBO" && selectedCount === 1 && selectedItemIds.length < requiredCount && (
                   <button
                     type="button"
-                    className="shrink-0 rounded-md border border-emerald-200 bg-white px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+                    className="shrink-0 rounded-md border border-emerald-200 bg-card px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
                     onClick={(event) => {
                       event.stopPropagation();
                       addSameItem(item.id);

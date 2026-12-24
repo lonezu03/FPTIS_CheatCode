@@ -5,7 +5,10 @@ import "./index.css";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ConfirmProvider } from "@/components/common/ConfirmDialog";
+import { startTheme } from "@/lib/theme";
 import "./pwa/register-sw";
+
+startTheme();
 
 const queryClient = new QueryClient({
   defaultOptions: {

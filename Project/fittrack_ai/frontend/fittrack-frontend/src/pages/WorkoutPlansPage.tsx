@@ -421,7 +421,7 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
                   </div>
 
                   {day.exercises.map((exercise, exerciseIndex) => (
-                    <div key={exerciseIndex} className="grid gap-3 rounded-xl border bg-white p-4 md:grid-cols-12">
+                    <div key={exerciseIndex} className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-12">
                       <FormField
                         label="Bài tập"
                         htmlFor={`plan-exercise-${dayIndex}-${exerciseIndex}`}
@@ -696,7 +696,7 @@ function ExercisePreview({ exercise }: { exercise?: Exercise }) {
 
   return (
     <div className="grid min-w-0 gap-3 rounded-xl border bg-slate-50 p-3 sm:grid-cols-[6rem_minmax(0,1fr)] md:col-span-8">
-      <div className="flex aspect-square w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white">
+      <div className="flex aspect-square w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-card">
         {exercise.imageUrl ? (
           <a
             href={exercise.imageUrl}

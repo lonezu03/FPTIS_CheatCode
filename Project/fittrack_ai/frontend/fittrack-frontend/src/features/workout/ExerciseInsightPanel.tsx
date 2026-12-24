@@ -70,7 +70,7 @@ export default function ExerciseInsightPanel({
               {!!insight.personalBests.length && (
                 <div className="flex flex-wrap gap-2">
                   {insight.personalBests.map((best) => (
-                    <span key={best.type} className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-emerald-800 shadow-sm">
+                    <span key={best.type} className="rounded-full bg-card px-2.5 py-1 text-xs font-medium text-emerald-800 shadow-sm">
                       <Trophy className="mr-1 inline h-3.5 w-3.5" />
                       {personalRecordLabel(best.type)}: {formatNumber(best.value)} {personalBestUnit(best.type)}
                     </span>
@@ -84,7 +84,7 @@ export default function ExerciseInsightPanel({
           <label className="sr-only" htmlFor={`preference-${group.key}`}>Mức ưu tiên bài tập</label>
           <select
             id={`preference-${group.key}`}
-            className="h-9 rounded-xl border bg-white px-3 text-sm"
+            className="h-9 rounded-xl border bg-card px-3 text-sm"
             value={preference}
             onChange={(event) => onPreferenceChange(event.target.value as ExercisePreference)}
           >
@@ -112,7 +112,7 @@ export default function ExerciseInsightPanel({
                 <button
                   type="button"
                   key={item.exercise.id}
-                  className="rounded-xl border bg-white p-3 text-left transition hover:border-emerald-400 hover:bg-emerald-50"
+                  className="rounded-xl border bg-card p-3 text-left transition hover:border-emerald-400 hover:bg-emerald-50"
                   onClick={() => onPickAlternative(item)}
                 >
                   <span className="flex items-center gap-1 font-semibold">

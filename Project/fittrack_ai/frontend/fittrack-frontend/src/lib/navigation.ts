@@ -13,6 +13,7 @@ import {
   FileBarChart,
   FileText,
   GitCompareArrows,
+  Flag,
   Goal,
   Guitar,
   HeartPulse,
@@ -34,6 +35,7 @@ import {
   ShieldCheck,
   Soup,
   Sparkles,
+  SunMoon,
   Target,
   Timer,
   Trophy,
@@ -72,6 +74,9 @@ export type NavGroup = {
   tabs?: boolean;
   items: NavItem[];
 };
+
+/** Modules that own goals; the summary page needs at least one of them. */
+export const goalFeatures = ["fitnessEnabled", "healthEnabled", "financeEnabled"] as const satisfies readonly FeaturePermission[];
 
 export const navGroups: NavGroup[] = [
   {
@@ -201,6 +206,13 @@ export const navGroups: NavGroup[] = [
     items: [
       { to: "/profile", label: "Hồ sơ cá nhân", icon: User, keywords: "ho so cai dat tai khoan profile settings thong tin chieu cao email" },
       {
+        to: "/goals",
+        label: "Tổng hợp mục tiêu",
+        icon: Flag,
+        visible: (user) => goalFeatures.some((flag) => canUseFeature(user, flag)),
+        keywords: "tat ca muc tieu tien do muc tieu goals",
+      },
+      {
         to: "/reports/monthly",
         label: "Báo cáo tháng",
         icon: FileText,
@@ -232,7 +244,7 @@ export const navGroups: NavGroup[] = [
 ];
 
 /** Actions that are not pages of their own but users look for by name in search. */
-export type NavCommandId = "logout" | "help" | "change-password" | "notifications";
+export type NavCommandId = "logout" | "help" | "change-password" | "notifications" | "theme";
 
 export type NavCommand = {
   id: NavCommandId;
@@ -247,7 +259,8 @@ export const navCommands: NavCommand[] = [
   { id: "logout", label: "Đăng xuất", icon: LogOut, keywords: "dang xuat thoat logout sign out log out" },
   { id: "change-password", label: "Đổi mật khẩu", icon: KeyRound, keywords: "mat khau doi mat khau password bao mat", to: "/change-password" },
   { id: "help", label: "Hướng dẫn sử dụng", icon: CircleHelp, keywords: "huong dan tro giup help cach dung guide" },
-  { id: "notifications", label: "Thông báo qua email", icon: Bell, keywords: "thong bao nhac nho email notification bat tat cai dat", to: "/profile" },
+  { id: "notifications", label: "Thông báo qua email và thông báo đẩy", icon: Bell, keywords: "thong bao nhac nho email notification bat tat cai dat thong bao day push trinh duyet", to: "/profile" },
+  { id: "theme", label: "Đổi giao diện sáng / tối", icon: SunMoon, keywords: "che do toi dark mode giao dien toi sang ban dem theme mau nen" },
 ];
 
 export function visibleNavGroups(user: AuthUser | null, isAdmin: boolean, groups: NavGroup[] = navGroups): NavGroup[] {

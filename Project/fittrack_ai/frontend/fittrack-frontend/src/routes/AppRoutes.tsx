@@ -45,6 +45,7 @@ const MusicPracticePage = lazy(() => import('../pages/MusicPracticePage'));
 const MusicGuitarPage = lazy(() => import('../pages/MusicGuitarPage'));
 const MusicFlutePage = lazy(() => import('../pages/MusicFlutePage'));
 const MusicToolsPage = lazy(() => import('../pages/MusicToolsPage'));
+const GoalsPage = lazy(() => import('../pages/GoalsPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
 export default function AppRoutes() {
@@ -86,6 +87,8 @@ export default function AppRoutes() {
                 <Route path="/recovery" element={<PersonalTrackingPage section="recovery" key="recovery-BODY" />} />
               </Route>
               <Route path="/profile" element={<ProfilePage />} />
+              {/* Needs any of three modules, so the page itself shows only the permitted groups. */}
+              <Route path="/goals" element={<GoalsPage />} />
               <Route element={<FeatureRoute feature="quoteEnabled" />}>
                 <Route path="/quotes" element={<QuotesPage />} />
               </Route>

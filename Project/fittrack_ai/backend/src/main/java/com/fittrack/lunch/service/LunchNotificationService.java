@@ -8,6 +8,7 @@ import com.fittrack.lunch.repository.LunchNotificationRepository;
 import com.fittrack.user.entity.User;
 import com.fittrack.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ import com.fittrack.common.dto.PageResponse;
 import com.fittrack.lunch.dto.LunchDtos.NotificationResponse;
 import com.fittrack.auth.service.ApplicationMailService;
 import com.fittrack.lunch.entity.LunchMenu;
+import com.fittrack.notification.push.PushNotificationEvent;
 
 import java.time.format.DateTimeFormatter;
 import java.text.NumberFormat;
@@ -32,6 +34,7 @@ public class LunchNotificationService {
     private final UserRepository userRepository;
     private final LunchMapper mapper;
     private final ApplicationMailService mailService;
+    private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
     public NotificationListResponse getMine(User user) {
@@ -175,7 +178,7 @@ public class LunchNotificationService {
                 + menu.getCutoffAt().format(DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy"))
                 + ". Vào FitTrack để chọn món.";
 
-        notificationRepository.saveAll(recipients.stream()
+        List<LunchNotification> notifications = recipients.stream()
                 .map(user -> LunchNotification.builder()
                         .recipient(user)
                         .type("LUNCH_MENU_AVAILABLE")
@@ -184,7 +187,9 @@ public class LunchNotificationService {
                         .referenceType("LUNCH_MENU")
                         .referenceId(menu.getId())
                         .build())
-                .toList());
+                .toList();
+        notificationRepository.saveAll(notifications);
+        notifications.forEach(this::publishPush);
 
         String emailContent = message
                 + "\n\nDanh sách món:\n"
@@ -262,7 +267,7 @@ public class LunchNotificationService {
             String referenceId,
             String deduplicationKey
     ) {
-        notificationRepository.save(LunchNotification.builder()
+        LunchNotification notification = LunchNotification.builder()
                 .recipient(recipient)
                 .type(type)
                 .title(title)
@@ -270,12 +275,25 @@ public class LunchNotificationService {
                 .referenceType(referenceType)
                 .referenceId(referenceId)
                 .deduplicationKey(deduplicationKey)
-                .build());
+                .build();
+        notificationRepository.save(notification);
+        publishPush(notification);
         if (Boolean.TRUE.equals(recipient.getEmailNotificationsEnabled())) {
             mailService.sendNotificationEmail(
                     recipient.getEmail(), recipient.getFullName(), title, message
             );
         }
+    }
+
+    /** Delivered to subscribed browsers after commit; see PushNotificationListener. */
+    private void publishPush(LunchNotification notification) {
+        events.publishEvent(new PushNotificationEvent(
+                notification.getRecipient().getId(),
+                notification.getType(),
+                notification.getTitle(),
+                notification.getMessage(),
+                notification.getReferenceId()
+        ));
     }
 
     public record DeliverySummary(

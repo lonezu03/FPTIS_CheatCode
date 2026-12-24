@@ -29,7 +29,7 @@ export function SectionHeading({ icon: Icon, title, description }: { icon: Lucid
 
 export function EmptySection({ icon: Icon, title, description }: { icon: LucideIcon; title: string; description: string }) {
   return (
-    <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed bg-white p-6 text-center">
+    <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed bg-card p-6 text-center">
       <div className="rounded-full bg-slate-100 p-3">
         <Icon className="h-6 w-6 text-slate-500" aria-hidden="true" />
       </div>

@@ -98,11 +98,29 @@ const guideModules: GuideModule[] = [
       {
         title: "Ghi nhanh và tìm nhanh",
         description:
-          "Nút Ghi nhanh trên thanh tiêu đề (phím tắt Alt+N) cho phép thêm việc cần làm, bữa ăn, giao dịch, cân nặng hoặc nhật ký mà không rời trang đang xem. Ctrl+K mở ô tìm nhanh: đi tới chức năng, hoặc tìm giao dịch, bài nhật ký, thực phẩm, bài tập theo từ khóa.",
+          "Nút Ghi nhanh trên thanh tiêu đề (phím tắt Alt+N) cho phép thêm việc cần làm, bữa ăn, giao dịch, cân nặng hoặc nhật ký mà không rời trang đang xem. Ctrl+K mở ô tìm nhanh: đi tới chức năng, hoặc tìm việc cần làm, giao dịch, bài nhật ký, thực phẩm, bài tập theo từ khóa.",
         action: "Nhấn Alt+N để ghi nhanh; nhấn Ctrl+K, gõ từ khóa rồi Enter để mở kết quả.",
         visual: "navigation",
         focusLabel: "Ghi nhanh · Ctrl K",
         route: "/dashboard",
+      },
+      {
+        title: "Đổi giao diện sáng hoặc tối",
+        description:
+          "Nút mặt trăng/mặt trời ở cuối cột biểu tượng đổi nhanh giữa hai giao diện. Trong Hồ sơ còn có lựa chọn Theo thiết bị để tự đổi theo điện thoại hoặc máy tính. Lựa chọn được lưu riêng trên từng trình duyệt; bản in luôn dùng nền sáng.",
+        action: "Nhấn nút mặt trăng, hoặc mở Hồ sơ → Giao diện để chọn Sáng, Tối, Theo thiết bị.",
+        visual: "profile",
+        focusLabel: "Sáng · Tối",
+        route: "/profile",
+      },
+      {
+        title: "Xem tất cả mục tiêu một chỗ",
+        description:
+          "Trang Tổng hợp mục tiêu gom mục tiêu tập luyện, cơ thể và tiết kiệm mà tài khoản được dùng, kèm phần trăm tiến độ. Mục quá hạn và sắp đến hạn (trong 14 ngày) xếp lên trước. Mục tiêu chưa có lần ghi nhận nào hiện dấu gạch, không tính là 0%.",
+        action: "Mở Cá nhân → Tổng hợp mục tiêu; nhấn Mở trang để thêm, sửa hoặc ghi nhận.",
+        visual: "health",
+        focusLabel: "Tổng hợp mục tiêu",
+        route: "/goals",
       },
       {
         title: "Cài AnCai như một ứng dụng",
@@ -187,7 +205,7 @@ const guideModules: GuideModule[] = [
       {
         title: "Tạo việc với thời gian rõ ràng",
         description:
-          "Ngày bắt đầu, hạn chót, thời lượng dự kiến và giờ nhắc là các giá trị độc lập. Điền đúng giúp các bộ lọc Hôm nay, Quá hạn, Sắp tới phân loại chính xác. Khi mở trang, danh sách mặc định lọc Chưa hoàn thành để bạn thấy ngay việc còn tồn.",
+          "Ngày bắt đầu, hạn chót, thời lượng dự kiến và giờ nhắc là các giá trị độc lập. Điền đúng giúp các bộ lọc Hôm nay, Quá hạn, Sắp tới phân loại chính xác. Khi mở trang, danh sách mặc định lọc Chưa hoàn thành để bạn thấy ngay việc còn tồn. Ô Tìm việc theo tên nhận cả chữ không dấu; nếu bộ lọc đang ẩn việc cần tìm, nhấn Tìm trong tất cả công việc.",
         action: "Nhập nội dung, thời gian, danh mục rồi lưu việc.",
         visual: "todo",
         focusLabel: "Thông tin thời gian",
@@ -486,8 +504,8 @@ const guideModules: GuideModule[] = [
       {
         title: "Kiểm soát email và thông báo thiết bị",
         description:
-          "Bạn có thể bật/tắt email thông thường trong hồ sơ. OTP quên mật khẩu vẫn được gửi vì đây là thông báo bảo mật quan trọng.",
-        action: "Mở hồ sơ để điều chỉnh tùy chọn nhận email.",
+          "Trong Hồ sơ, bạn bật/tắt email thông thường và Thông báo đẩy. Thông báo đẩy hiện trên thiết bị cả khi đã đóng trang; bật riêng cho từng trình duyệt, còn loại thông báo muốn nhận áp dụng cho mọi thiết bị. Trên iPhone/iPad cần thêm AnCai vào màn hình chính trước. OTP quên mật khẩu vẫn được gửi qua email vì đây là thông báo bảo mật.",
+        action: "Mở Hồ sơ → Thông báo đẩy, nhấn Bật, cho phép trên trình duyệt rồi nhấn Gửi thử.",
         visual: "profile",
         focusLabel: "Tùy chọn nhận tin",
         route: "/profile",
@@ -513,7 +531,7 @@ const guideModules: GuideModule[] = [
         title: "Đổi mật khẩu khi cần",
         description:
           "Bạn có thể tự đổi mật khẩu bất cứ lúc nào, không cần chờ quản trị viên. Nên đổi ngay nếu nghi ngờ người khác biết mật khẩu.",
-        action: "Gõ \"đổi mật khẩu\" vào ô tìm kiếm của menu hoặc Ctrl+K, hoặc nhấn Mở chức năng bên dưới.",
+        action: "Mở Hồ sơ → Đổi mật khẩu, hoặc gõ \"đổi mật khẩu\" vào Ctrl+K.",
         visual: "profile",
         focusLabel: "Đổi mật khẩu",
         route: "/change-password",
@@ -606,7 +624,7 @@ export function UserGuideDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[min(92vh,820px)] gap-0 overflow-hidden p-0 sm:max-w-[min(1100px,calc(100vw-2rem))] sm:p-0">
-        <DialogHeader className="border-b bg-gradient-to-r from-emerald-50 via-white to-teal-50 px-5 py-5 pr-14 sm:px-7">
+        <DialogHeader className="border-b bg-gradient-to-r from-emerald-50 via-card to-teal-50 px-5 py-5 pr-14 sm:px-7">
           <DialogTitle className="text-xl font-bold text-[#0c2821]">Hướng dẫn sử dụng AnCai</DialogTitle>
           <DialogDescription>
             Nội dung bên dưới được cá nhân hóa theo quyền hiện có của tài khoản.
@@ -621,7 +639,7 @@ export function UserGuideDialog({
                     "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold",
                     enabled
                       ? "border-emerald-200 bg-emerald-100 text-emerald-800"
-                      : "border-slate-200 bg-white/75 text-slate-500",
+                      : "border-slate-200 bg-card/75 text-slate-500",
                   ].join(" ")}
                 >
                   <span className={`size-1.5 rounded-full ${enabled ? "bg-emerald-600" : "bg-slate-300"}`} />
@@ -651,8 +669,8 @@ export function UserGuideDialog({
                     className={[
                       "flex min-w-56 items-start gap-3 rounded-xl border p-3 text-left transition md:min-w-0",
                       active
-                        ? "border-emerald-300 bg-white text-emerald-950 shadow-sm ring-2 ring-emerald-100"
-                        : "border-transparent text-slate-600 hover:border-slate-200 hover:bg-white",
+                        ? "border-emerald-300 bg-card text-emerald-950 shadow-sm ring-2 ring-emerald-100"
+                        : "border-transparent text-slate-600 hover:border-slate-200 hover:bg-card",
                     ].join(" ")}
                     aria-current={active ? "step" : undefined}
                   >
@@ -749,10 +767,10 @@ function GuideIllustration({ visual, focusLabel }: { visual: GuideVisual; focusL
       role="img"
       aria-label={`Minh họa: ${focusLabel}`}
     >
-      <span className="absolute left-4 top-3 z-20 rounded-full bg-white/90 px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wider text-slate-500 shadow-sm">
+      <span className="absolute left-4 top-3 z-20 rounded-full bg-card/90 px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wider text-slate-500 shadow-sm">
         Ảnh minh họa
       </span>
-      <div className="mx-auto mt-7 h-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-xl border bg-white shadow-lg">
+      <div className="mx-auto mt-7 h-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-xl border bg-card shadow-lg">
         <div className="flex h-8 items-center gap-1.5 border-b bg-slate-50 px-3">
           <span className="size-2 rounded-full bg-rose-300" />
           <span className="size-2 rounded-full bg-amber-300" />
@@ -823,7 +841,7 @@ function MockScreen({ visual }: { visual: GuideVisual }) {
         <div className="space-y-2 bg-[#0c2821] p-3">
           <div className="mb-4 h-3 w-20 rounded bg-emerald-300/80" />
           {["Tổng quan", "Đặt cơm", "Việc cần làm", "Rèn luyện"].map((label, index) => (
-            <div key={label} className={`rounded-lg px-2 py-2 text-[0.65rem] ${index === 1 ? "bg-white font-bold text-emerald-950" : "bg-white/5 text-white/70"}`}>
+            <div key={label} className={`rounded-lg px-2 py-2 text-[0.65rem] ${index === 1 ? "bg-card font-bold text-emerald-950" : "bg-white/5 text-white/70"}`}>
               {label}
             </div>
           ))}
@@ -852,7 +870,7 @@ function MockScreen({ visual }: { visual: GuideVisual }) {
   }
   if (visual === "schedule") {
     return (
-      <div className="p-4"><div className="mb-3 flex gap-2">{["Ngày", "Tuần", "Tháng"].map((item, index) => <span key={item} className={`rounded-full px-3 py-1 text-[0.6rem] ${index === 1 ? "bg-emerald-600 text-white" : "bg-slate-100"}`}>{item}</span>)}</div><div className="grid grid-cols-5 gap-1">{Array.from({ length: 20 }, (_, index) => <div key={index} className={`h-7 rounded border ${index === 8 || index === 13 ? "bg-emerald-100" : "bg-white"}`} />)}</div></div>
+      <div className="p-4"><div className="mb-3 flex gap-2">{["Ngày", "Tuần", "Tháng"].map((item, index) => <span key={item} className={`rounded-full px-3 py-1 text-[0.6rem] ${index === 1 ? "bg-emerald-600 text-white" : "bg-slate-100"}`}>{item}</span>)}</div><div className="grid grid-cols-5 gap-1">{Array.from({ length: 20 }, (_, index) => <div key={index} className={`h-7 rounded border ${index === 8 || index === 13 ? "bg-emerald-100" : "bg-card"}`} />)}</div></div>
     );
   }
   if (visual === "fitness") {
@@ -896,7 +914,7 @@ function MockScreen({ visual }: { visual: GuideVisual }) {
       <div className="grid h-full grid-cols-[1fr_36%] gap-3 p-4">
         <div className="space-y-2">
           {["1. Khởi động ngón · 3 phút", "2. Đổi hợp âm C ↔ G · 5 phút", "3. Quạt chả theo nhịp · 7 phút"].map((row, index) => (
-            <div key={row} className={`flex items-center justify-between rounded-lg border p-2 text-[0.58rem] ${index === 1 ? "bg-emerald-50 font-bold" : "bg-white"}`}>
+            <div key={row} className={`flex items-center justify-between rounded-lg border p-2 text-[0.58rem] ${index === 1 ? "bg-emerald-50 font-bold" : "bg-card"}`}>
               <span>{row}</span>
               <span className="tabular-nums">{index === 1 ? "03:42" : index === 0 ? "✓" : "—"}</span>
             </div>
@@ -940,7 +958,7 @@ function LunchGuideMock({
           <div className="grid h-24 place-items-center bg-gradient-to-br from-orange-100 to-amber-200 text-4xl" aria-hidden="true">🍱</div>
           <div className="p-2 text-[0.6rem] font-bold">Sườn ram + Trứng chiên</div>
         </div>
-        <div className="rounded-xl border bg-white p-3">
+        <div className="rounded-xl border bg-card p-3">
           <p className="text-[0.65rem] font-bold">Đánh giá món đã ăn</p>
           <div className="my-3 text-lg tracking-wider text-amber-400">★★★★★</div>
           <div className="h-9 rounded-lg border bg-slate-50 px-2 py-1 text-[0.52rem] text-slate-500">Món vừa vị, giao đúng giờ...</div>
@@ -959,7 +977,7 @@ function LunchGuideMock({
           <div className="rounded-lg border p-2 text-[0.55rem]">Số tiền: 100.000 đ</div>
           <div className="h-7 rounded-lg bg-emerald-600 text-center text-[0.55rem] font-bold leading-7 text-white">Gửi yêu cầu</div>
         </div>
-        <div className="grid place-items-center rounded-xl border bg-white p-3">
+        <div className="grid place-items-center rounded-xl border bg-card p-3">
           <div className="grid size-20 grid-cols-5 gap-0.5 bg-slate-900 p-1">{Array.from({ length: 25 }, (_, index) => <span key={index} className={index % 3 === 0 ? "bg-white" : "bg-slate-900"} />)}</div>
           <span className="text-[0.5rem] font-semibold">Quét QR ngân hàng</span>
         </div>
@@ -993,7 +1011,7 @@ function LunchGuideMock({
           ))}
         </div>
       </div>
-      <div className={`rounded-lg bg-emerald-50 p-3 ${visual === "lunchCart" ? "ring-2 ring-amber-300" : ""}`}><div className="mb-2 text-[0.65rem] font-bold text-emerald-900">Giỏ đặt cơm</div><div className="rounded border bg-white p-2 text-[0.5rem]">Tôi · Sườn ram + Trứng chiên</div><div className="mt-2 text-right text-[0.55rem] font-bold">35.000 đ</div><div className="mt-2 h-7 rounded-lg bg-emerald-600 text-center text-[0.52rem] font-bold leading-7 text-white">Đặt 1 phần</div></div>
+      <div className={`rounded-lg bg-emerald-50 p-3 ${visual === "lunchCart" ? "ring-2 ring-amber-300" : ""}`}><div className="mb-2 text-[0.65rem] font-bold text-emerald-900">Giỏ đặt cơm</div><div className="rounded border bg-card p-2 text-[0.5rem]">Tôi · Sườn ram + Trứng chiên</div><div className="mt-2 text-right text-[0.55rem] font-bold">35.000 đ</div><div className="mt-2 h-7 rounded-lg bg-emerald-600 text-center text-[0.52rem] font-bold leading-7 text-white">Đặt 1 phần</div></div>
     </div>
   );
 }
@@ -1004,7 +1022,7 @@ function MockList({ title, icon, rows }: { title: string; icon: string; rows: st
       <div className="mb-3 text-xs font-bold text-slate-800">{title}</div>
       <div className="space-y-2">
         {rows.map((row, index) => (
-          <div key={row} className="flex items-center gap-3 rounded-lg border bg-white p-2.5">
+          <div key={row} className="flex items-center gap-3 rounded-lg border bg-card p-2.5">
             <span className={`grid size-6 place-items-center rounded-full text-[0.6rem] ${index === 0 ? "bg-emerald-100 text-emerald-800" : "bg-slate-100"}`}>{icon}</span>
             <span className="text-[0.62rem] text-slate-700">{row}</span>
           </div>

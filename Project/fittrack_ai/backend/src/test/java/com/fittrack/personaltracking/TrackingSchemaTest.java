@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.jdbc.core.JdbcTemplate;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 /** H2 schema smoke catches reserved identifiers even when Hibernate logs DDL warnings. */
 @SpringBootTest(classes=FittrackBackendApplication.class) @ActiveProfiles("test")
 class TrackingSchemaTest {
@@ -21,6 +22,17 @@ class TrackingSchemaTest {
   var changed=service.save(user,"WORKOUT_GOAL",first.id(),edit);
   org.junit.jupiter.api.Assertions.assertTrue(changed.version()>first.version());
   org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.save(user,"WORKOUT_GOAL",first.id(),edit));
+ }
+ @Test void goalListCarriesLatestRecordedValue(){
+  var user=users.save(com.fittrack.user.entity.User.builder().email(java.util.UUID.randomUUID()+"@example.test").fullName("Goal test").password("encoded").role("USER").build());
+  var start=java.time.LocalDate.of(2026,1,1);
+  var created=service.save(user,"BODY_GOAL",null,new TrackingDtos.Request("Giảm cân",null,"Cân nặng","kg",new java.math.BigDecimal("70"),new java.math.BigDecimal("65"),start,null,null,null,null,null,null,null,false,null,null));
+  assertNull(service.list(user,"BODY_GOAL",false,0,50).content().getFirst().latestValue());
+  service.checkin(user,"BODY_GOAL",created.id(),start.plusDays(9),new TrackingDtos.CheckinRequest(null,new java.math.BigDecimal("67.5"),null,null));
+  service.checkin(user,"BODY_GOAL",created.id(),start.plusDays(2),new TrackingDtos.CheckinRequest(null,new java.math.BigDecimal("69"),null,null));
+  var goal=service.list(user,"BODY_GOAL",false,0,50).content().getFirst();
+  org.junit.jupiter.api.Assertions.assertEquals(0,goal.latestValue().compareTo(new java.math.BigDecimal("67.5")));
+  org.junit.jupiter.api.Assertions.assertEquals(start.plusDays(9),goal.latestDay());
  }
  @Test void allTrackingAndSavingsTablesReallyExist(){
   for(String table:new String[]{"personal_tracking_entries","personal_tracking_checkins","personal_goal_phases","finance_savings_goals","finance_savings_operations"})

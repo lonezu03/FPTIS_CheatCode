@@ -33,11 +33,14 @@ class AdminUserServiceTest {
     @Mock
     private AuditService auditService;
 
+    @Mock
+    private com.fittrack.notification.push.PushSubscriptionRepository pushSubscriptions;
+
     private AdminUserService service;
 
     @BeforeEach
     void setUp() {
-        service = new AdminUserService(userRepository, passwordEncoder, authTokenService, auditService);
+        service = new AdminUserService(userRepository, passwordEncoder, authTokenService, auditService, pushSubscriptions);
     }
 
     @Test

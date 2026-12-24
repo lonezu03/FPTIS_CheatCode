@@ -29,7 +29,7 @@ export default function LunchExtrasPicker({
         {items.map((item) => {
           const count = selectedIds.filter((id) => id === item.id).length;
           return (
-            <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2 text-sm">
+            <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
               <div className="min-w-0"><p className="truncate font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{formatCurrency(item.unitPrice ?? 0)}</p></div>
               <div className="flex items-center gap-1">
                 <Button type="button" size="icon" variant="outline" className="size-7" disabled={!count || busy} onClick={() => onRemove(item.id)}>−</Button>

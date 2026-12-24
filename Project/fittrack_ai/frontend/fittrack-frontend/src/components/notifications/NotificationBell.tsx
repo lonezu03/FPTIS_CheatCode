@@ -102,7 +102,7 @@ export default function NotificationBell() {
                 onClick={() => openNotification(notification)}
                 className={[
                   "w-full rounded-xl border p-3 text-left transition hover:bg-slate-50",
-                  notification.readAt ? "bg-white" : "border-emerald-200 bg-emerald-50/60",
+                  notification.readAt ? "bg-card" : "border-emerald-200 bg-emerald-50/60",
                 ].join(" ")}
               >
                 <div className="flex items-start gap-2">

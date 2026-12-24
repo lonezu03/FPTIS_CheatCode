@@ -68,7 +68,7 @@ export default function MembersTable({
             key={member.id}
             type="button"
             onClick={() => onSelect(member.id)}
-            className="flex items-center justify-between gap-3 rounded-xl border bg-white p-3 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+            className="flex items-center justify-between gap-3 rounded-xl border bg-card p-3 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
           >
             <span className="min-w-0">
               <span className="block truncate font-semibold">{member.fullName}</span>

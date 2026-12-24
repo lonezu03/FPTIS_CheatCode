@@ -23,7 +23,7 @@ export const smokeUser = {
   lunchEnabled: false,
   fitnessEnabled: false,
   healthEnabled: false,
-  chatbotEnabled: false,
+  chatbotEnabled: true,
   todoEnabled: true,
   scheduleEnabled: false,
   quoteEnabled: false,
@@ -305,6 +305,8 @@ export async function installApiMock(context: BrowserContext, options: { loggedI
           }
           case "/api/users/me":
             return json(profile());
+          case "/api/notifications/push":
+            return json({ publicKey: null, categories: ["LUNCH", "SYSTEM"], muted: [] });
           case "/api/notifications":
             return json({ unreadCount: 0, notifications: [] });
           case "/api/dashboard/today":

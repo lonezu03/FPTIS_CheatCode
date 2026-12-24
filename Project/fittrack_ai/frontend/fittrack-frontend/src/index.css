@@ -1,6 +1,9 @@
 @import "tailwindcss";
+@import "./dark-palette.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Radix marks the selected tab with data-state="active", not data-active. */
+@custom-variant data-active (&:is([data-state="active"], [data-active]));
 
 @theme inline {
   --color-background: var(--background);
@@ -99,6 +102,12 @@
     background-attachment: fixed;
   }
 
+  .dark body {
+    background-image:
+      radial-gradient(circle at 7% 0%, rgb(16 185 129 / 0.1), transparent 22rem),
+      radial-gradient(circle at 96% 8%, rgb(245 158 11 / 0.05), transparent 24rem);
+  }
+
   button,
   a,
   input,
@@ -168,4 +177,15 @@
   .field {
     @apply h-10 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/15 disabled:cursor-not-allowed disabled:opacity-50;
   }
+}
+
+/* Recharts writes its own light colours inline; make tooltips and axis labels follow the theme. */
+.recharts-default-tooltip {
+  background-color: var(--popover) !important;
+  border-color: var(--border) !important;
+  color: var(--popover-foreground);
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: var(--muted-foreground);
 }

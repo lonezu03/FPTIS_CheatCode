@@ -96,7 +96,7 @@ export function FinanceSummary({ data }: { data: FinanceDashboard }) {
             <p className="font-semibold text-emerald-950">Góc nhìn tháng này</p>
             <p className="mt-1 text-sm leading-6 text-emerald-950/75">{data.insight}</p>
           </div>
-          <div className="shrink-0 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-right">
+          <div className="shrink-0 rounded-xl border border-emerald-200 bg-card px-4 py-3 text-right">
             <p className="text-xs text-muted-foreground">Tổng số dư hiện tại</p>
             <p className="font-bold text-emerald-800">{money.format(data.totalBalance)}</p>
           </div>

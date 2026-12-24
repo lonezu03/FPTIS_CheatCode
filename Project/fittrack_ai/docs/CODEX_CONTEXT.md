@@ -1,5 +1,28 @@
 # FitTrack Current Project State
 
+## Six web improvements (2026-12-24)
+
+- **Todo search:** `GET /api/todos/page?q=` (title, accent- and case-insensitive,
+  max 100 chars; counters honour it). Search box on `/todos`; Ctrl+K also finds tasks.
+- **Goals overview:** `/goals` (`GoalsPage`, `lib/goal-progress.ts`) reads the three
+  existing goal APIs; tracking responses gained `latestValue`/`latestDay`.
+- **Web push:** package `notification/push` (RFC 8291 + VAPID, JDK crypto only,
+  allow-listed push hosts), Flyway V48, `src/pwa/push.ts`, `PushSettingsCard`, push
+  handlers in `public/sw.js`. Every in-app notification is pushed after commit.
+  Off until `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` are set (docs/OPERATIONS.md).
+- **Reminder job:** `POST /api/internal/jobs/reminders` used to dispatch only health
+  reminders, so with the internal scheduler off, Todo/Schedule/Journal reminders never
+  fired. It now runs all four. Todo reminders over a day late are closed silently.
+- **Theme:** `lib/theme.ts` (light default, dark, system) + `public/theme-init.js`
+  (external because of the CSP). `src/dark-palette.css` remaps Tailwind shades per role
+  (`--background-color-*`, `--text-color-*`…) under `.dark`; use `bg-card`, not
+  `bg-white`, for surfaces. Printing always uses light.
+- **On-demand loading:** guide and assistant download on first open via
+  `lib/use-on-demand.ts` (toast on failure instead of an error boundary).
+- Profile has a "Đổi mật khẩu" button.
+- Not verified here: Flyway V48 on PostgreSQL (CI does), push on a real device,
+  Flutter (untouched).
+
 ## User guide refresh (2026-12-24)
 
 Web `UserGuideDialog` now covers the two-pane menu, Today sections, Ghi nhanh

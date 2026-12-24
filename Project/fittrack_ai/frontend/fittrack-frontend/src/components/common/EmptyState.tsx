@@ -33,7 +33,7 @@ export default function EmptyState({
   return (
     <div
       className={cn(
-        "relative flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-emerald-200 bg-gradient-to-b from-white via-white to-emerald-50/70 text-center",
+        "relative flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-emerald-200 bg-gradient-to-b from-card via-card to-emerald-50/70 text-center",
         compact ? "min-h-40 p-5" : "min-h-56 p-6 sm:p-10",
         className,
       )}

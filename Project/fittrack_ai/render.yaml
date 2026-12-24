@@ -71,6 +71,10 @@ services:
         value: false
       - key: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
         sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
       - key: MEDIA_PROVIDER
         value: cloudinary
       - key: MEDIA_ALLOWED_HOSTS

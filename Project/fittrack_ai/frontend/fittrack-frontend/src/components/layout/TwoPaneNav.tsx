@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { CircleHelp, LogOut, Pin, PinOff, Search, Settings, X } from "lucide-react";
+import { CircleHelp, LogOut, Moon, Pin, PinOff, Search, Settings, Sun, X } from "lucide-react";
+import { toggleTheme, useTheme } from "@/lib/theme";
 import { searchAll, type NavCommand, type NavGroup, type NavItem } from "@/lib/navigation";
 
 type TwoPaneNavProps = {
@@ -24,6 +25,7 @@ type TwoPaneNavProps = {
  */
 export default function TwoPaneNav({ groups, activeGroupId, pinned, onTogglePin, displayName, initials, onHelp, onLogout, onNavigate, label }: TwoPaneNavProps) {
   const { pathname } = useLocation();
+  const dark = useTheme().resolved === "dark";
   // The panel follows the current page until the user picks another group; the pick
   // is forgotten on the next navigation so the panel always matches where you are.
   const [picked, setPicked] = useState<{ path: string; id: string } | null>(null);
@@ -65,6 +67,9 @@ export default function TwoPaneNav({ groups, activeGroupId, pinned, onTogglePin,
         </div>
 
         <span className="my-1 h-px w-8 bg-border" aria-hidden="true" />
+        <button type="button" onClick={toggleTheme} aria-label={dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"} title={dark ? "Giao diện sáng" : "Giao diện tối"} className="grid size-11 place-items-center rounded-2xl text-muted-foreground transition hover:bg-card/70 hover:text-foreground">
+          {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+        </button>
         <button type="button" onClick={onHelp} aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng" className="grid size-11 place-items-center rounded-2xl text-muted-foreground transition hover:bg-card/70 hover:text-foreground">
           <CircleHelp className="size-5" />
         </button>
@@ -89,6 +94,7 @@ function GroupPanel({ group, groups, pinned, onTogglePin, onNavigate, onHelp, on
     setQuery("");
     if (command.id === "help") onHelp();
     else if (command.id === "logout") onLogout();
+    else if (command.id === "theme") toggleTheme();
     else if (command.to) {
       navigate(command.to);
       onNavigate?.();

@@ -11,7 +11,7 @@ export default function SessionHistoryCard({ session, onDelete, onEdit, onRepeat
   const volume = sessionVolume(session);
 
   return (
-    <details className="rounded-2xl border bg-white p-4 open:shadow-sm">
+    <details className="rounded-2xl border bg-card p-4 open:shadow-sm">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-bold">{session.note || "Buổi tập"}</p>

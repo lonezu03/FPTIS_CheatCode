@@ -56,18 +56,23 @@ public class TodoService {
 
     @Transactional(readOnly = true)
     public PlannerPage getPage(User user, String view, String category, Todo.TodoStatus status, int page, int size) {
+        return getPage(user, view, category, status, null, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public PlannerPage getPage(User user, String view, String category, Todo.TodoStatus status, String search, int page, int size) {
         LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
-        var result = repository.findAll(TodoFilters.matching(user, view, category, status, now),
+        var result = repository.findAll(TodoFilters.matching(user, view, category, status, search, now),
                 PageRequest.of(Math.max(0, page), Math.max(1, Math.min(100, size)),
                         org.springframework.data.domain.Sort.by("dueAt").ascending().and(
                                 org.springframework.data.domain.Sort.by("createdAt").descending()).and(
                                 org.springframework.data.domain.Sort.by("id").ascending())));
         var counts = new PlannerCounts(
-                repository.count(TodoFilters.matching(user, "TODAY", category, status, now)),
-                repository.count(TodoFilters.matching(user, "OVERDUE", category, status, now)),
-                repository.count(TodoFilters.matching(user, "UPCOMING", category, status, now)),
-                repository.count(TodoFilters.matching(user, "ALL", category, Todo.TodoStatus.DONE, now)),
-                repository.count(TodoFilters.matching(user, "ALL", category, status, now)));
+                repository.count(TodoFilters.matching(user, "TODAY", category, status, search, now)),
+                repository.count(TodoFilters.matching(user, "OVERDUE", category, status, search, now)),
+                repository.count(TodoFilters.matching(user, "UPCOMING", category, status, search, now)),
+                repository.count(TodoFilters.matching(user, "ALL", category, Todo.TodoStatus.DONE, search, now)),
+                repository.count(TodoFilters.matching(user, "ALL", category, status, search, now)));
         return new PlannerPage(result.getContent().stream().map(this::toResponse).toList(),
                 result.getTotalElements(), result.getTotalPages(), result.getNumber(), result.getSize(), counts);
     }
@@ -145,13 +150,19 @@ public class TodoService {
         if (internalSchedulerEnabled) dispatchDueRemindersNow();
     }
 
+    /** A reminder missed by more than a day (server asleep, job not configured) is closed silently instead of sent late. */
+    private static boolean isStale(LocalDateTime scheduledAt, LocalDateTime now) {
+        return scheduledAt.isBefore(now.minusDays(1));
+    }
+
     @Transactional
     public int dispatchDueRemindersNow() {
         LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
         int dispatched = 0;
         for (TodoReminderEntry reminder : reminderRepository.findDueForUpdate(now, PageRequest.of(0, 100))) {
             Todo todo = reminder.getTodo();
-            if (todo.getStatus() != Todo.TodoStatus.DONE
+            if (!isStale(reminder.getScheduledAt(), now)
+                    && todo.getStatus() != Todo.TodoStatus.DONE
                     && todo.getStatus() != Todo.TodoStatus.SKIPPED
                     && todo.getStatus() != Todo.TodoStatus.CANCELLED
                     && todo.getStatus() != Todo.TodoStatus.ARCHIVED) {
@@ -164,7 +175,8 @@ public class TodoService {
             reminder.setSentAt(now);
         }
         for (Todo todo : repository.findDueRemindersForUpdate(now, PageRequest.of(0, 100))) {
-            if (todo.getStatus() == Todo.TodoStatus.DONE || todo.getStatus() == Todo.TodoStatus.ARCHIVED) {
+            if (isStale(todo.getReminderAt(), now)
+                    || todo.getStatus() == Todo.TodoStatus.DONE || todo.getStatus() == Todo.TodoStatus.ARCHIVED) {
                 todo.setReminderSentAt(now);
                 continue;
             }

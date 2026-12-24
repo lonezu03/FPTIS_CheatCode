@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import { getProfile, updateProfile, type UserProfile } from "../api/user.api";
 import { toast } from "sonner";
@@ -7,11 +8,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Calculator, Flame, Target, Beef } from "lucide-react";
+import { Calculator, Flame, KeyRound, Target, Beef } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import PageLoading from "../components/common/PageLoading";
 import ErrorState from "../components/common/ErrorState";
 import FormField from "../components/common/FormField";
+import AppearanceCard from "../components/profile/AppearanceCard";
+import PushSettingsCard from "../components/profile/PushSettingsCard";
 
 export default function ProfilePage() {
   const queryClient = useQueryClient();
@@ -147,6 +150,21 @@ export default function ProfilePage() {
           </Button>
         </CardContent>
       </Card>
+
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-semibold">Mật khẩu</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Nên đổi ngay nếu nghi ngờ người khác biết mật khẩu của bạn.</p>
+          </div>
+          <Button asChild variant="outline">
+            <Link to="/change-password"><KeyRound className="size-4" />Đổi mật khẩu</Link>
+          </Button>
+        </CardContent>
+      </Card>
+
+      <PushSettingsCard />
+      <AppearanceCard />
     </div>
   );
 }

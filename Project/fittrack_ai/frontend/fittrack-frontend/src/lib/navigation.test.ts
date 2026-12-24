@@ -34,7 +34,7 @@ describe("navigation config", () => {
 
   it("shows only the modules the account may use and hides empty groups", () => {
     const visible = visibleNavGroups(user({ financeEnabled: true }), false);
-    expect(routes(visible)).toEqual(["/dashboard", "/finance", "/finance/savings", "/finance/shared", "/music", "/music/guitar", "/music/flute", "/music/tools", "/profile", "/reports/monthly"]);
+    expect(routes(visible)).toEqual(["/dashboard", "/finance", "/finance/savings", "/finance/shared", "/music", "/music/guitar", "/music/flute", "/music/tools", "/profile", "/goals", "/reports/monthly"]);
     expect(visible.map((group) => group.id)).not.toContain("admin");
   });
 

@@ -95,7 +95,7 @@ export default function AdminPaymentPanel() {
               src={settings.qrImageUrl}
               alt="QR thanh toán"
               className="mx-auto aspect-square w-full max-w-56 border"
-              imageClassName="object-contain"
+              imageClassName="bg-white object-contain"
             />
           )}
           <Field label="Ảnh QR" htmlFor="qr-file">

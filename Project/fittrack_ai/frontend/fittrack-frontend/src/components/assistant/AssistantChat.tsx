@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-  X,
 } from "lucide-react";
 import {
   chatWithAssistant,
@@ -41,9 +40,9 @@ const greeting: UiMessage = {
     "Chào bạn, mình là AnCai PT. Bạn cần gợi ý tập luyện, ăn uống hay đặt cơm?",
 };
 
-export default function AssistantChat() {
+/** Loaded on demand by AssistantLauncher; stays mounted while closed so the conversation is kept. */
+export default function AssistantChat({ open, onClose }: { open: boolean; onClose: () => void }) {
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<UiMessage[]>([greeting]);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -226,7 +225,7 @@ export default function AssistantChat() {
               variant="ghost"
               size="icon"
               className="text-white hover:bg-white/10 hover:text-white"
-              onClick={() => setOpen(false)}
+              onClick={onClose}
               aria-label="Đóng chatbot"
             >
               <ChevronDown />
@@ -363,18 +362,6 @@ export default function AssistantChat() {
           </footer>
         </section>
       )}
-
-      <Button
-        type="button"
-        size="lg"
-        onClick={() => setOpen((value) => !value)}
-        className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-4 z-50 h-14 rounded-2xl bg-[#0c2821] px-4 text-white shadow-xl shadow-emerald-950/25 hover:bg-[#123a30]"
-        aria-expanded={open}
-        aria-label={open ? "Đóng AnCai PT" : "Mở AnCai PT"}
-      >
-        {open ? <X /> : <Sparkles />}
-        <span className="hidden sm:inline">AnCai PT</span>
-      </Button>
     </>
   );
 }

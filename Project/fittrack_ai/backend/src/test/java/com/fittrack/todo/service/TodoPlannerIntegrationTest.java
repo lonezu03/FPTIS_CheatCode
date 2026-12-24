@@ -78,6 +78,38 @@ class TodoPlannerIntegrationTest {
                 .containsExactlyInAnyOrder("open", "progress");
     }
 
+    @Test
+    void searchMatchesTitleWithoutAccentsAndKeepsOwnerViewAndCounts() {
+        User owner = user();
+        User other = user();
+        var tomorrow = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1);
+        task(owner, "Nộp BÁO CÁO tuần", Todo.TodoStatus.OPEN, tomorrow);
+        task(owner, "Báo cáo tháng", Todo.TodoStatus.DONE, tomorrow);
+        task(owner, "Đặt vé tàu", Todo.TodoStatus.OPEN, tomorrow);
+        task(owner, "Giảm 50% chi phí", Todo.TodoStatus.OPEN, tomorrow);
+        task(other, "Báo cáo riêng", Todo.TodoStatus.OPEN, tomorrow);
+
+        assertThat(search(owner, "ALL", "bao cao")).containsExactlyInAnyOrder("Nộp BÁO CÁO tuần", "Báo cáo tháng");
+        assertThat(search(owner, "ALL", "  BÁO   cáo ")).hasSize(2);
+        assertThat(search(owner, "ACTIVE", "báo cáo")).containsExactly("Nộp BÁO CÁO tuần");
+        assertThat(search(owner, "ALL", "dat ve")).containsExactly("Đặt vé tàu");
+        // LIKE wildcards typed by the user are plain characters.
+        assertThat(search(owner, "ALL", "50%")).containsExactly("Giảm 50% chi phí");
+        assertThat(search(owner, "ALL", "%")).containsExactly("Giảm 50% chi phí");
+        assertThat(search(owner, "ALL", "_")).isEmpty();
+        assertThat(search(owner, "ALL", "   ")).hasSize(4);
+
+        var counts = service.getPage(owner, "ACTIVE", null, null, "bao cao", 0, 20).counts();
+        assertThat(counts.all()).isEqualTo(2);
+        assertThat(counts.done()).isEqualTo(1);
+        assertThat(counts.upcoming()).isEqualTo(1);
+    }
+
+    private java.util.List<String> search(User owner, String view, String keyword) {
+        return service.getPage(owner, view, null, null, keyword, 0, 20).content().stream()
+                .map(item -> item.title()).toList();
+    }
+
     private User user() {
         User user = new User();
         user.setEmail(UUID.randomUUID() + "@example.com");

@@ -278,19 +278,27 @@ public class JournalService {
     @Scheduled(cron = "0 * * * * *", zone = "Asia/Ho_Chi_Minh")
     @Transactional
     public void sendReminders() {
-        if (!schedulerEnabled) return;
+        if (schedulerEnabled) dispatchDueRemindersNow();
+    }
+
+    /** Safe to call at any interval: one reminder per user and day, sent within two hours after the chosen time. */
+    @Transactional
+    public int dispatchDueRemindersNow() {
+        int dispatched = 0;
         LocalDateTime now = LocalDateTime.now(ZONE).withSecond(0).withNano(0);
         for (JournalSettings setting : settings.findByReminderEnabledTrue()) {
             User user = setting.getUser();
-            if (!setting.getReminderTime().equals(now.toLocalTime()) || !Boolean.TRUE.equals(user.getActive())
+            LocalDateTime due = now.toLocalDate().atTime(setting.getReminderTime());
+            if (due.isAfter(now) || due.isBefore(now.minusHours(2)) || !Boolean.TRUE.equals(user.getActive())
                     || (!"ADMIN".equalsIgnoreCase(user.getRole()) && !Boolean.TRUE.equals(user.getJournalEnabled()))) continue;
             JournalPromptDisplay daily = displays.findFirstByUserAndDisplayDateOrderByCreatedAtDesc(user, now.toLocalDate())
                     .orElseGet(() -> assign(user, now.toLocalDate(), null));
             String prompt = daily.getPrompt().getContent();
-            notifications.notifyUserOnce(user, "JOURNAL_REMINDER", "Một phút dành cho bạn",
+            if (notifications.notifyUserOnce(user, "JOURNAL_REMINDER", "Một phút dành cho bạn",
                     "“" + prompt + "” Mở Nhật ký để viết vài dòng.",
-                    "JOURNAL", daily.getPrompt().getId(), "journal-reminder:" + user.getId() + ":" + now.toLocalDate());
+                    "JOURNAL", daily.getPrompt().getId(), "journal-reminder:" + user.getId() + ":" + now.toLocalDate())) dispatched++;
         }
+        return dispatched;
     }
 
     private JournalPromptDisplay assign(User user, LocalDate date, String excludedId) { return assign(user,date,excludedId,null); }

@@ -44,7 +44,7 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <main className="grid min-h-screen place-items-center bg-[#f5f7f3] p-4">
+    <main className="grid min-h-screen place-items-center bg-background p-4">
       <Card className="w-full max-w-lg">
         <CardHeader>
           <div className="mb-3 grid size-12 place-items-center rounded-2xl bg-emerald-100 text-emerald-700">

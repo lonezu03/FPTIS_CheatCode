@@ -294,7 +294,7 @@ export default function QuotesPage() {
       {pageData.content.length === 0 ? (
         <Card className="border-dashed border-emerald-200 bg-emerald-50/30">
           <CardContent className="flex flex-col items-center py-14 text-center">
-            <span className="grid size-16 place-items-center rounded-3xl bg-white text-emerald-700 shadow-sm">
+            <span className="grid size-16 place-items-center rounded-3xl bg-card text-emerald-700 shadow-sm">
               <QuoteIcon className="size-8" />
             </span>
             <h2 className="mt-5 text-xl font-semibold">{query || tag ? "Không tìm thấy câu phù hợp" : "Bạn chưa có câu nói nào"}</h2>

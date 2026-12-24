@@ -1,6 +1,11 @@
 package com.fittrack.common.controller;
 
 import com.fittrack.health.service.HealthReminderService;
+import com.fittrack.journal.service.JournalService;
+import com.fittrack.schedule.service.ScheduleService;
+import com.fittrack.todo.service.TodoService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,20 +16,35 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.IntSupplier;
 
 @RestController
 @RequestMapping("/api/internal/jobs")
 public class InternalJobController {
 
+    private static final Logger log = LoggerFactory.getLogger(InternalJobController.class);
+
     private final HealthReminderService reminderService;
+    private final TodoService todoService;
+    private final ScheduleService scheduleService;
+    private final JournalService journalService;
     private final String jobSecret;
 
     public InternalJobController(
             HealthReminderService reminderService,
+            TodoService todoService,
+            ScheduleService scheduleService,
+            JournalService journalService,
             @Value("${app.scheduler.job-secret:}") String jobSecret
     ) {
         this.reminderService = reminderService;
+        this.todoService = todoService;
+        this.scheduleService = scheduleService;
+        this.journalService = journalService;
         this.jobSecret = jobSecret;
     }
 
@@ -35,7 +55,26 @@ public class InternalJobController {
         if (!matches(suppliedSecret)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid job secret");
         }
-        int dispatched = reminderService.dispatchDueRemindersNow();
+        // With INTERNAL_SCHEDULER_ENABLED=false this job is the only trigger for every reminder type.
+        // Each type commits separately, so one failing type does not hold back the others.
+        Map<String, IntSupplier> jobs = new LinkedHashMap<>();
+        jobs.put("health", reminderService::dispatchDueRemindersNow);
+        jobs.put("todo", todoService::dispatchDueRemindersNow);
+        jobs.put("schedule", scheduleService::dispatchDueRemindersNow);
+        jobs.put("journal", journalService::dispatchDueRemindersNow);
+        int dispatched = 0;
+        List<String> failed = new ArrayList<>();
+        for (var job : jobs.entrySet()) {
+            try {
+                dispatched += job.getValue().getAsInt();
+            } catch (RuntimeException exception) {
+                log.error("Reminder job '{}' failed", job.getKey(), exception);
+                failed.add(job.getKey());
+            }
+        }
+        if (!failed.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Reminder jobs failed: " + String.join(", ", failed));
+        }
         return Map.of("status", "OK", "dispatched", dispatched);
     }
 

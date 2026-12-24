@@ -93,7 +93,7 @@ export default function LunchTodayTab({
         </Card>
       ) : (
         <>
-          <Card className="border-orange-200 bg-gradient-to-br from-orange-50 via-white to-emerald-50">
+          <Card className="border-orange-200 bg-gradient-to-br from-orange-50 via-card to-emerald-50">
             <CardContent className="grid gap-4 py-1 lg:grid-cols-[1fr_auto] lg:items-center">
               <div>
                 <div className="flex flex-wrap items-center gap-2">

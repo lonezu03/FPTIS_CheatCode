@@ -27,8 +27,9 @@ public class TodoController {
     public TodoService.PlannerPage getPage(@AuthenticationPrincipal User user,
             @RequestParam(required = false) String view, @RequestParam(required = false) String category,
             @RequestParam(required = false) com.fittrack.todo.entity.Todo.TodoStatus status,
+            @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size) {
-        return todoService.getPage(user, view, category, status, page, size);
+        return todoService.getPage(user, view, category, status, q, page, size);
     }
 
     @GetMapping

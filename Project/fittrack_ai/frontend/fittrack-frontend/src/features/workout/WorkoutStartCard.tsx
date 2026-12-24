@@ -33,7 +33,7 @@ export default function WorkoutStartCard({
           <p className="mt-2 max-w-xl text-sm text-emerald-100/80">
             Mỗi buổi có nhiều bài, mỗi bài có nhiều set. Đồng hồ nghỉ sẽ tự chạy sau khi hoàn thành set.
           </p>
-          <Button className="mt-5 bg-white text-emerald-950 hover:bg-emerald-50" onClick={onStartFree}>
+          <Button className="mt-5 bg-card text-emerald-950 hover:bg-emerald-50" onClick={onStartFree}>
             <Play /> Bắt đầu buổi tập tự do
           </Button>
           {canReuseLatest && <Button className="mt-3 sm:ml-2" variant="secondary" onClick={onReuseLatest}>Dùng lại bài và mức tạ gần đây</Button>}

@@ -134,7 +134,12 @@ public class ScheduleService {
     @Scheduled(cron = "20 * * * * *", zone = "Asia/Ho_Chi_Minh")
     @Transactional
     public void dispatchDueReminders() {
-        if (!internalSchedulerEnabled) return;
+        if (internalSchedulerEnabled) dispatchDueRemindersNow();
+    }
+
+    @Transactional
+    public int dispatchDueRemindersNow() {
+        var dispatched = new java.util.concurrent.atomic.AtomicInteger();
         LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         for (ScheduleItem item : repository.findReminderCandidates(
                 now.minusDays(1), now.plusDays(8), ScheduleItem.RepeatRule.NONE)) {
@@ -147,14 +152,16 @@ public class ScheduleService {
                             || item.getLastRemindedAt().isBefore(entry.startAt().minusMinutes(item.getReminderMinutes())))
                     .findFirst()
                     .ifPresent(entry -> {
-                        notificationService.notifyUserOnce(
+                        boolean created = notificationService.notifyUserOnce(
                                 item.getUser(), "SCHEDULE_REMINDER", "Sắp đến lịch: " + item.getTitle(),
                                 "Bắt đầu lúc " + entry.startAt().toLocalTime(), "SCHEDULE", item.getId(),
                                 "schedule-reminder:" + item.getId() + ":" + entry.startAt()
                         );
                         item.setLastRemindedAt(now);
+                        if (created) dispatched.incrementAndGet();
                     });
         }
+        return dispatched.get();
     }
 
     @Transactional

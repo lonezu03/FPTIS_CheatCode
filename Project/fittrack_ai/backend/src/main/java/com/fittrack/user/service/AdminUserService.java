@@ -7,6 +7,7 @@ import com.fittrack.audit.service.AuditService;
 import com.fittrack.user.dto.AdminUserDtos.AdminUserResponse;
 import com.fittrack.user.dto.AdminUserDtos.ResetPasswordRequest;
 import com.fittrack.user.dto.AdminUserDtos.UpdateAdminUserRequest;
+import com.fittrack.notification.push.PushSubscriptionRepository;
 import com.fittrack.user.entity.User;
 import com.fittrack.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class AdminUserService {
     private final PasswordEncoder passwordEncoder;
     private final AuthTokenService authTokenService;
     private final AuditService auditService;
+    private final PushSubscriptionRepository pushSubscriptions;
 
     @Transactional(readOnly = true)
     public List<AdminUserResponse> getUsers(String keyword) {
@@ -150,6 +152,7 @@ public class AdminUserService {
         String targetId = target.getId();
         String targetEmail = target.getEmail();
         authTokenService.revokeAllSessions(target);
+        pushSubscriptions.deleteByUserId(targetId);
         target.setActive(false);
         target.setEmail("deleted+" + targetId + "@invalid.fittrack.local");
         target.setFullName("Tài khoản đã xóa");

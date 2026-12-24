@@ -53,7 +53,17 @@ Backend miễn phí không thể tự giữ chính nó thức. Cấu hình Uptim
 - `GET https://<render>/api/health` mỗi 10 phút để theo dõi/đánh thức dịch vụ.
 - `POST https://<render>/api/internal/jobs/reminders` mỗi 5 phút với header `X-Job-Secret: <JOB_SECRET>`.
 
+Một lần gọi chạy mọi loại nhắc: sức khỏe, việc cần làm, thời khóa biểu và nhật ký. Khi `INTERNAL_SCHEDULER_ENABLED=false` đây là nguồn kích hoạt duy nhất; không có cron thì không có lời nhắc nào được gửi. Endpoint trả `500` nếu một loại bị lỗi, các loại còn lại vẫn chạy.
+
 Nhắc nhở lưu `next_run_at`, khóa pessimistic và deduplication key nên có thể chạy bù sau khi Render ngủ mà không tạo thông báo trùng.
+
+## Thông báo đẩy của trình duyệt
+
+1. Trên máy cá nhân chạy `node scripts/generate-vapid-keys.mjs`. Không gửi hoặc commit kết quả.
+2. Render → Environment: đặt `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY`, rồi deploy lại. `VAPID_SUBJECT` mặc định là URL frontend.
+3. Trên web: Hồ sơ → Thông báo đẩy → Bật → Gửi thử.
+
+Thiếu khóa thì tính năng tắt và Hồ sơ báo máy chủ chưa bật. Giữ cố định cặp khóa: đổi khóa làm mọi đăng ký cũ mất hiệu lực, người dùng phải bật lại. iPhone/iPad chỉ nhận khi AnCai đã được thêm vào màn hình chính.
 
 ## Ảnh Cloudinary
 

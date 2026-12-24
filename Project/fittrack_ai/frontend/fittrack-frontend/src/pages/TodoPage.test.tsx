@@ -51,6 +51,18 @@ describe('Bộ lọc và checklist công việc', () => {
     await waitFor(() => expect(getTodoPage).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'ACTIVE', status: undefined, category: undefined, page: 0 })));
   });
 
+  it('tìm theo tên, gợi ý tìm trong tất cả khi bộ lọc không có kết quả', async () => {
+    show();
+    await screen.findByText('Nộp báo cáo');
+    vi.mocked(getTodoPage).mockResolvedValue(pageFor([]));
+    fireEvent.change(screen.getByLabelText('Tìm việc theo tên'), { target: { value: ' rua xe ' } });
+    await waitFor(() => expect(getTodoPage).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'ACTIVE', q: 'rua xe', page: 0 })));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tìm trong tất cả công việc' }));
+    await waitFor(() => expect(getTodoPage).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'ALL', q: 'rua xe' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại bộ lọc' }));
+    await waitFor(() => expect(getTodoPage).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'ACTIVE', q: undefined })));
+  });
+
   it('khôi phục bộ lọc cũ không hỏi API bằng tổ hợp không có kết quả', async () => {
     localStorage.setItem('fittrack:todo:anonymous:filters', JSON.stringify({ view: 'OVERDUE', status: 'DONE', category: 'WORK' }));
     show();

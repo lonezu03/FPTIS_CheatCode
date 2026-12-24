@@ -12,7 +12,7 @@ export default function MacroProgressCard({ title, current, target, unit, percen
   const safePercent = Math.min(percent, 100);
 
   return (
-    <div className="rounded-2xl border bg-white p-3 sm:p-5">
+    <div className="rounded-2xl border bg-card p-3 sm:p-5">
       <div className="mb-2 flex items-center justify-between sm:mb-3">
         <div>
           <p className="text-xs text-muted-foreground sm:text-sm">{title}</p>

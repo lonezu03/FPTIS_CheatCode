@@ -55,7 +55,7 @@ export default function LunchWalletTab({
               {formatCurrency(walletBalance)}
             </p>
           </div>
-          <div className="rounded-full bg-white p-3 text-emerald-700 shadow-sm">
+          <div className="rounded-full bg-card p-3 text-emerald-700 shadow-sm">
             <Wallet className="h-6 w-6" aria-hidden="true" />
           </div>
         </CardContent>

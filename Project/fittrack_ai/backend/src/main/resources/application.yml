@@ -88,6 +88,12 @@ app:
       model: ${XINGCHI_MODEL:gpt-6.3-astra}
       base-url: ${XINGCHI_BASE_URL:https://api.xingchiapi.com/v1}
 
+  # Web Push stays off until both VAPID keys are set (scripts/generate-vapid-keys.mjs).
+  push:
+    vapid-public-key: ${VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${VAPID_PRIVATE_KEY:}
+    subject: ${VAPID_SUBJECT:${app.frontend-url}}
+
   frontend-url: ${APP_FRONTEND_URL:http://localhost:5173}
 
   mail:

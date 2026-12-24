@@ -27,7 +27,7 @@ export default function DailyQuoteCard() {
     return (
       <Card className="border-dashed border-emerald-200 bg-emerald-50/35">
         <CardContent className="flex flex-col items-center gap-3 py-8 text-center sm:flex-row sm:text-left">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-emerald-700 shadow-sm">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-card text-emerald-700 shadow-sm">
             <QuoteIcon className="size-6" />
           </span>
           <div className="flex-1">

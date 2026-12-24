@@ -84,18 +84,18 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={bodyPoints} margin={{ top: 10, right: 4, left: -8, bottom: 4 }} accessibilityLayer>
-                <CartesianGrid strokeDasharray="3 5" stroke="#e2e8f0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="date"
                   tickFormatter={formatShortDate}
-                  tick={{ fontSize: 11, fill: "#64748b" }}
+                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
                   minTickGap={22}
                 />
                 <YAxis
                   yAxisId="weight"
-                  tick={{ fontSize: 11, fill: "#64748b" }}
+                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
                   width={40}
@@ -104,7 +104,7 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
                 <YAxis
                   yAxisId="waist"
                   orientation="right"
-                  tick={{ fontSize: 11, fill: "#64748b" }}
+                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
                   width={38}
@@ -132,7 +132,7 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
                   name="Cân nặng"
                   stroke="#059669"
                   strokeWidth={2.75}
-                  dot={{ r: 3, fill: "#ffffff", strokeWidth: 2 }}
+                  dot={{ r: 3, fill: "var(--card)", strokeWidth: 2 }}
                   activeDot={{ r: 5 }}
                   connectNulls
                 />
@@ -143,7 +143,7 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
                   name="Vòng eo"
                   stroke="#f59e0b"
                   strokeWidth={2.75}
-                  dot={{ r: 3, fill: "#ffffff", strokeWidth: 2 }}
+                  dot={{ r: 3, fill: "var(--card)", strokeWidth: 2 }}
                   activeDot={{ r: 5 }}
                   connectNulls
                 />
@@ -188,18 +188,18 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
                 margin={{ top: 10, right: 4, left: -8, bottom: 4 }}
                 accessibilityLayer
               >
-                <CartesianGrid strokeDasharray="3 5" stroke="#e2e8f0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="date"
                   tickFormatter={formatShortDate}
-                  tick={{ fontSize: 11, fill: "#64748b" }}
+                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
                   minTickGap={22}
                 />
                 <YAxis
                   yAxisId="calories"
-                  tick={{ fontSize: 11, fill: "#64748b" }}
+                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
                   width={43}
@@ -207,7 +207,7 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
                 <YAxis
                   yAxisId="macro"
                   orientation="right"
-                  tick={{ fontSize: 11, fill: "#64748b" }}
+                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
                   width={34}
@@ -220,7 +220,7 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
                     return [`${compactNumber.format(Number(value))}${unit}`, name];
                   }}
                   contentStyle={tooltipStyle}
-                  cursor={{ fill: "#f1f5f9", opacity: 0.65 }}
+                  cursor={{ fill: "var(--muted)", opacity: 0.65 }}
                 />
                 <Legend
                   verticalAlign="top"
@@ -245,7 +245,7 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
                   name="Chất đạm"
                   stroke="#f59e0b"
                   strokeWidth={2.5}
-                  dot={{ r: 2.5, fill: "#ffffff", strokeWidth: 2 }}
+                  dot={{ r: 2.5, fill: "var(--card)", strokeWidth: 2 }}
                   activeDot={{ r: 5 }}
                 />
                 <Line
@@ -255,7 +255,7 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
                   name="Buổi tập"
                   stroke="#2563eb"
                   strokeWidth={2.5}
-                  dot={{ r: 3, fill: "#ffffff", strokeWidth: 2 }}
+                  dot={{ r: 3, fill: "var(--card)", strokeWidth: 2 }}
                   activeDot={{ r: 5 }}
                 />
               </ComposedChart>

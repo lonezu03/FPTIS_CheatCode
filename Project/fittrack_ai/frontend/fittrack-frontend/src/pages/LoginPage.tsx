@@ -106,11 +106,11 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#f5f7f3] p-3 sm:p-5 lg:p-7">
+    <main className="relative min-h-screen overflow-hidden bg-background p-3 sm:p-5 lg:p-7">
       <div className="pointer-events-none absolute -left-32 top-12 h-80 w-80 rounded-full bg-emerald-200/50 blur-3xl" />
       <div className="pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-amber-200/50 blur-3xl" />
 
-      <div className="relative mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-7xl overflow-hidden rounded-[2rem] border border-white/70 bg-white shadow-[0_24px_80px_-30px_rgba(15,43,35,0.35)] sm:min-h-[calc(100vh-2.5rem)] lg:grid-cols-[1.08fr_0.92fr]">
+      <div className="relative mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-7xl overflow-hidden rounded-[2rem] border border-white/70 bg-card dark:border-border shadow-[0_24px_80px_-30px_rgba(15,43,35,0.35)] sm:min-h-[calc(100vh-2.5rem)] lg:grid-cols-[1.08fr_0.92fr]">
         <section className="relative hidden overflow-hidden bg-[#0d2b24] p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
           <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_20%_20%,rgba(52,211,153,.4),transparent_28%),radial-gradient(circle_at_80%_70%,rgba(251,191,36,.3),transparent_30%)]" />
           <div className="absolute -right-20 top-24 h-72 w-72 rounded-full border border-white/10" />
@@ -171,7 +171,7 @@ export default function LoginPage() {
               <p className="mb-2 text-sm font-semibold text-emerald-700">
                 {mode === "login" ? "Chào mừng trở lại" : "Bắt đầu cùng AnCai"}
               </p>
-              <h2 className="text-3xl font-semibold tracking-[-0.035em] text-[#102a24] sm:text-4xl">
+              <h2 className="text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
                 {mode === "login" ? "Đăng nhập tài khoản" : "Tạo tài khoản mới"}
               </h2>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">

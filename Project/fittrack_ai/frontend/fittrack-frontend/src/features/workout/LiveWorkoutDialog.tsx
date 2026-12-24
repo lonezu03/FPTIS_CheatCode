@@ -207,7 +207,7 @@ export default function LiveWorkoutDialog({
             <Plus /> Thêm bài tập
           </Button>
         </div>
-        <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-white p-4 sm:flex-row sm:justify-end sm:px-6">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-card p-4 sm:flex-row sm:justify-end sm:px-6">
           <Button variant="destructive" onClick={() => void confirmDiscard()}><X />Hủy buổi tập</Button>
           <Button onClick={finish} disabled={saving}><CheckCircle2 />{saving ? "Đang lưu..." : editingSession ? "Lưu thay đổi" : "Hoàn thành buổi tập"}</Button>
         </div>

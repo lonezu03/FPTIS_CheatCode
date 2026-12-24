@@ -81,7 +81,7 @@ export default function HealthPage() {
           aria-label="Khoảng thời gian"
           value={period}
           onChange={(event) => setPeriod(Number(event.target.value))}
-          className="h-10 rounded-xl border bg-white px-3 text-sm"
+          className="h-10 rounded-xl border bg-card px-3 text-sm"
         >
           <option value={7}>7 ngày</option>
           <option value={30}>30 ngày</option>
@@ -145,7 +145,7 @@ export default function HealthPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField label="Loại nhắc nhở" htmlFor="reminder-type" hint="Giúp phân loại thông báo." required>
-                <select id="reminder-type" value={type} onChange={(event) => setType(event.target.value)} className="h-10 w-full rounded-xl border bg-white px-3 text-sm">
+                <select id="reminder-type" value={type} onChange={(event) => setType(event.target.value)} className="h-10 w-full rounded-xl border bg-card px-3 text-sm">
                   <option value="WATER">Uống nước</option>
                   <option value="MEAL">Bữa ăn</option>
                   <option value="WORKOUT">Luyện tập</option>

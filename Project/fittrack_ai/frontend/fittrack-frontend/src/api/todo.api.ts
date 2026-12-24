@@ -66,9 +66,11 @@ export type TodoQuery = {
   view?: 'ACTIVE' | 'ALL' | 'TODAY' | 'OVERDUE' | 'UPCOMING';
   category?: TodoCategory;
   status?: TodoStatus;
+  /** Title contains these words; accents and case are ignored. Paged endpoint only. */
+  q?: string;
 };
 
-export const getTodos = async (query: TodoQuery = {}) =>
+export const getTodos = async (query: Omit<TodoQuery, 'q'> = {}) =>
   (await api.get<Todo[]>('/todos', { params: query })).data;
 export const getTodo = async (id: string) => (await api.get<Todo>(`/todos/${encodeURIComponent(id)}`)).data;
 export type TodoPage = {

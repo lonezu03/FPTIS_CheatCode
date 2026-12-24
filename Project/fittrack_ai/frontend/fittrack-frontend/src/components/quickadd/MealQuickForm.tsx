@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useDebounced } from "@/lib/use-debounced";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, Search } from "lucide-react";
 import { createMealLog, getNutritionConvenience, searchNutritionFoods, type Food } from "@/api/nutrition.api";
@@ -14,15 +15,6 @@ import { hasErrors, parseDecimal, validateMeal, type FieldErrors } from "./quick
 import { useQuickAddFeedback } from "./use-quick-add-feedback";
 
 type Unit = MealUnit;
-
-function useDebounced<T>(value: T, delay: number) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(value), delay);
-    return () => window.clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
-}
 
 export default function MealQuickForm({ onDone, initialMealType }: { onDone: () => void; initialMealType?: MealType }) {
   const [mealType, setMealType] = useState<MealType>(() => initialMealType ?? mealTypeForHour(new Date().getHours()));

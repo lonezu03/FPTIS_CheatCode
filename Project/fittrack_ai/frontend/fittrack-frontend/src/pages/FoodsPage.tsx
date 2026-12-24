@@ -633,7 +633,7 @@ function FoodImageField({ value, onChange, onPreview }: FoodImageFieldProps) {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            className="overflow-hidden rounded-lg border bg-white transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="overflow-hidden rounded-lg border bg-card transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             onClick={onPreview}
             aria-label="Xem trước ảnh thực phẩm"
           >

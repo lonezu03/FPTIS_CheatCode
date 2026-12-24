@@ -32,13 +32,13 @@ export default function LunchCart({
           <ShoppingCart className="size-4 text-emerald-700" aria-hidden="true" />
           <p className="text-sm font-semibold">Giỏ đặt cơm</p>
         </div>
-        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-emerald-800">
+        <span className="rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-emerald-800">
           {portions.length} phần
         </span>
       </div>
 
       {portions.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-emerald-200 bg-white/70 p-3 text-xs text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-emerald-200 bg-card/70 p-3 text-xs text-muted-foreground">
           Chưa có phần nào trong giỏ. Chọn món rồi bấm “Thêm phần vào giỏ”.
         </p>
       ) : (
@@ -46,7 +46,7 @@ export default function LunchCart({
           {portions.map((portion, index) => {
             const { recipient, dishes } = describeCartPortion(menu, people, portion);
             return (
-              <li key={portion.id} className="flex gap-2 rounded-lg border bg-white p-2.5">
+              <li key={portion.id} className="flex gap-2 rounded-lg border bg-card p-2.5">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">
                   {index + 1}
                 </span>

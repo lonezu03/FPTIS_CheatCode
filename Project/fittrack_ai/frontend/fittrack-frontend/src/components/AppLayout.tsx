@@ -9,16 +9,21 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { ChevronRight, CircleHelp, Menu, Search, Soup } from "lucide-react";
 
 import NotificationBell from "@/components/notifications/NotificationBell";
-import AssistantChat from "@/components/assistant/AssistantChat";
+import AssistantLauncher from "@/components/assistant/AssistantLauncher";
 import { canUseFeature } from "@/lib/feature-access";
 import { logoutApi } from "@/api/auth.api";
-import { UserGuideDialog } from "@/components/help/UserGuideDialog";
 import { findActive, visibleNavGroups } from "@/lib/navigation";
 import { useNavPrefs } from "@/lib/navigation-prefs";
+import { toggleTheme } from "@/lib/theme";
+import { useOnDemand } from "@/lib/use-on-demand";
+import { pausePush, resumePush } from "@/pwa/push";
 import TwoPaneNav from "@/components/layout/TwoPaneNav";
 import { QuickAddButton } from "@/components/quickadd";
 import CommandPalette from "@/components/layout/CommandPalette";
 import ModuleTabs from "@/components/layout/ModuleTabs";
+
+// Over a thousand lines of help content: downloaded only when someone opens it.
+const loadGuide = () => import("@/components/help/UserGuideDialog").then((module) => module.UserGuideDialog);
 
 export default function AppLayout() {
   const queryClient = useQueryClient();
@@ -29,6 +34,10 @@ export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const { Component: UserGuideDialog, ensure: ensureGuide } = useOnDemand(loadGuide);
+  const openGuide = async () => {
+    if (await ensureGuide()) setGuideOpen(true);
+  };
 
   const profileQuery = useQuery({
     queryKey: ["profile"],
@@ -97,6 +106,20 @@ export default function AppLayout() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Browser push: keep this browser registered, and open the page a clicked notification points to.
+  const userId = authUser?.userId;
+  useEffect(() => {
+    if (userId) resumePush(userId).catch(() => undefined);
+  }, [userId]);
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === "ancai-open" && typeof event.data.path === "string") navigate(event.data.path);
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [navigate]);
+
   const displayName = profileQuery.data?.fullName || authUser?.fullName || "Thành viên AnCai";
   const initials = getInitials(displayName);
   const todayLabel = new Intl.DateTimeFormat("vi-VN", {
@@ -107,6 +130,11 @@ export default function AppLayout() {
   }).format(new Date());
 
   const handleLogout = async () => {
+    try {
+      if (userId) await pausePush(userId);
+    } catch {
+      // Best effort: signing out must never depend on push.
+    }
     try {
       await logoutApi();
     } catch {
@@ -124,7 +152,7 @@ export default function AppLayout() {
     onTogglePin: togglePin,
     displayName,
     initials,
-    onHelp: () => setGuideOpen(true),
+    onHelp: () => void openGuide(),
     onLogout: handleLogout,
   };
 
@@ -165,7 +193,7 @@ export default function AppLayout() {
                     onNavigate={() => setMobileOpen(false)}
                     onHelp={() => {
                       setMobileOpen(false);
-                      setGuideOpen(true);
+                      void openGuide();
                     }}
                     onLogout={() => {
                       setMobileOpen(false);
@@ -204,7 +232,7 @@ export default function AppLayout() {
                 type="button"
                 variant="outline"
                 size="icon"
-                onClick={() => setGuideOpen(true)}
+                onClick={() => void openGuide()}
                 aria-label="Mở hướng dẫn sử dụng"
                 title="Hướng dẫn sử dụng"
               >
@@ -241,20 +269,22 @@ export default function AppLayout() {
           <AppErrorBoundary key={location.pathname} contained><Outlet /></AppErrorBoundary>
         </main>
       </div>
-      {canUseFeature(authUser, "chatbotEnabled") && <AssistantChat />}
+      {canUseFeature(authUser, "chatbotEnabled") && <AssistantLauncher />}
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
         groups={visibleGroups}
         pinned={prefs.pinned}
-        onCommand={{ help: () => setGuideOpen(true), logout: handleLogout }}
+        onCommand={{ help: () => void openGuide(), logout: handleLogout, theme: toggleTheme }}
       />
-      <UserGuideDialog
-        open={guideOpen}
-        onOpenChange={setGuideOpen}
-        user={guideUser}
-        isAdmin={isAdmin}
-      />
+      {UserGuideDialog && (
+        <UserGuideDialog
+          open={guideOpen}
+          onOpenChange={setGuideOpen}
+          user={guideUser}
+          isAdmin={isAdmin}
+        />
+      )}
     </div>
   );
 }

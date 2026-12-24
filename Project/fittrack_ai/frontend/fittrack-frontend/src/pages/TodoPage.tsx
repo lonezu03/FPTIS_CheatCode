@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Repeat2,
+  Search,
   SkipForward,
   ChefHat,
   Timer,
@@ -21,6 +22,7 @@ import {
 import { toast } from 'sonner';
 import { completeTodo, createTodo, deleteTodo, getTodo, getTodoPage, skipTodo, updateTodo, type Todo, type TodoCategory, type TodoPayload } from '@/api/todo.api';
 import { getApiErrorMessage } from '@/lib/format';
+import { useDebounced } from '@/lib/use-debounced';
 import { shiftedTodoDates } from '@/lib/todo-reschedule';
 import PageHeader from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
@@ -120,10 +122,12 @@ function TodoWorkspace() {
   });
   const [status, setStatus] = useState<StatusFilter>(preferences?.status && ['ALL', 'OPEN', 'IN_PROGRESS', 'DONE'].includes(preferences.status) ? preferences.status : 'ALL');
   const [category, setCategory] = useState<'ALL' | TodoCategory>(preferences?.category && ['ALL', ...categories.map(item => item.value)].includes(preferences.category) ? preferences.category : 'ALL');
+  const [search, setSearch] = useState('');
+  const keyword = useDebounced(search.trim(), 300);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const editorRef = useRef<HTMLDivElement>(null);
-  const query = useQuery({ queryKey: ['todos', view, status, category, page, pageSize], queryFn: () => getTodoPage({ view, status: status === 'ALL' ? undefined : status, category: category === 'ALL' ? undefined : category, page: page - 1, size: pageSize }) });
+  const query = useQuery({ queryKey: ['todos', view, status, category, keyword, page, pageSize], queryFn: () => getTodoPage({ view, status: status === 'ALL' ? undefined : status, category: category === 'ALL' ? undefined : category, q: keyword || undefined, page: page - 1, size: pageSize }) });
   // A deletion/completion can remove the last row on the current page.
   // Derive the correction only from this page's successful response.
   if (query.isSuccess && page > Math.max(1, query.data.totalPages)) {
@@ -295,11 +299,12 @@ function TodoWorkspace() {
       <Card>
         <CardHeader className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><CardTitle>Kế hoạch công việc cá nhân</CardTitle><p className="mt-1 text-sm text-muted-foreground">Deadline không thay thế cho giờ bắt đầu, thời lượng hay lời nhắc.</p></div><Button onClick={resetEditor} variant="outline"><Plus className="mr-2 size-4" />Việc mới</Button></div>
+          <div className="relative"><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><Input type="search" aria-label="Tìm việc theo tên" placeholder="Tìm việc theo tên…" maxLength={100} value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} className="pl-9" /></div>
           <div className="flex flex-wrap gap-2">{([['ACTIVE', 'Chưa hoàn thành'], ['TODAY', `Hôm nay (${counts.today})`], ['OVERDUE', `Quá hạn (${counts.overdue})`], ['UPCOMING', `Sắp tới (${counts.upcoming})`], ['ALL', `Tất cả (${counts.all})`]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={view === value} onClick={() => { setView(value); if (status === 'DONE' && activeOnly(value)) setStatus('ALL'); setPage(1); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${view === value ? 'border-emerald-600 bg-emerald-600 text-white' : 'bg-background text-muted-foreground hover:border-emerald-300'}`}>{label}</button>)}</div>
-          <div className="flex flex-wrap gap-2"><select aria-label="Lọc trạng thái" value={status} onChange={event => { const next = event.target.value as StatusFilter; setStatus(next); if (next === 'DONE' && activeOnly(view)) setView('ALL'); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="ALL">Mọi trạng thái</option><option value="OPEN">Chưa làm</option><option value="IN_PROGRESS">Đang làm</option><option value="DONE">Đã xong</option></select><select aria-label="Lọc danh mục" value={category} onChange={event => { setCategory(event.target.value as 'ALL' | TodoCategory); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="ALL">Mọi danh mục</option>{categories.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select><Button type="button" variant="ghost" size="sm" disabled={view === 'ACTIVE' && status === 'ALL' && category === 'ALL'} onClick={() => { setView('ACTIVE'); setStatus('ALL'); setCategory('ALL'); setPage(1); }}>Đặt lại bộ lọc</Button></div>
+          <div className="flex flex-wrap gap-2"><select aria-label="Lọc trạng thái" value={status} onChange={event => { const next = event.target.value as StatusFilter; setStatus(next); if (next === 'DONE' && activeOnly(view)) setView('ALL'); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="ALL">Mọi trạng thái</option><option value="OPEN">Chưa làm</option><option value="IN_PROGRESS">Đang làm</option><option value="DONE">Đã xong</option></select><select aria-label="Lọc danh mục" value={category} onChange={event => { setCategory(event.target.value as 'ALL' | TodoCategory); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-xs"><option value="ALL">Mọi danh mục</option>{categories.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select><Button type="button" variant="ghost" size="sm" disabled={view === 'ACTIVE' && status === 'ALL' && category === 'ALL' && !search} onClick={() => { setSearch(''); setView('ACTIVE'); setStatus('ALL'); setCategory('ALL'); setPage(1); }}>Đặt lại bộ lọc</Button></div>
         </CardHeader>
         <CardContent className="space-y-3">
-          {query.isLoading ? <div className="space-y-3" role="status" aria-label="Đang tải công việc">{[0, 1, 2].map(i => <div key={i} className="flex gap-3 rounded-2xl border p-4"><Skeleton className="size-10 shrink-0 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-5 w-1/2" /><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/3" /></div></div>)}</div> : query.isError ? <ErrorState title="Không thể tải danh sách công việc." message={getApiErrorMessage(query.error, 'Vui lòng thử lại.')} onRetry={() => void query.refetch()} retrying={query.isFetching} /> : todos.length === 0 ? <EmptyState kind="calendar" title="Chưa có công việc trong chế độ này" description="Tạo việc mới hoặc đổi bộ lọc để xem kế hoạch khác." actionLabel="Tạo công việc đầu tiên" onAction={resetEditor} /> : view === 'TODAY' ? <div className="space-y-5">
+          {query.isLoading ? <div className="space-y-3" role="status" aria-label="Đang tải công việc">{[0, 1, 2].map(i => <div key={i} className="flex gap-3 rounded-2xl border p-4"><Skeleton className="size-10 shrink-0 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-5 w-1/2" /><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/3" /></div></div>)}</div> : query.isError ? <ErrorState title="Không thể tải danh sách công việc." message={getApiErrorMessage(query.error, 'Vui lòng thử lại.')} onRetry={() => void query.refetch()} retrying={query.isFetching} /> : todos.length === 0 && keyword ? <EmptyState title={`Không tìm thấy việc có tên “${keyword}”`} description={view === 'ALL' && status === 'ALL' && category === 'ALL' ? 'Thử từ khóa khác; không cần gõ dấu.' : 'Bộ lọc hiện tại có thể đang ẩn việc này.'} action={view === 'ALL' && status === 'ALL' && category === 'ALL' ? undefined : <Button type="button" variant="outline" className="relative mt-4" onClick={() => { setView('ALL'); setStatus('ALL'); setCategory('ALL'); setPage(1); }}>Tìm trong tất cả công việc</Button>} /> : todos.length === 0 ? <EmptyState kind="calendar" title="Chưa có công việc trong chế độ này" description="Tạo việc mới hoặc đổi bộ lọc để xem kế hoạch khác." actionLabel="Tạo công việc đầu tiên" onAction={resetEditor} /> : view === 'TODAY' ? <div className="space-y-5">
             <p className="text-xs text-muted-foreground">Các nhóm chỉ hiển thị công việc trên trang này.</p>
             {groupToday(todos, vietnamTime.format(renderNow).replace(' ', 'T')).map(group => <section key={group.label} className="space-y-2">
               <h3 className="text-sm font-semibold">{group.label}</h3>
