@@ -1,5 +1,7 @@
 package com.fittrack.recommendation.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import com.fittrack.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -25,14 +27,14 @@ public class WeeklyCheckIn {
     private LocalDate weekEnd;
     private String status;
     private Boolean dataSufficient;
-    private Double confidencePercent;
+    @Column(precision = 6, scale = 2) @JdbcTypeCode(SqlTypes.NUMERIC) private Double confidencePercent;
     private Integer completeDays;
     private Integer workoutDays;
-    private Double weightChange;
-    private Double currentCalories;
-    private Double proposedCalories;
-    private Double currentProtein;
-    private Double proposedProtein;
+    @Column(precision = 10, scale = 2) @JdbcTypeCode(SqlTypes.NUMERIC) private Double weightChange;
+    @Column(precision = 10, scale = 2) @JdbcTypeCode(SqlTypes.NUMERIC) private Double currentCalories;
+    @Column(precision = 10, scale = 2) @JdbcTypeCode(SqlTypes.NUMERIC) private Double proposedCalories;
+    @Column(precision = 10, scale = 2) @JdbcTypeCode(SqlTypes.NUMERIC) private Double currentProtein;
+    @Column(precision = 10, scale = 2) @JdbcTypeCode(SqlTypes.NUMERIC) private Double proposedProtein;
     @Column(length = 1000)
     private String rationale;
     private LocalDateTime createdAt;

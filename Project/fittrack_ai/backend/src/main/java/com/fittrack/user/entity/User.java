@@ -1,5 +1,7 @@
 package com.fittrack.user.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -34,9 +36,9 @@ public class User {
 
     private Double weight;
 
-    private Double calorieTargetOverride;
+    @Column(precision = 10, scale = 2) @JdbcTypeCode(SqlTypes.NUMERIC) private Double calorieTargetOverride;
 
-    private Double proteinTargetOverride;
+    @Column(precision = 10, scale = 2) @JdbcTypeCode(SqlTypes.NUMERIC) private Double proteinTargetOverride;
 
     private String goal;
 

@@ -1,5 +1,7 @@
 package com.fittrack.nutrition.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import com.fittrack.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -31,8 +33,7 @@ public class NutritionCollection {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private NutritionCollectionType type;
-    @Column(nullable = false)
-    private Double servings;
+    @Column(nullable = false, precision = 10, scale = 2) @JdbcTypeCode(SqlTypes.NUMERIC) private Double servings;
     @Column(nullable = false)
     @Builder.Default
     private Boolean active = true;

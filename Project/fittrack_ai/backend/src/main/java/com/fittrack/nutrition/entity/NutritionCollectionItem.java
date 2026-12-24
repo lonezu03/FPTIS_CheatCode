@@ -1,5 +1,7 @@
 package com.fittrack.nutrition.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -23,8 +25,7 @@ public class NutritionCollectionItem {
     @JoinColumn(name = "food_id", nullable = false)
     private Food food;
 
-    @Column(nullable = false)
-    private Double servingAmount;
+    @Column(nullable = false, precision = 12, scale = 3) @JdbcTypeCode(SqlTypes.NUMERIC) private Double servingAmount;
     @Column(nullable = false, length = 20)
     private String servingUnit;
     @Column(nullable = false)

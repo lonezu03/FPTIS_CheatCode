@@ -1,5 +1,7 @@
 package com.fittrack.healthconnect.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import com.fittrack.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -26,7 +28,7 @@ public class HealthConnectRecord {
     private String sourceName;
     private LocalDateTime startAt;
     private LocalDateTime endAt;
-    private Double numericValue;
+    @Column(precision = 18, scale = 4) @JdbcTypeCode(SqlTypes.NUMERIC) private Double numericValue;
     private String unit;
     private LocalDateTime createdAt;
 

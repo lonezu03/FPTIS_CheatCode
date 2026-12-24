@@ -1,5 +1,7 @@
 package com.fittrack.bodytracking.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import com.fittrack.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -35,7 +37,7 @@ public class ProgressPhoto {
     @Column(length = 500)
     private String note;
 
-    private Double weight;
+    @Column(precision = 8, scale = 2) @JdbcTypeCode(SqlTypes.NUMERIC) private Double weight;
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
