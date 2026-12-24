@@ -107,7 +107,7 @@ function Result({ data: { first, second, disclaimer } }: { data: Comparison }) {
         Kỳ trước {shortDate(first.from)} – {shortDate(first.to)}, kỳ này {shortDate(second.from)} – {shortDate(second.to)}.
       </p>
       {!comparable && <p className="rounded-xl bg-amber-50 p-3 text-sm">{first.completedSessions === 0 && second.completedSessions === 0 ? "Cả hai kỳ chưa có buổi tập hoàn thành." : `${first.completedSessions === 0 ? "Kỳ trước" : "Kỳ này"} chưa có buổi tập hoàn thành nên chưa so sánh được.`}</p>}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className={`grid grid-cols-2 gap-3 ${figures.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         {figures.map(([label, previous, current, unit]) => (
           <div key={label} className="rounded-2xl border bg-card p-4">
             <p className="text-xs text-muted-foreground">{label}</p>

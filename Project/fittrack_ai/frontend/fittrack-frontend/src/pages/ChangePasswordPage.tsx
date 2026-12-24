@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
 import { changePasswordApi } from "../api/auth.api";
 import { useAuthStore } from "../store/auth.store";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ export default function ChangePasswordPage() {
       setError("");
       const session = await changePasswordApi(currentPassword, newPassword);
       useAuthStore.getState().setSession(session.token, session);
+      toast.success("Đã đổi mật khẩu");
       navigate("/dashboard", { replace: true });
     } catch (requestError) {
       const message = axios.isAxiosError(requestError) ? requestError.response?.data?.message : undefined;
