@@ -6,6 +6,8 @@
   job "training", type `TRAINING_REMINDER`); moving the workout allows a new reminder.
 - `/training-comparison` opens with the last four weeks against the four before; an empty
   period is never shown as a drop.
+- Meal planning shows the week by day (page size 50, the server maximum); copying keeps
+  the meals the target week already has.
 - Shared expenses suggest the transfers that clear every balance (`lib/settle-up.ts`); the
   button only fills the settlement form, the other side still confirms.
 - `components/charts/IntakeChart` (energy or protein per day against the target, one axis)

@@ -20,7 +20,6 @@ import {
   type AssistantProposedAction,
   type AssistantRole,
 } from "@/api/assistant.api";
-import { lunchKeys } from "@/api/lunch.api";
 import { getApiErrorMessage } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +38,12 @@ const greeting: UiMessage = {
   content:
     "Chào bạn, mình là AnCai PT. Bạn cần gợi ý tập luyện, ăn uống hay đặt cơm?",
 };
+
+const SUGGESTIONS = [
+  "Hôm nay mình nên ăn thêm gì để đủ đạm?",
+  "Nhận xét tuần tập gần nhất của mình",
+  "Tạo buổi tập toàn thân 30 phút hôm nay",
+];
 
 /** Loaded on demand by AssistantLauncher; stays mounted while closed so the conversation is kept. */
 export default function AssistantChat({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -124,7 +129,8 @@ export default function AssistantChat({ open, onClose }: { open: boolean; onClos
           content: `${result.message}. Dữ liệu trên các trang liên quan đã được cập nhật.`,
         },
       ]);
-      invalidateApplicationData();
+      // An action can touch meals, workouts or lunch: only the queries on screen reload now.
+      void queryClient.invalidateQueries();
     },
     onError: (error) => {
       setMessages((current) => [
@@ -141,26 +147,8 @@ export default function AssistantChat({ open, onClose }: { open: boolean; onClos
     },
   });
 
-  const invalidateApplicationData = () => {
-    const keys: (readonly unknown[])[] = [
-      ["workout-sessions"],
-      ["meal-logs"],
-      ["dashboard-today"],
-      ["dashboard-progress"],
-      ["weekly-report"],
-      ["weekly-recommendations"],
-      ["achievements"],
-      lunchKeys.today(),
-      lunchKeys.history(),
-      lunchKeys.transactions(),
-    ];
-    keys.forEach((queryKey) => {
-      void queryClient.invalidateQueries({ queryKey });
-    });
-  };
-
-  const sendMessage = () => {
-    const content = input.trim();
+  const sendMessage = (text = input) => {
+    const content = text.trim();
     if (!privacyQuery.data?.consented || !content || chatMutation.isPending) {
       return;
     }
@@ -315,6 +303,17 @@ export default function AssistantChat({ open, onClose }: { open: boolean; onClos
               </div>
             ))}
 
+            {privacyQuery.data?.consented && !showPrivacy && messages.length === 1 && (
+              <div className="flex flex-col items-start gap-2" role="group" aria-label="Câu hỏi gợi ý">
+                {SUGGESTIONS.map((text) => (
+                  <button key={text} type="button" onClick={() => sendMessage(text)}
+                    className="min-h-10 rounded-2xl border border-emerald-200 bg-background px-3.5 py-2 text-left text-sm text-emerald-800 transition hover:bg-emerald-50 dark:text-emerald-200">
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {privacyQuery.data?.consented && !showPrivacy && chatMutation.isPending && (
               <div className="flex justify-start">
                 <div className="flex items-center gap-2 rounded-2xl rounded-bl-md border bg-background px-3.5 py-2.5 text-sm text-muted-foreground">
@@ -347,7 +346,7 @@ export default function AssistantChat({ open, onClose }: { open: boolean; onClos
               <Button
                 type="button"
                 size="icon"
-                onClick={sendMessage}
+                onClick={() => sendMessage()}
                 disabled={!privacyQuery.data?.consented || !input.trim() || chatMutation.isPending}
                 aria-label="Gửi tin nhắn"
               >

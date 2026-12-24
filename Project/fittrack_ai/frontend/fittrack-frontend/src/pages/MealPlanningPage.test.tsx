@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import MealPlanningPage from './MealPlanningPage';
-import { mondayOf } from '@/lib/meal-planning-dates';
+import { formatDate } from '@/lib/format';
+import { mondayOf, planningDateText, planningPlus } from '@/lib/meal-planning-dates';
 import { ConfirmProvider } from '@/components/common/ConfirmDialog';
 import { consumePlannedMeal, listPlannedMeals, savePlannedMeal } from '@/api/meal-planning.api';
 
@@ -30,6 +31,16 @@ describe('Weekly meals', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(consumePlannedMeal).not.toHaveBeenCalled();
     expect(savePlannedMeal).not.toHaveBeenCalled(); expect(listPlannedMeals).toHaveBeenCalled();
+  });
+  it('adds a meal on the chosen day and moves by whole weeks', async () => {
+    mount(); await screen.findByText('Bữa thử');
+    const monday = mondayOf(planningDateText(new Date()));
+    fireEvent.click(screen.getByRole('button', { name: `Thêm bữa ${formatDate(planningPlus(monday, 3))}` }));
+    expect(await screen.findByLabelText('Ngày dự kiến')).toHaveValue(planningPlus(monday, 3));
+    cleanup(); mount(); await screen.findByText('Bữa thử');
+    fireEvent.click(screen.getByRole('button', { name: 'Tuần sau' }));
+    await waitFor(() => expect(listPlannedMeals).toHaveBeenLastCalledWith(planningPlus(monday, 7), planningPlus(monday, 13), 0));
+    expect(screen.getByRole('button', { name: 'Tuần này' })).toBeInTheDocument();
   });
   it('consumption requires confirmation and sends the exact plan/version', async () => {
     mount(); await screen.findByText('Bữa thử');

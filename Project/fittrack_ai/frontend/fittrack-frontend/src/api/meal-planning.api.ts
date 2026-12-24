@@ -10,7 +10,7 @@ export type GroceryList = { version: number; week: string; items: GroceryItem[] 
 export type MealWeekSummary = { week: string; plannedMealCount: number; totals: PlannedMeal['totals'] };
 const base = '/nutrition/planning';
 export const getMealWeekSummary = async (week: string): Promise<MealWeekSummary> => (await api.get(`${base}/summary`, { params: { week } })).data;
-export const listPlannedMeals = async (from: string, to: string, page = 0): Promise<PageResponse<PlannedMeal>> => (await api.get(`${base}/meals`, { params: { from, to, page, size: 30 } })).data;
+export const listPlannedMeals = async (from: string, to: string, page = 0): Promise<PageResponse<PlannedMeal>> => (await api.get(`${base}/meals`, { params: { from, to, page, size: 50 } })).data;
 export const savePlannedMeal = async (body: PlannedMealInput, id?: string): Promise<PlannedMeal> => (id ? await api.put(`${base}/meals/${id}`, body) : await api.post(`${base}/meals`, body)).data;
 export const removePlannedMeal = async (meal: PlannedMeal) => api.delete(`${base}/meals/${meal.id}`, { params: { version: meal.version } });
 export const consumePlannedMeal = async (meal: PlannedMeal) => api.post(`${base}/meals/${meal.id}/log`, { version: meal.version });
