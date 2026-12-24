@@ -46,11 +46,11 @@ class PostgresApplicationContextTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    void applicationStartsWithFlywaySchemaAndHibernateValidate() {
+    void applicationStartsWithFlywaySchemaAndHibernateValidate() throws Exception {
         Integer versionCount = jdbcTemplate.queryForObject(
                 "select count(*) from flyway_schema_history where success",
                 Integer.class
         );
-        assertEquals(45, versionCount);
+        assertEquals(MigrationFiles.read().count(), versionCount);
     }
 }
