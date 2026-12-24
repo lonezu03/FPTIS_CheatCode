@@ -3,6 +3,7 @@ import { TrendingUp } from "lucide-react";
 import type { WeeklyWorkoutVolume } from "@/api/workout.api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatShortDate } from "@/lib/format";
 import { formatNumber } from "./workout-utils";
 
 function WeeklyVolumeSkeleton() {
@@ -30,7 +31,7 @@ export default function WeeklyVolumeCard({ loading, data }: { loading: boolean; 
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5 text-emerald-600" />Khối lượng theo nhóm cơ</CardTitle>
-            <p className="mt-1 text-sm text-muted-foreground">{data.weekStart} đến {data.weekEnd} · chỉ tính set chính đã hoàn thành.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{formatShortDate(data.weekStart)} đến {formatShortDate(data.weekEnd)} · chỉ tính set chính đã hoàn thành.</p>
           </div>
           <div className="flex gap-2 text-sm">
             <span className="rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-700">{data.totalWorkingSets} set</span>

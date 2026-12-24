@@ -29,7 +29,7 @@ import {
   type NutritionDayStatus,
   type ServingUnit,
 } from "../api/nutrition.api";
-import { toLocalDateInput } from "../lib/format";
+import { formatShortDate, toLocalDateInput } from "../lib/format";
 import { csvDate, csvFileDate, downloadCsv } from "@/lib/csv";
 import {
   NUTRITION_EXPORT_PAGE_SIZE,
@@ -43,7 +43,6 @@ import {
 } from "@/features/nutrition/nutrition-utils";
 
 import PageHeader from "../components/PageHeader";
-import EmptyState from "../components/common/EmptyState";
 import ErrorState from "../components/common/ErrorState";
 import PageLoading from "../components/common/PageLoading";
 import { CATALOG_STALE_MS } from "@/lib/query-times";
@@ -254,7 +253,7 @@ export default function NutritionPage() {
       <Card>
         <CardHeader><CardTitle>Sao chép bữa từ ngày trước</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground">Chọn một bữa ngày {previousDate}. Bạn có thể sửa món và khẩu phần trước khi lưu vào ngày {date}.</p>
+          <p className="text-sm text-muted-foreground">Chọn một bữa ngày {formatShortDate(previousDate)}. Bạn có thể sửa món và khẩu phần trước khi lưu vào ngày {formatShortDate(date)}.</p>
           {previousDiary.isLoading ? <div className="space-y-2" role="status" aria-label="Đang tải bữa trước"><Skeleton className="h-10 w-full rounded-xl" /><Skeleton className="h-10 w-2/3 rounded-xl" /></div> : previousDiary.isError ? <ErrorState title="Không tải được bữa trước" message="Vui lòng thử lại." retryLabel="Thử tải lại bữa trước" onRetry={() => void previousDiary.refetch()} retrying={previousDiary.isFetching} /> : previousDiary.data?.meals.length ? (
             <div className="flex flex-wrap gap-2">{previousDiary.data.meals.map((meal, index) => <Button key={meal.id} variant="outline" onClick={() => {
               const draftItems: MealDraftItem[] = meal.items.map(item => ({ foodId: item.foodId, amount: item.servingAmount ?? item.quantity, unit: item.servingUnit ?? "SERVING" }));
@@ -326,9 +325,9 @@ function MealSection({ mealType, logs, repeatLabel, repeating, onRepeat, onAdd, 
   const totals = logs.reduce((sum, log) => ({ calories: sum.calories + log.totalCalories, protein: sum.protein + log.totalProtein, carbs: sum.carbs + log.totalCarbs, fat: sum.fat + log.totalFat }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between"><div><CardTitle>{mealLabels[mealType]}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{round(totals.calories)} kcal · P {round(totals.protein)}g · C {round(totals.carbs)}g · F {round(totals.fat)}g</p></div><div className="flex flex-wrap justify-end gap-2">{repeatLabel && <Button size="sm" variant="ghost" disabled={repeating} title={`Ghi lại các món của ${mealLabels[mealType].toLowerCase()} trước đó`} onClick={onRepeat}><Copy className="size-4" /> {repeatLabel}</Button>}<Button size="sm" variant="outline" onClick={onAdd}><Plus className="size-4" /> Ghi món</Button></div></CardHeader>
-      <CardContent className="space-y-3">
-        {logs.length === 0 ? <EmptyState kind="food" title={`Chưa có ${mealLabels[mealType].toLowerCase()}`} description="Ghi một hoặc nhiều món trong cùng một lần." /> : logs.map((log) => (
+      <CardHeader className="flex flex-row items-center justify-between"><div><CardTitle>{mealLabels[mealType]}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{logs.length === 0 ? "Chưa ghi món nào" : `${round(totals.calories)} kcal · ${round(totals.protein)} g đạm · ${round(totals.carbs)} g tinh bột · ${round(totals.fat)} g béo`}</p></div><div className="flex flex-wrap justify-end gap-2">{repeatLabel && <Button size="sm" variant="ghost" disabled={repeating} title={`Ghi lại các món của ${mealLabels[mealType].toLowerCase()} trước đó`} onClick={onRepeat}><Copy className="size-4" /> {repeatLabel}</Button>}<Button size="sm" variant="outline" onClick={onAdd}><Plus className="size-4" /> Ghi món</Button></div></CardHeader>
+      {logs.length > 0 && <CardContent className="space-y-3">
+        {logs.map((log) => (
           <div key={log.id} className="rounded-2xl border bg-slate-50/60 p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               {log.sourceType === "LUNCH_ORDER" ? <Badge className="bg-emerald-100 text-emerald-800"><Utensils className="size-3" /> Từ đơn cơm</Badge> : <Badge variant="outline">Nhập thủ công</Badge>}
@@ -337,7 +336,7 @@ function MealSection({ mealType, logs, repeatLabel, repeating, onRepeat, onAdd, 
             <div className="space-y-2">{log.items.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 text-sm"><span>{item.foodName}</span><span className="text-muted-foreground">{item.servingAmount ?? item.quantity} {unitLabel(item.servingUnit)}</span></div>)}</div>
           </div>
         ))}
-      </CardContent>
+      </CardContent>}
     </Card>
   );
 }
