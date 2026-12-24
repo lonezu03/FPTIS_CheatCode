@@ -420,14 +420,14 @@ const _guideModules = <_GuideModule>[
     steps: [
       _GuideStep(
         title: 'Chọn chức năng từ thanh điều hướng',
-        description: 'Thanh dưới hiện các mục bạn hay dùng; phần còn lại nằm trong “Thêm”.',
-        action: 'Nhấn biểu tượng module; dùng “Thêm” để mở phần còn lại.',
+        description: 'Thanh dưới hiện các mục bạn hay dùng; phần còn lại nằm trong “Thêm”. Ô Tìm chức năng trong “Thêm” nhận cả chữ không dấu và từ quen dùng, ví dụ “dan guitar”, “deadline”.',
+        action: 'Nhấn biểu tượng module; vào “Thêm” để mở hoặc tìm phần còn lại.',
         visual: _GuideVisual.navigation,
         focusLabel: 'Thanh chức năng',
       ),
       _GuideStep(
         title: 'Tổng quan được cá nhân hóa theo quyền',
-        description: 'Tổng quan gom dữ liệu từ các mục bạn đang dùng.',
+        description: 'Tổng quan gom dữ liệu từ các mục bạn đang dùng. Câu nói hôm nay (nếu được cấp) nằm ngay dưới lời chào.',
         action: 'Nhấn thẻ hoặc gợi ý để mở chức năng liên quan.',
         visual: _GuideVisual.health,
         focusLabel: 'Thẻ tổng quan',
@@ -550,8 +550,8 @@ const _guideModules = <_GuideModule>[
       ),
       _GuideStep(
         title: 'Ghi dữ liệu tập thực tế',
-        description: 'Ghi từng hiệp để lịch sử và báo cáo đúng với buổi tập thật.',
-        action: 'Bắt đầu buổi tập, ghi từng hiệp rồi hoàn thành.',
+        description: 'Ghi từng hiệp để lịch sử và báo cáo đúng với buổi tập thật. Muốn tập lại buổi cũ, chọn “Tập lại buổi này” trong lịch sử: app mở buổi mới để bạn kiểm tra trước khi lưu.',
+        action: 'Bắt đầu buổi tập (hoặc tập lại buổi cũ), ghi từng hiệp rồi hoàn thành.',
         visual: _GuideVisual.fitness,
         focusLabel: 'Hiệp đang tập',
       ),
@@ -565,8 +565,8 @@ const _guideModules = <_GuideModule>[
     steps: [
       _GuideStep(
         title: 'Ghi đúng lượng thực phẩm',
-        description: 'Chọn khẩu phần, gram hoặc ml cho từng món.',
-        action: 'Thêm món đúng bữa, nhập lượng và kiểm tra dinh dưỡng.',
+        description: 'Chọn khẩu phần, gram hoặc ml cho từng món. Ăn giống hôm trước thì dùng “Sao chép bữa từ hôm trước” rồi sửa lại lượng nếu cần.',
+        action: 'Thêm món (hoặc sao chép bữa cũ) đúng bữa, nhập lượng và kiểm tra dinh dưỡng.',
         visual: _GuideVisual.health,
         focusLabel: 'Bữa ăn & số lượng',
       ),
@@ -579,7 +579,7 @@ const _guideModules = <_GuideModule>[
       ),
       _GuideStep(
         title: 'Theo dõi xu hướng dài hạn',
-        description: 'Cập nhật chỉ số đều đặn để xu hướng chính xác hơn.',
+        description: 'Cập nhật chỉ số đều đặn để xu hướng chính xác hơn. Nhật ký ăn của ngày đang xem và chỉ số cơ thể đều xuất được CSV.',
         action: 'Đọc biểu đồ xu hướng thay vì kết luận từ một lần đo.',
         visual: _GuideVisual.health,
         focusLabel: 'Biểu đồ xu hướng',
@@ -601,7 +601,7 @@ const _guideModules = <_GuideModule>[
       ),
       _GuideStep(
         title: 'Xem câu nói ngẫu nhiên hằng ngày',
-        description: 'Mỗi ngày một câu, xoay vòng qua các câu bạn đã bật.',
+        description: 'Mỗi ngày một câu, hiện dưới lời chào ở Tổng quan và giống trên web. Câu nói xoay vòng qua các câu bạn đã bật.',
         action: 'Bật hiển thị hằng ngày cho những câu bạn muốn luân phiên.',
         visual: _GuideVisual.navigation,
         focusLabel: 'Câu nói hôm nay',
@@ -616,7 +616,7 @@ const _guideModules = <_GuideModule>[
     steps: [
       _GuideStep(
         title: 'Bắt đầu từ một câu hỏi',
-        description: 'Câu hỏi giữ nguyên trong ngày; bạn có thể đổi sang câu nhẹ hơn hoặc sâu hơn.',
+        description: 'Câu hỏi giữ nguyên trong ngày; bạn có thể đổi sang câu nhẹ hơn hoặc sâu hơn. Bài viết tự do mới có sẵn 4 đề mục gợi ý: biết ơn, niềm vui, điều chưa ổn, điều muốn cải thiện; sửa hoặc xóa tùy ý.',
         action: 'Mở Nhật ký → Hôm nay, viết vài dòng rồi nhấn Lưu.',
         visual: _GuideVisual.navigation,
         focusLabel: 'Câu hỏi hôm nay',
@@ -638,7 +638,7 @@ const _guideModules = <_GuideModule>[
     steps: [
       _GuideStep(
         title: 'Ghi nhận thu chi đúng tài khoản',
-        description: 'Chọn loại, tài khoản, danh mục và số tiền. Chuyển khoản không tính vào thu chi.',
+        description: 'Chọn loại, tài khoản, danh mục và số tiền. Chuyển khoản không tính vào thu chi. Khoản lặp lại thì nhấn “Lặp lại giao dịch” trên giao dịch cũ; danh sách đang hiển thị xuất được CSV.',
         action: 'Mở Tài chính → Giao dịch → Thêm giao dịch.',
         visual: _GuideVisual.profile,
         focusLabel: 'Thêm giao dịch',
@@ -649,6 +649,27 @@ const _guideModules = <_GuideModule>[
         action: 'Mở tab Kế hoạch để kiểm tra và xác nhận.',
         visual: _GuideVisual.navigation,
         focusLabel: 'Kế hoạch tài chính',
+      ),
+    ],
+  ),
+  _GuideModule(
+    id: 'music',
+    title: 'Âm nhạc',
+    icon: Icons.music_note_outlined,
+    steps: [
+      _GuideStep(
+        title: 'Tập 15–20 phút mỗi ngày',
+        description: 'Chọn ghi-ta hoặc sáo trúc C5, làm theo từng bước có đồng hồ riêng. Ghi lại buổi tập để xem chuỗi ngày, thống kê và BPM tốt nhất; lịch sử xuất được CSV.',
+        action: 'Mở Thêm → Âm nhạc, tập theo từng bước rồi nhấn “Ghi buổi luyện tập”.',
+        visual: _GuideVisual.navigation,
+        focusLabel: 'Bài tập hôm nay',
+      ),
+      _GuideStep(
+        title: 'Đếm nhịp và lên dây bằng micro',
+        description: 'Máy đếm nhịp giúp tập đều tay. Lên dây cần cho phép micro; âm thanh xử lý ngay trên máy, không gửi lên máy chủ và tự tắt khi rời màn hình.',
+        action: 'Mở công cụ, cho phép micro, gảy hoặc thổi từng nốt và chỉnh đến khi đúng cao độ.',
+        visual: _GuideVisual.navigation,
+        focusLabel: 'Đếm nhịp & lên dây',
       ),
     ],
   ),
@@ -702,8 +723,8 @@ const _guideModules = <_GuideModule>[
     steps: [
       _GuideStep(
         title: 'Kiểm tra hồ sơ và quyền module',
-        description: 'Hồ sơ hiện các mục bạn được dùng. Cần thêm thì nhờ admin.',
-        action: 'Mở Cá nhân để kiểm tra thông tin và đăng xuất an toàn.',
+        description: 'Hồ sơ hiện các mục bạn được dùng; Âm nhạc mở cho mọi tài khoản. Cần thêm thì nhờ admin. Bạn có thể tự đổi mật khẩu bất cứ lúc nào.',
+        action: 'Mở Cá nhân để kiểm tra thông tin, nhấn “Đổi mật khẩu” khi cần và đăng xuất an toàn.',
         visual: _GuideVisual.profile,
         focusLabel: 'Danh sách quyền',
       ),

@@ -1,5 +1,17 @@
 # FitTrack Current Project State
 
+## User guide refresh (2026-12-24)
+
+Web `UserGuideDialog` now covers the two-pane menu, Today sections, Ghi nhanh
+(Alt+N), Ctrl+K, PWA install, Habits, Focus, workout/meal/transaction repeat,
+CSV export, journal template, quote under the greeting, voluntary password
+change and a new Âm nhạc module (shown to every account, new `music` visual).
+Flutter `user_guide_sheet.dart` got the matching text plus an Âm nhạc module
+(reuses the navigation visual; no enum change). Web text also covers the 2026-12-13 batch (Todo default "Chưa hoàn thành",
+Focus link from a task, Schedule overlap warning, Kho bài hát Việt, music
+repeat from history). Web lint, 420 tests and build pass. Flutter
+analyze/test not run (no SDK on this workstation).
+
 ## Schedule and Todo integration (2026-12-13)
 
 - Web event creation and editing now warns about overlapping active Schedule

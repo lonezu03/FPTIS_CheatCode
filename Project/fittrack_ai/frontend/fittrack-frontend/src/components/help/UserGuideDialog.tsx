@@ -12,6 +12,7 @@ import {
   Dumbbell,
   LayoutDashboard,
   ListChecks,
+  Music,
   Quote,
   ShieldCheck,
   Soup,
@@ -44,6 +45,7 @@ type GuideVisual =
   | "fitness"
   | "health"
   | "finance"
+  | "music"
   | "assistant"
   | "notifications"
   | "profile"
@@ -76,22 +78,39 @@ const guideModules: GuideModule[] = [
     icon: LayoutDashboard,
     steps: [
       {
-        title: "Chọn chức năng từ thanh điều hướng",
+        title: "Chọn chức năng từ menu hai cột",
         description:
-          "Menu chỉ hiển thị những module tài khoản đã được cấp. Nếu thiếu một mục cần dùng, hãy gửi yêu cầu cho quản trị viên thay vì dùng tài khoản khác.",
-        action: "Nhấn tên hoặc biểu tượng của module để mở màn hình.",
+          "Cột biểu tượng bên trái là các nhóm chức năng; bảng bên cạnh liệt kê trang trong nhóm đang chọn. Ô tìm kiếm của bảng nhận cả chữ không dấu, ví dụ \"dat com\" hay \"lich hen\". Menu chỉ hiện module tài khoản đã được cấp; thiếu mục cần dùng thì gửi yêu cầu cho quản trị viên.",
+        action: "Chọn nhóm ở cột trái, rồi chọn trang hoặc gõ tên chức năng vào ô tìm kiếm.",
         visual: "navigation",
-        focusLabel: "Chọn module tại đây",
+        focusLabel: "Nhóm & trang",
         route: "/dashboard",
       },
       {
-        title: "Đọc nhanh tình trạng hôm nay",
+        title: "Xem trang Hôm nay",
         description:
-          "Tổng quan ưu tiên dữ liệu thuộc quyền của bạn: đơn cơm, việc cần làm, buổi tập hoặc sức khỏe. Thẻ không có dữ liệu sẽ hướng dẫn bước cần làm tiếp theo.",
-        action: "Nhấn vào thẻ gợi ý để đi đến chức năng liên quan.",
+          "Tổng quan gồm câu nói hôm nay (nếu được cấp) ngay dưới lời chào và các khối riêng: việc cần làm, thói quen, bữa ăn, buổi tập, chi tiêu. Mỗi khối tải độc lập, một khối lỗi không làm trống cả trang. Khối chưa có dữ liệu sẽ gợi ý bước tiếp theo.",
+        action: "Nhấn vào khối để mở chức năng liên quan; khối báo lỗi có nút Thử lại.",
         visual: "health",
-        focusLabel: "Thẻ tổng quan",
+        focusLabel: "Các khối hôm nay",
         route: "/dashboard",
+      },
+      {
+        title: "Ghi nhanh và tìm nhanh",
+        description:
+          "Nút Ghi nhanh trên thanh tiêu đề (phím tắt Alt+N) cho phép thêm việc cần làm, bữa ăn, giao dịch, cân nặng hoặc nhật ký mà không rời trang đang xem. Ctrl+K mở ô tìm nhanh: đi tới chức năng, hoặc tìm giao dịch, bài nhật ký, thực phẩm, bài tập theo từ khóa.",
+        action: "Nhấn Alt+N để ghi nhanh; nhấn Ctrl+K, gõ từ khóa rồi Enter để mở kết quả.",
+        visual: "navigation",
+        focusLabel: "Ghi nhanh · Ctrl K",
+        route: "/dashboard",
+      },
+      {
+        title: "Cài AnCai như một ứng dụng",
+        description:
+          "Trên Chrome, Edge hoặc Safari, bạn có thể cài AnCai lên màn hình chính hoặc thanh tác vụ để mở trong cửa sổ riêng. Dữ liệu vẫn lấy trực tiếp từ máy chủ, cần có mạng.",
+        action: "Dùng biểu tượng Cài đặt trên thanh địa chỉ, hoặc menu trình duyệt → Thêm vào màn hình chính.",
+        visual: "navigation",
+        focusLabel: "Cài ứng dụng",
       },
     ],
   },
@@ -161,14 +180,14 @@ const guideModules: GuideModule[] = [
   {
     id: "todos",
     title: "Việc cần làm",
-    summary: "Tạo việc, hạn chót, nhắc nhở và checklist.",
+    summary: "Tạo việc, hạn chót, checklist, thói quen và phiên tập trung.",
     icon: ListChecks,
     feature: "todoEnabled",
     steps: [
       {
         title: "Tạo việc với thời gian rõ ràng",
         description:
-          "Ngày bắt đầu, hạn chót, thời lượng dự kiến và giờ nhắc là các giá trị độc lập. Điền đúng giúp màn Hôm nay và Quá hạn phân loại chính xác.",
+          "Ngày bắt đầu, hạn chót, thời lượng dự kiến và giờ nhắc là các giá trị độc lập. Điền đúng giúp các bộ lọc Hôm nay, Quá hạn, Sắp tới phân loại chính xác. Khi mở trang, danh sách mặc định lọc Chưa hoàn thành để bạn thấy ngay việc còn tồn.",
         action: "Nhập nội dung, thời gian, danh mục rồi lưu việc.",
         visual: "todo",
         focusLabel: "Thông tin thời gian",
@@ -178,10 +197,28 @@ const guideModules: GuideModule[] = [
         title: "Theo dõi việc lặp lại và việc con",
         description:
           "Checklist giúp chia nhỏ công việc. Khi hoàn thành một việc lặp lại, lần hiện tại vẫn được lưu và hệ thống tạo lần kế tiếp theo quy tắc đã chọn.",
-        action: "Đánh dấu từng việc con, sau đó hoàn thành hoặc bỏ qua lần này.",
+        action: "Đánh dấu từng việc con, sau đó hoàn thành hoặc bỏ qua lần này. Lỡ tay hoàn thành thì nhấn Hoàn tác trên thông báo (không áp dụng việc lặp lại).",
         visual: "todo",
         focusLabel: "Checklist tiến độ",
         route: "/todos",
+      },
+      {
+        title: "Duy trì thói quen hằng ngày",
+        description:
+          "Thói quen dành cho việc nhỏ lặp lại mỗi ngày như uống nước, đọc sách. Bảng nhiệt và chuỗi ngày liên tiếp cho thấy bạn giữ nhịp đều đến đâu.",
+        action: "Mở tab Thói quen, tạo thói quen rồi đánh dấu mỗi ngày đã làm.",
+        visual: "todo",
+        focusLabel: "Chuỗi ngày",
+        route: "/habits",
+      },
+      {
+        title: "Làm việc theo phiên tập trung",
+        description:
+          "Chọn một việc cần làm hoặc đặt tên phiên, chọn Tập trung/Nghỉ và số phút. Phiên có thể tạm dừng, kết thúc hoặc hủy; lịch sử lưu thời gian thực tế. Có thể bật nhắc khi hết giờ nếu trình duyệt cho phép.",
+        action: "Nhấn Tập trung ngay trên việc đang làm, hoặc mở tab Tập trung, chọn việc và thời lượng rồi nhấn Bắt đầu. Kết thúc phiên không tự đánh dấu việc hoàn thành.",
+        visual: "todo",
+        focusLabel: "Đồng hồ tập trung",
+        route: "/focus",
       },
     ],
   },
@@ -204,7 +241,7 @@ const guideModules: GuideModule[] = [
       {
         title: "Tạo sự kiện, không tạo trùng Todo",
         description:
-          "Thời khóa biểu quản lý cuộc hẹn/sự kiện. Việc cần làm có giờ sẽ tự xuất hiện trên lịch, nên không cần tạo lại thành sự kiện.",
+          "Thời khóa biểu quản lý cuộc hẹn/sự kiện. Việc cần làm có giờ sẽ tự xuất hiện trên lịch, nên không cần tạo lại thành sự kiện. Nếu khung giờ trùng sự kiện, việc cần làm hoặc buổi tập đã lên kế hoạch, trang sẽ cảnh báo; bạn vẫn lưu được nếu đó là chủ ý.",
         action: "Nhấn tạo sự kiện, đặt giờ bắt đầu/kết thúc và nhắc trước.",
         visual: "schedule",
         focusLabel: "Sự kiện trên lịch",
@@ -240,8 +277,8 @@ const guideModules: GuideModule[] = [
       {
         title: "Ghi lại buổi tập thực tế",
         description:
-          "Dữ liệu thực tế có thể khác giáo án. Hãy ghi từng hiệp đã hoàn thành để lịch sử, thành tích và báo cáo phản ánh đúng tiến độ.",
-        action: "Bắt đầu buổi tập, cập nhật từng hiệp rồi hoàn thành buổi.",
+          "Dữ liệu thực tế có thể khác giáo án. Hãy ghi từng hiệp đã hoàn thành để lịch sử, thành tích và báo cáo phản ánh đúng tiến độ. Muốn tập lại một buổi cũ, nhấn Lặp lại trong lịch sử: hệ thống mở buổi mới với cùng bài và mức tạ để bạn chỉnh trước khi lưu.",
+        action: "Bắt đầu buổi tập (hoặc Lặp lại buổi cũ), cập nhật từng hiệp rồi hoàn thành buổi.",
         visual: "fitness",
         focusLabel: "Hiệp đang tập",
         route: "/workouts",
@@ -258,8 +295,8 @@ const guideModules: GuideModule[] = [
       {
         title: "Ghi đúng lượng thực phẩm",
         description:
-          "Chọn khẩu phần, gram hoặc ml. Gram/ml chỉ chính xác khi thực phẩm có khối lượng khẩu phần. Món tự thêm phải được duyệt trước khi dùng chung.",
-        action: "Thêm món vào đúng bữa, nhập số lượng và kiểm tra dinh dưỡng.",
+          "Chọn khẩu phần, gram hoặc ml. Gram/ml chỉ chính xác khi thực phẩm có khối lượng khẩu phần. Món tự thêm phải được duyệt trước khi dùng chung. Ăn giống hôm trước thì dùng Sao chép bữa từ ngày trước, rồi sửa lại số lượng nếu cần.",
+        action: "Thêm món (hoặc sao chép bữa cũ) vào đúng bữa, nhập số lượng và kiểm tra dinh dưỡng.",
         visual: "health",
         focusLabel: "Bữa ăn & số lượng",
         route: "/nutrition",
@@ -276,8 +313,8 @@ const guideModules: GuideModule[] = [
       {
         title: "Đọc xu hướng thay vì một con số",
         description:
-          "Chỉ số cơ thể và báo cáo tuần cần dữ liệu đều đặn. Dữ liệu thiếu sẽ được ghi là chưa đủ, không bị hiểu nhầm thành lượng tiêu thụ bằng 0.",
-        action: "Cập nhật chỉ số định kỳ và xem mức độ tin cậy trong báo cáo.",
+          "Chỉ số cơ thể và báo cáo tuần cần dữ liệu đều đặn. Dữ liệu thiếu sẽ được ghi là chưa đủ, không bị hiểu nhầm thành lượng tiêu thụ bằng 0. Nhật ký ăn của ngày đang xem và chỉ số cơ thể đều có nút Xuất CSV để lưu hoặc mở bằng Excel.",
+        action: "Cập nhật chỉ số định kỳ, xem mức độ tin cậy trong báo cáo và xuất CSV khi cần.",
         visual: "health",
         focusLabel: "Xu hướng & độ tin cậy",
         route: "/health",
@@ -303,7 +340,7 @@ const guideModules: GuideModule[] = [
       {
         title: "Xem câu nói ngẫu nhiên hằng ngày",
         description:
-          "Dashboard chỉ hiện Câu nói hôm nay khi tài khoản được cấp quyền. Các câu hợp lệ được luân phiên và không lặp lại trước khi hết danh sách.",
+          "Câu nói hôm nay hiện ngay dưới lời chào ở trang Tổng quan, khi tài khoản được cấp quyền. Web và app hiện cùng một câu trong ngày; các câu hợp lệ được luân phiên và không lặp lại trước khi hết danh sách.",
         action: "Bật tùy chọn hiển thị hằng ngày cho những câu bạn muốn luân phiên.",
         visual: "navigation",
         focusLabel: "Câu nói hôm nay",
@@ -328,7 +365,7 @@ const guideModules: GuideModule[] = [
       },
       {
         title: "Viết tự do và tìm lại",
-        description: "Bài viết không bắt buộc tiêu đề hay cảm xúc. Lịch sử chỉ thuộc tài khoản của bạn và hỗ trợ tìm kiếm, chỉnh sửa hoặc xóa.",
+        description: "Bài viết tự do mới có sẵn 4 đề mục gợi ý: biết ơn, niềm vui, điều chưa ổn và điều muốn cải thiện. Bạn có thể sửa hoặc xóa các đề mục này. Tiêu đề và cảm xúc không bắt buộc. Lịch sử chỉ thuộc tài khoản của bạn và hỗ trợ tìm kiếm, chỉnh sửa hoặc xóa.",
         action: "Nhấn Viết tự do hoặc mở tab Lịch sử để quản lý các trang đã lưu.",
         visual: "navigation",
         focusLabel: "Viết tự do & Lịch sử",
@@ -346,8 +383,8 @@ const guideModules: GuideModule[] = [
       {
         title: "Tạo tài khoản và ghi giao dịch",
         description:
-          "Bắt đầu bằng tiền mặt, ngân hàng hoặc ví điện tử. Số dư đầu không được tính là thu nhập. Khi ghi giao dịch, luôn nhập số tiền dương rồi chọn Thu, Chi hoặc Chuyển khoản.",
-        action: "Tạo ít nhất một tài khoản, sau đó nhấn Ghi giao dịch và chọn đúng loại.",
+          "Bắt đầu bằng tiền mặt, ngân hàng hoặc ví điện tử. Số dư đầu không được tính là thu nhập. Khi ghi giao dịch, luôn nhập số tiền dương rồi chọn Thu, Chi hoặc Chuyển khoản. Khoản chi lặp lại (cà phê, gửi xe) dùng nút Sao chép sang hôm nay trên giao dịch cũ; danh sách đang lọc có thể Xuất CSV.",
+        action: "Tạo ít nhất một tài khoản, sau đó nhấn Ghi giao dịch (hoặc sao chép giao dịch cũ) và chọn đúng loại.",
         visual: "finance",
         focusLabel: "Tài khoản & giao dịch",
         route: "/finance",
@@ -369,6 +406,41 @@ const guideModules: GuideModule[] = [
         visual: "finance",
         focusLabel: "Ngân sách & định kỳ",
         route: "/finance",
+      },
+    ],
+  },
+  {
+    id: "music",
+    title: "Âm nhạc",
+    summary: "Luyện ghi-ta, sáo trúc C5 mỗi ngày 15–20 phút cho người mới.",
+    icon: Music,
+    steps: [
+      {
+        title: "Tập theo bài hôm nay",
+        description:
+          "Trang Luyện tập hôm nay chia buổi 15–20 phút thành từng bước có đồng hồ riêng. Sau khi tập, ghi lại nhạc cụ, số phút và BPM để theo dõi chuỗi ngày, biểu đồ 7 ngày và BPM tốt nhất. Từ lịch sử có thể ghi lại buổi tương tự (mở form để sửa trước khi lưu), xóa hoặc Xuất CSV.",
+        action: "Mở Âm nhạc, chọn ghi-ta hoặc sáo, làm theo từng bước rồi nhấn ghi buổi tập.",
+        visual: "music",
+        focusLabel: "Bước tập & đồng hồ",
+        route: "/music",
+      },
+      {
+        title: "Học hợp âm và thế bấm",
+        description:
+          "Tab Ghi-ta có hợp âm cơ bản, bài tập ngón, đổi hợp âm trong một phút và tiết tấu chạy theo máy đếm nhịp. Tab Sáo trúc C5 có thế bấm sáo Đô 6 lỗ, ngân dài, thang âm và đọc nốt. Cả hai tab có Kho bài hát Việt: tìm bài (gõ không dấu được) rồi mở nguồn hợp âm hoặc bản nhạc bên ngoài.",
+        action: "Chọn tab nhạc cụ, xem hình thế bấm rồi tập chậm cùng máy đếm nhịp.",
+        visual: "music",
+        focusLabel: "Hợp âm · thế bấm",
+        route: "/music/guitar",
+      },
+      {
+        title: "Đếm nhịp và lên dây bằng micro",
+        description:
+          "Máy đếm nhịp từ 40 đến 208 BPM, có gõ nhịp để lấy tốc độ bài hát. Lên dây và kiểm tra cao độ cần cho phép micro; âm thanh được xử lý ngay trên máy, không gửi lên máy chủ. Micro và âm thanh tự tắt khi rời trang.",
+        action: "Mở Đếm nhịp & lên dây, cho phép micro, gảy hoặc thổi từng nốt và chỉnh đến khi kim về giữa.",
+        visual: "music",
+        focusLabel: "Kim cao độ",
+        route: "/music/tools",
       },
     ],
   },
@@ -425,17 +497,26 @@ const guideModules: GuideModule[] = [
   {
     id: "profile",
     title: "Hồ sơ cá nhân",
-    summary: "Cập nhật thông tin và kiểm tra quyền tài khoản.",
+    summary: "Cập nhật thông tin, đổi mật khẩu và kiểm tra quyền tài khoản.",
     icon: UserRound,
     steps: [
       {
         title: "Kiểm tra quyền đang được cấp",
         description:
-          "Hồ sơ cho biết tài khoản có thể dùng Đặt cơm, Rèn luyện, Sức khỏe, Todo, Lịch và Chatbot hay không. Việc ẩn menu không thay thế kiểm tra quyền ở máy chủ.",
+          "Hồ sơ cho biết tài khoản được dùng những module nào: Đặt cơm, Rèn luyện, Sức khỏe, Việc cần làm, Thời khóa biểu, Câu nói, Tài chính, Nhật ký và Chatbot. Âm nhạc mở cho mọi tài khoản. Các nhãn quyền ở đầu hướng dẫn này cũng cho biết nhanh tình trạng đó.",
         action: "Mở hồ sơ và liên hệ quản trị viên nếu quyền chưa đúng nhu cầu.",
         visual: "profile",
         focusLabel: "Danh sách quyền",
         route: "/profile",
+      },
+      {
+        title: "Đổi mật khẩu khi cần",
+        description:
+          "Bạn có thể tự đổi mật khẩu bất cứ lúc nào, không cần chờ quản trị viên. Nên đổi ngay nếu nghi ngờ người khác biết mật khẩu.",
+        action: "Gõ \"đổi mật khẩu\" vào ô tìm kiếm của menu hoặc Ctrl+K, hoặc nhấn Mở chức năng bên dưới.",
+        visual: "profile",
+        focusLabel: "Đổi mật khẩu",
+        route: "/change-password",
       },
     ],
   },
@@ -728,6 +809,7 @@ const guideTargets: Record<GuideVisual, { left: number; top: number; width: numb
   fitness: { left: 36, top: 43, width: 49, height: 39 },
   health: { left: 10, top: 39, width: 57, height: 44 },
   finance: { left: 10, top: 38, width: 77, height: 45 },
+  music: { left: 10, top: 40, width: 50, height: 42 },
   assistant: { left: 46, top: 58, width: 41, height: 26 },
   notifications: { left: 11, top: 48, width: 56, height: 34 },
   profile: { left: 11, top: 48, width: 56, height: 34 },
@@ -805,6 +887,25 @@ function MockScreen({ visual }: { visual: GuideVisual }) {
             <div className="h-2 overflow-hidden rounded bg-slate-100"><div className="h-full w-4/5 bg-amber-400" /></div>
             <p>Ăn uống đã dùng 80%</p>
           </div>
+        </div>
+      </div>
+    );
+  }
+  if (visual === "music") {
+    return (
+      <div className="grid h-full grid-cols-[1fr_36%] gap-3 p-4">
+        <div className="space-y-2">
+          {["1. Khởi động ngón · 3 phút", "2. Đổi hợp âm C ↔ G · 5 phút", "3. Quạt chả theo nhịp · 7 phút"].map((row, index) => (
+            <div key={row} className={`flex items-center justify-between rounded-lg border p-2 text-[0.58rem] ${index === 1 ? "bg-emerald-50 font-bold" : "bg-white"}`}>
+              <span>{row}</span>
+              <span className="tabular-nums">{index === 1 ? "03:42" : index === 0 ? "✓" : "—"}</span>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-lg bg-emerald-50 p-3 text-center">
+          <div className="text-[0.6rem] font-bold text-emerald-900">Chuỗi 5 ngày</div>
+          <div className="mt-2 flex h-12 items-end gap-1">{[30, 55, 40, 80, 65, 90, 50].map((height, index) => <div key={index} className="flex-1 rounded-t bg-emerald-400" style={{ height: `${height}%` }} />)}</div>
+          <div className="mt-2 text-[0.55rem]">♩ = 80 BPM</div>
         </div>
       </div>
     );

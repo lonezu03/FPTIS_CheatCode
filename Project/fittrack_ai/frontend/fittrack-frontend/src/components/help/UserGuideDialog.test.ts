@@ -28,6 +28,7 @@ describe("getAvailableGuideModuleIds", () => {
     expect(ids).toContain("overview");
     expect(ids).toContain("notifications");
     expect(ids).toContain("profile");
+    expect(ids).toContain("music");
     expect(ids).not.toContain("fitness");
     expect(ids).not.toContain("health");
     expect(ids).not.toContain("todos");
@@ -53,6 +54,7 @@ describe("getAvailableGuideModuleIds", () => {
       "quotes",
       "finance",
       "journal",
+      "music",
       "assistant",
       "notifications",
       "profile",
