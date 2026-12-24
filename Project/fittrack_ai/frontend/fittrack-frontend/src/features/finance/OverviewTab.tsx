@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Empty, InlineError, ReportLine } from "./FinanceParts";
-import { accountTypeLabel, budgetLevel, formatDate, frequencyLabel, money, natureLabels } from "./finance-utils";
+import { accountTypeLabel, budgetLevel, formatDate, frequencyLabel, isOverdue, money, natureLabels } from "./finance-utils";
 
 /** "Tổng quan" tab: accounts, top categories, natures, month report, budgets, upcoming. */
 export default function OverviewTab({ data, activeAccounts, report, onReconcile, onAddAccount }: {
@@ -137,6 +137,7 @@ export default function OverviewTab({ data, activeAccounts, report, onReconcile,
                 <div>
                   <p className="font-semibold">{item.name}</p>
                   <p className="text-xs text-muted-foreground">{formatDate(item.nextDueDate)} · {frequencyLabel(item.frequency)}</p>
+                  {isOverdue(item.nextDueDate) && <p className="text-xs font-semibold text-rose-700">Quá hạn, chưa xác nhận</p>}
                 </div>
                 <strong>{money.format(item.amount)}</strong>
               </div>

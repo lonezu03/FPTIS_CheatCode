@@ -12,6 +12,7 @@ import {
 } from "@/api/workout.api";
 import { getWorkoutPlans } from "@/api/workout-plan.api";
 import { completeTraining, getTrainingAppointment } from "@/api/training-program.api";
+import { CATALOG_STALE_MS } from "@/lib/query-times";
 import { formatNumber, personalRecordLabel, type WorkoutSessionPayload } from "./workout-utils";
 
 export type HistoryFilters = { from: string; to: string; exerciseId: string };
@@ -33,7 +34,7 @@ export function useWorkoutPageQueries({
     queryFn: () => getTrainingAppointment(appointmentId!),
     enabled: !!appointmentId,
   });
-  const exercisesQuery = useQuery({ queryKey: ["exercises"], queryFn: getExercises });
+  const exercisesQuery = useQuery({ queryKey: ["exercises"], queryFn: getExercises, staleTime: CATALOG_STALE_MS });
   const plansQuery = useQuery({ queryKey: ["workout-plans"], queryFn: getWorkoutPlans });
   const sessionsQuery = useQuery({
     queryKey: ["workout-sessions", page, pageSize, historyFilters],

@@ -20,7 +20,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import com.fittrack.common.dto.PageResponse;
 
@@ -49,8 +53,9 @@ public class NutritionService {
                 .build();
 
         if (request.getItems() != null) {
+            Map<String, Food> foods = foodsById(request.getItems().stream().map(CreateMealItemRequest::getFoodId).toList());
             for (CreateMealItemRequest itemRequest : request.getItems()) {
-                Food food = findActiveFood(itemRequest.getFoodId());
+                Food food = usableFood(foods, itemRequest.getFoodId(), Set.of());
 
                 ItemAmount amount = itemAmount(
                         food,
@@ -123,7 +128,7 @@ public class NutritionService {
     @Transactional
     public void deleteMealLog(User user, String mealLogId) {
         MealLog mealLog = mealLogRepository.findByIdAndUser(mealLogId, user)
-                .orElseThrow(() -> new IllegalArgumentException("Meal log not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bữa ăn"));
         ensureManual(mealLog);
 
         LocalDate date = mealLog.getLogDate();
@@ -143,13 +148,15 @@ public class NutritionService {
             UpdateMealLogRequest request
     ) {
         MealLog mealLog = mealLogRepository.findByIdAndUser(mealLogId, user)
-                .orElseThrow(() -> new IllegalArgumentException("Meal log not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bữa ăn"));
         ensureManual(mealLog);
         LocalDate previousDate = mealLog.getLogDate();
 
         mealLog.setMealType(request.getMealType());
         mealLog.setLogDate(request.getLogDate());
 
+        Set<String> alreadyLogged = mealLog.getItems().stream()
+                .map(item -> item.getFood().getId()).collect(Collectors.toSet());
         mealLog.getItems().clear();
 
         mealLog.setTotalCalories(0.0);
@@ -158,8 +165,9 @@ public class NutritionService {
         mealLog.setTotalFat(0.0);
 
         if (request.getItems() != null) {
+            Map<String, Food> foods = foodsById(request.getItems().stream().map(UpdateMealItemRequest::getFoodId).toList());
             for (UpdateMealItemRequest itemRequest : request.getItems()) {
-                Food food = findActiveFood(itemRequest.getFoodId());
+                Food food = usableFood(foods, itemRequest.getFoodId(), alreadyLogged);
 
                 ItemAmount amount = itemAmount(
                         food,
@@ -218,12 +226,19 @@ public class NutritionService {
         return nutritionMapper.toMealLogResponse(saved);
     }
 
-    private Food findActiveFood(String foodId) {
-        Food food = foodRepository.findById(foodId)
-                .orElseThrow(() -> new IllegalArgumentException("Food not found"));
+    private Map<String, Food> foodsById(List<String> ids) {
+        return foodRepository.findAllById(new LinkedHashSet<>(ids)).stream()
+                .collect(Collectors.toMap(Food::getId, food -> food));
+    }
 
-        if (!Boolean.TRUE.equals(food.getActive()) || !"APPROVED".equals(food.getApprovalStatus())) {
-            throw new IllegalArgumentException("Food is inactive");
+    /** A food archived after it was logged stays editable in that meal, but cannot be added to another one. */
+    private Food usableFood(Map<String, Food> foods, String foodId, Set<String> alreadyLogged) {
+        Food food = foods.get(foodId);
+        if (food == null) throw new IllegalArgumentException("Không tìm thấy thực phẩm");
+
+        if (!alreadyLogged.contains(foodId)
+                && (!Boolean.TRUE.equals(food.getActive()) || !"APPROVED".equals(food.getApprovalStatus()))) {
+            throw new IllegalArgumentException("Thực phẩm " + food.getName() + " đã ngừng sử dụng");
         }
 
         return food;
@@ -290,10 +305,11 @@ public class NutritionService {
         double targetProtein = goalCalculatorService.calculateProtein(user);
         double targetCarbs = goalCalculatorService.calculateCarbs(user);
         double targetFat = goalCalculatorService.calculateFat(user);
+        var explicit = dayQualityService.statuses(user, date, date);
         return NutritionDiaryResponse.builder()
                 .date(date)
-                .status(dayQualityService.resolve(user, date, meals))
-                .statusExplicit(dayQualityService.isExplicit(user, date))
+                .status(dayQualityService.resolve(date, explicit, Map.of(date, meals)))
+                .statusExplicit(explicit.containsKey(date))
                 .consumed(totals(calories, protein, carbs, fat))
                 .targets(totals(targetCalories, targetProtein, targetCarbs, targetFat))
                 .remaining(totals(

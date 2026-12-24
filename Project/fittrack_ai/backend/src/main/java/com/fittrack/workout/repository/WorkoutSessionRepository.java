@@ -37,6 +37,17 @@ public interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, 
             LocalDate toDate
     );
 
+    @Query("select distinct s.sessionDate from WorkoutSession s where s.user = :user and s.sessionDate between :fromDate and :toDate")
+    List<LocalDate> findSessionDates(@Param("user") User user, @Param("fromDate") LocalDate fromDate, @Param("toDate") LocalDate toDate);
+
+    @Query("select s.sessionDate as date, count(s) as sessions from WorkoutSession s where s.user = :user group by s.sessionDate")
+    List<DailySessions> countByDay(@Param("user") User user);
+
+    interface DailySessions {
+        LocalDate getDate();
+        long getSessions();
+    }
+
     Optional<WorkoutSession> findByIdAndUser(String id, User user);
 
     @Query("""

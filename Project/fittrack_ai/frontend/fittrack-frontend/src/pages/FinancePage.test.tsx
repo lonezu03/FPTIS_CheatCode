@@ -105,6 +105,17 @@ describe("FinancePage", () => {
     expect(createFinanceTransaction).not.toHaveBeenCalled();
   });
 
+  it("loads the budget and recurring lists only when their tab opens", async () => {
+    mount("/finance");
+    await waitFor(() => expect(getFinanceReport).toHaveBeenCalled());
+    expect(getFinanceBudgets).not.toHaveBeenCalled();
+    expect(getFinanceRecurring).not.toHaveBeenCalled();
+    const tab = await screen.findByRole("tab", { name: "Định kỳ" });
+    fireEvent.mouseDown(tab);
+    fireEvent.click(tab);
+    await waitFor(() => expect(getFinanceRecurring).toHaveBeenCalledTimes(1));
+  });
+
   it("shows a skeleton while transactions load", async () => {
     vi.mocked(getFinanceTransactions).mockReturnValue(new Promise(() => {}));
     mount("/finance?q=x");

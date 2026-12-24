@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/store/auth.store";
+import { CATALOG_STALE_MS } from "@/lib/query-times";
 import { clearSessionDraft, readSessionDraft, writeSessionDraft } from "@/lib/sessionDraft";
 import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -90,6 +91,7 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
   const exercisesQuery = useQuery({
     queryKey: ["exercises"],
     queryFn: getExercises,
+    staleTime: CATALOG_STALE_MS,
   });
   const planPager = useServerPagination(12);
 

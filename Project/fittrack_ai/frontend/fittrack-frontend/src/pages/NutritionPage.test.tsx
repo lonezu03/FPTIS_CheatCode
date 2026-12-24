@@ -76,6 +76,18 @@ describe("NutritionPage", () => {
     expect(createMealLog).not.toHaveBeenCalled();
   });
 
+  it("sửa được bữa cũ có món đã ngừng dùng", async () => {
+    const original = await getNutritionDiary("2026-10-07");
+    vi.mocked(getNutritionDiary).mockResolvedValue({ ...original, meals: [{ id: "old", mealType: "LUNCH", logDate: "2026-10-07", totalCalories: 100, totalProtein: 5, totalCarbs: 10, totalFat: 2, createdAt: "2026-10-07T12:00:00", sourceType: "MANUAL", sourceId: null, readOnly: false, items: [{ id: "one", foodId: "gone", foodName: "Bún cũ", foodUnit: "tô", quantity: 1, servingAmount: 1, servingUnit: "SERVING", calories: 100, protein: 5, carbs: 10, fat: 2 }] }] });
+    vi.mocked(getNutritionFood).mockRejectedValue(new Error("Thực phẩm không còn khả dụng"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><MemoryRouter><NutritionPage /></MemoryRouter></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: /^Sửa/ }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByRole("spinbutton"), { target: { value: "2" } });
+    await waitFor(() => expect(dialog.getByRole("button", { name: "Lưu 1 món" })).toBeEnabled());
+  });
+
   it("ảnh ước tính gram cho món ml chỉ tạo 1 khẩu phần và không gửi GRAM", async () => {
     vi.mocked(createMealLog).mockClear();
     vi.mocked(analyzeFoodPhoto).mockClear();

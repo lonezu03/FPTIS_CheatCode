@@ -20,18 +20,6 @@ public class NutritionDayQualityService {
 
     private final NutritionDayStateRepository repository;
 
-    @Transactional(readOnly = true)
-    public NutritionDayStatus resolve(User user, LocalDate date, List<MealLog> meals) {
-        return repository.findByUserAndLogDate(user, date)
-                .map(NutritionDayState::getStatus)
-                .orElse(meals.isEmpty() ? NutritionDayStatus.UNLOGGED : NutritionDayStatus.PARTIAL);
-    }
-
-    @Transactional(readOnly = true)
-    public boolean isExplicit(User user, LocalDate date) {
-        return repository.findByUserAndLogDate(user, date).isPresent();
-    }
-
     @Transactional
     public NutritionDayStatus update(
             User user,

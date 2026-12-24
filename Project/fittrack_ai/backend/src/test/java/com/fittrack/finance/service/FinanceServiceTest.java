@@ -75,11 +75,11 @@ class FinanceServiceTest {
         var income = transaction("income", "INCOME", 10_000_000, bank, null, null, at);
         var expense = transaction("expense", "EXPENSE", 2_000_000, bank, null, food, at);
         var transfer = transaction("transfer", "TRANSFER", 1_000_000, bank, cash, null, at);
-        when(transactions.findByUserAndOccurredAtBetweenAndStatus(
-                user, LocalDate.of(2026, 9, 1).atStartOfDay(), LocalDate.of(2026, 10, 1).atStartOfDay(), "POSTED"
+        when(transactions.findPosted(
+                user, LocalDate.of(2026, 9, 1).atStartOfDay(), LocalDate.of(2026, 10, 1).atStartOfDay()
         )).thenReturn(List.of(income, expense, transfer));
-        when(transactions.findByUserAndOccurredAtBetweenAndStatus(
-                user, LocalDate.of(2026, 8, 1).atStartOfDay(), LocalDate.of(2026, 9, 1).atStartOfDay(), "POSTED"
+        when(transactions.findPosted(
+                user, LocalDate.of(2026, 8, 1).atStartOfDay(), LocalDate.of(2026, 9, 1).atStartOfDay()
         )).thenReturn(List.of());
 
         var report = service.report(user, LocalDate.of(2026, 9, 20));

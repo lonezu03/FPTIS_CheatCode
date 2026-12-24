@@ -9,7 +9,8 @@ import java.util.List;
 public final class JournalDtos {
     private JournalDtos() {}
 
-    public record PackResponse(String id,String name,String description,String icon,boolean followed,int promptCount) {}
+    public record PackResponse(String id,String name,String description,String icon,boolean followed,
+                               /* Null when the pack only describes a prompt; the pack list always has it. */ Integer promptCount) {}
     public record AdminPackResponse(String id, String name, String description, String icon,
                                     boolean active, int sortOrder, int promptCount) {}
     public record AdminPackRequest(@NotBlank @Size(max = 120) String name,

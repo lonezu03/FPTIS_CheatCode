@@ -21,6 +21,8 @@ public class FinanceRecurringRule {
     @Column(nullable = false, precision = 18, scale = 2) private BigDecimal amount;
     @Column(nullable = false, length = 20) private String frequency;
     @Column(nullable = false) private LocalDate nextDueDate;
+    /** Day of month chosen by the owner; keeps "31" from drifting to 28 after February. */
+    private Integer dueDay;
     @Column(nullable = false) private Integer remindDaysBefore;
     @Column(nullable = false) private Boolean active;
     private LocalDate lastNotifiedFor;

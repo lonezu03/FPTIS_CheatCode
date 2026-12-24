@@ -2,6 +2,7 @@ package com.fittrack.workout.repository;
 
 import com.fittrack.workout.entity.Exercise;
 import com.fittrack.user.entity.User;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,14 +16,19 @@ public interface ExerciseRepository extends JpaRepository<Exercise, String>, org
     List<String> muscleGroups();
     @Query("select distinct e.equipment from Exercise e where e.active = true and e.approvalStatus = 'APPROVED' and e.equipment is not null order by e.equipment")
     List<String> equipment();
+    @EntityGraph(attributePaths = "submittedBy")
     List<Exercise> findByActiveTrueAndNameContainingIgnoreCaseOrderByNameAsc(String keyword);
 
+    @EntityGraph(attributePaths = "submittedBy")
     List<Exercise> findByActiveTrueOrderByNameAsc();
 
+    @EntityGraph(attributePaths = "submittedBy")
     List<Exercise> findByNameContainingIgnoreCaseOrderByNameAsc(String keyword);
 
+    @EntityGraph(attributePaths = "submittedBy")
     List<Exercise> findAllByOrderByNameAsc();
 
+    @EntityGraph(attributePaths = "submittedBy")
     List<Exercise> findBySubmittedByOrderByCreatedAtDesc(User submittedBy);
 
     @Query("""
@@ -36,4 +42,9 @@ public interface ExerciseRepository extends JpaRepository<Exercise, String>, org
             @Param("includeInactive") boolean includeInactive,
             Pageable pageable
     );
+
+    /** The author is part of every catalog row, so it is loaded with the page. */
+    @Override
+    @EntityGraph(attributePaths = "submittedBy")
+    Page<Exercise> findAll(org.springframework.data.jpa.domain.Specification<Exercise> specification, Pageable pageable);
 }

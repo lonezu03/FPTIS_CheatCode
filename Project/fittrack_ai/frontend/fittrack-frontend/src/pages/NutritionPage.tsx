@@ -45,6 +45,7 @@ import PageHeader from "../components/PageHeader";
 import EmptyState from "../components/common/EmptyState";
 import ErrorState from "../components/common/ErrorState";
 import PageLoading from "../components/common/PageLoading";
+import { CATALOG_STALE_MS } from "@/lib/query-times";
 import { Skeleton } from "@/components/ui/skeleton";
 import FormField from "../components/common/FormField";
 import { Badge } from "@/components/ui/badge";
@@ -92,7 +93,6 @@ export default function NutritionPage() {
     queryKey: ["nutrition-diary", date],
     queryFn: () => getNutritionDiary(date),
   });
-  const foodsQuery = useQuery({ queryKey: ["foods", "diary"], queryFn: async () => (await searchNutritionFoods()).content });
   const convenienceQuery = useQuery({ queryKey: ["nutrition-convenience"], queryFn: getNutritionConvenience });
   const previousDate = shiftDate(date, -1);
   const previousDiary = useQuery({ queryKey: ["nutrition-diary", previousDate], queryFn: () => getNutritionDiary(previousDate) });
@@ -176,9 +176,9 @@ export default function NutritionPage() {
   };
   const logCollectionMutation = useMutation({ mutationFn: (id: string) => logNutritionCollection(id, { mealType: quickMealType, logDate: date, servings: 1 }), onSuccess: async () => { toast.success("Đã thêm cả bữa vào nhật ký"); await refresh(); }, onError: showMutationError("Không thể thêm bữa đã lưu") });
 
-  if (diaryQuery.isLoading || foodsQuery.isLoading) return <PageLoading />;
-  if (diaryQuery.isError || foodsQuery.isError || !diaryQuery.data) {
-    return <ErrorState title="Không thể tải nhật ký ăn uống" message="Vui lòng thử lại." onRetry={() => { if (diaryQuery.isError || !diaryQuery.data) void diaryQuery.refetch(); if (foodsQuery.isError) void foodsQuery.refetch(); }} retrying={diaryQuery.isFetching || foodsQuery.isFetching} />;
+  if (diaryQuery.isLoading) return <PageLoading />;
+  if (diaryQuery.isError || !diaryQuery.data) {
+    return <ErrorState title="Không thể tải nhật ký ăn uống" message="Vui lòng thử lại." onRetry={() => void diaryQuery.refetch()} retrying={diaryQuery.isFetching} />;
   }
 
   const diary = diaryQuery.data;
@@ -297,7 +297,6 @@ export default function NutritionPage() {
           date={date}
           log={editor.log}
           draftItems={editor.draftItems}
-          foods={foodsQuery.data ?? []}
           onClose={() => setEditor(null)}
           onSaved={async () => { setEditor(null); await refresh(); }}
         />
@@ -340,7 +339,7 @@ function MealSection({ mealType, logs, repeatLabel, repeating, onRepeat, onAdd, 
   );
 }
 
-function MealEditor({ open, mealType, date, log, draftItems, foods: initialFoods, onClose, onSaved }: { open: boolean; mealType: string; date: string; log?: MealLog; draftItems?: MealDraftItem[]; foods: Food[]; onClose: () => void; onSaved: () => Promise<void> }) {
+function MealEditor({ open, mealType, date, log, draftItems, onClose, onSaved }: { open: boolean; mealType: string; date: string; log?: MealLog; draftItems?: MealDraftItem[]; onClose: () => void; onSaved: () => Promise<void> }) {
   const queryClient = useQueryClient();
   const userId = useAuthStore(state => state.user?.userId);
   const [draftOwner] = useState(userId);
@@ -366,11 +365,11 @@ function MealEditor({ open, mealType, date, log, draftItems, foods: initialFoods
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [searchPage, setSearchPage] = useState(0);
   useEffect(() => { const timer = window.setTimeout(() => { setDebouncedSearch(search); setSearchPage(0); }, 300); return () => window.clearTimeout(timer); }, [search]);
-  const foodSearch = useQuery({ queryKey: ['foods', 'search', debouncedSearch, searchPage], queryFn: () => searchNutritionFoods(debouncedSearch, searchPage), enabled: open });
+  const foodSearch = useQuery({ queryKey: ['foods', 'search', debouncedSearch, searchPage], queryFn: () => searchNutritionFoods(debouncedSearch, searchPage), enabled: open, staleTime: CATALOG_STALE_MS });
   const hydrateIds = [...new Set([...items, ...(recovery ?? [])].map(item => item.foodId))];
   const hydrated = useQueries({ queries: hydrateIds.map(id => ({ queryKey: ['foods', 'detail', id], queryFn: () => getNutritionFood(id), retry: false, enabled: open, staleTime: 60_000 })) });
   const photoSuggestions = useQueries({ queries: photoMatches.map(item => ({ queryKey: ['foods', 'photo-match', item.name], queryFn: () => searchNutritionFoods(item.name), enabled: open, staleTime: 60_000 })) });
-  const foods = [...new Map([...initialFoods, ...(foodSearch.data?.content ?? []), ...hydrated.flatMap(result => result.data ? [result.data] : []), ...photoSuggestions.flatMap(result => result.data?.content ?? [])].map(food => [food.id, food])).values()];
+  const foods = [...new Map([...loggedFoods(log), ...(foodSearch.data?.content ?? []), ...hydrated.flatMap(result => result.data ? [result.data] : []), ...photoSuggestions.flatMap(result => result.data?.content ?? [])].map(food => [food.id, food])).values()];
   const filteredFoods = foodSearch.data?.content ?? [];
   const unavailable = items.some(item => !foods.some(food => food.id === item.foodId));
   const selectedFoodIds = useMemo(() => new Set(items.map((item) => item.foodId)), [items]);
@@ -454,7 +453,7 @@ function MealEditor({ open, mealType, date, log, draftItems, foods: initialFoods
             onChange={(event) => setSearch(event.target.value)}
           />
           <div className="mt-3 grid max-h-[min(36dvh,16rem)] grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-2 overflow-y-auto overflow-x-hidden pr-1">
-            {filteredFoods.length === 0 ? (
+            {filteredFoods.length === 0 ? !foodSearch.isSuccess ? null : (
               <p className="col-span-full rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
                 Không tìm thấy món phù hợp.
               </p>
@@ -530,6 +529,18 @@ function MealEditor({ open, mealType, date, log, draftItems, foods: initialFoods
       </DialogContent>
     </Dialog>
   );
+}
+
+/** Foods of the meal being edited, as they were logged. Keeps a meal editable after a food was archived. */
+function loggedFoods(log?: MealLog): Food[] {
+  return (log?.items ?? []).map((item) => {
+    const servings = item.quantity || 1;
+    return {
+      id: item.foodId, name: item.foodName, unit: item.foodUnit ?? "phần", custom: false, active: false,
+      calories: item.calories / servings, protein: item.protein / servings, carbs: item.carbs / servings, fat: item.fat / servings,
+      servingSizeGrams: item.servingSizeGramsSnapshot, verified: item.foodVerified ?? undefined,
+    };
+  });
 }
 
 function factor(item: MealDraftItem, foods: Food[]) {

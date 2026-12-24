@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.*;
 
 public interface JournalPromptDisplayRepository extends JpaRepository<JournalPromptDisplay, String> {
+    @EntityGraph(attributePaths = {"prompt", "prompt.pack"})
     Optional<JournalPromptDisplay> findFirstByUserAndDisplayDateOrderByCreatedAtDesc(User user, LocalDate displayDate);
 
     @Query("select coalesce(max(d.cycleNumber), 1) from JournalPromptDisplay d where d.user = :user")

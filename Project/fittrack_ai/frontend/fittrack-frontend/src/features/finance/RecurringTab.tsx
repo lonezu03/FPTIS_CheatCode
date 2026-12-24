@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, InlineError, ListSkeleton } from "./FinanceParts";
-import { confirmRecurringLabel, formatDate, frequencyLabel, money, natureLabels, transactionTypeLabel } from "./finance-utils";
+import { confirmRecurringLabel, formatDate, frequencyLabel, isOverdue, money, natureLabels, transactionTypeLabel } from "./finance-utils";
 
 /** "Định kỳ" tab: reminders only; a real transaction is posted after the owner confirms. */
 export default function RecurringTab({ recurring, onAdd, onEdit, onConfirmPaid, onSnooze, onArchive }: {
@@ -50,6 +50,7 @@ export default function RecurringTab({ recurring, onAdd, onEdit, onConfirmPaid, 
                   {money.format(item.amount)} · hạn {formatDate(item.nextDueDate)} · {frequencyLabel(item.frequency)}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
+                  {isOverdue(item.nextDueDate) && <Badge variant="destructive">Quá hạn</Badge>}
                   <Badge variant="outline">{transactionTypeLabel(item.transactionType)}</Badge>
                   {item.expenseNature && <Badge variant="outline">{natureLabels[item.expenseNature]}</Badge>}
                 </div>

@@ -5,6 +5,8 @@ import com.fittrack.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -33,6 +35,17 @@ public interface MealLogRepository extends JpaRepository<MealLog, String> {
             LocalDate fromDate,
             LocalDate toDate
     );
+
+    @Query("""
+            select m.logDate as date, coalesce(sum(m.totalCalories), 0.0) as calories, coalesce(sum(m.totalProtein), 0.0) as protein
+            from MealLog m where m.user = :user group by m.logDate""")
+    List<DailyIntake> sumByDay(@Param("user") User user);
+
+    interface DailyIntake {
+        LocalDate getDate();
+        double getCalories();
+        double getProtein();
+    }
 
     Optional<MealLog> findByIdAndUser(String id, User user);
 

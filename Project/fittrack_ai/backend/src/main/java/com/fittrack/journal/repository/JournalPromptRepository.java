@@ -11,6 +11,14 @@ public interface JournalPromptRepository extends JpaRepository<JournalPrompt, St
     List<JournalPrompt> findByActiveTrueOrderByCreatedAtAsc();
     int countByPackAndActiveTrue(JournalPromptPack pack);
 
+    @Query("select p.pack.id as packId, count(p) as prompts from JournalPrompt p where p.active = true and p.pack is not null group by p.pack.id")
+    List<PackSize> countActiveByPack();
+
+    interface PackSize {
+        String getPackId();
+        long getPrompts();
+    }
+
     @Query("""
             select p from JournalPrompt p
             where p.active = true

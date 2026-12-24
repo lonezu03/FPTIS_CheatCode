@@ -10,16 +10,19 @@ import com.fittrack.nutrition.repository.MealLogRepository;
 import com.fittrack.nutrition.service.NutritionDayQualityService;
 import com.fittrack.user.entity.User;
 import com.fittrack.user.service.GoalCalculatorService;
-import com.fittrack.workout.entity.WorkoutSession;
 import com.fittrack.workout.repository.WorkoutSessionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.function.Predicate;
 
 @Service
 @RequiredArgsConstructor
@@ -31,15 +34,24 @@ public class AchievementService {
     private final GoalCalculatorService goalCalculatorService;
     private final NutritionDayQualityService dayQualityService;
 
+    @Transactional(readOnly = true)
     public AchievementSummaryResponse getSummary(User user) {
         LocalDate today = LocalDate.now();
         LocalDate weekStart = today.minusDays(6);
 
-        int mealStreak = calculateMealLoggingStreak(user, today);
-        int workoutStreak = calculateWorkoutStreak(user, today);
-        int proteinHitDays = calculateProteinHitDays(user, weekStart, today);
-        int bodyTrackingDays = calculateBodyTrackingDays(user, weekStart, today);
-        int workoutDays = calculateWorkoutDays(user, weekStart, today);
+        Diary diary = new Diary(user, today);
+        WorkoutDays workouts = new WorkoutDays(user, today);
+        List<LocalDate> week = weekStart.datesUntil(today.plusDays(1)).toList();
+
+        int mealStreak = streak(today, diary::complete);
+        int workoutStreak = streak(today, workouts::trained);
+        double proteinTarget = goalCalculatorService.calculateProtein(user);
+        int proteinHitDays = (int) week.stream()
+                .filter(date -> diary.complete(date) && diary.protein(date) >= proteinTarget).count();
+        int bodyTrackingDays = (int) bodyMeasurementRepository
+                .findByUserAndRecordDateBetweenOrderByRecordDateAsc(user, weekStart, today).stream()
+                .map(BodyMeasurement::getRecordDate).distinct().count();
+        int workoutDays = (int) week.stream().filter(workouts::trained).count();
 
         List<AchievementResponse> achievements = List.of(
                 achievement(
@@ -115,104 +127,62 @@ public class AchievementService {
     /** Số ngày nạp mỗi lần khi tính chuỗi, tránh một truy vấn cho từng ngày. */
     private static final int STREAK_WINDOW_DAYS = 60;
 
-    private int calculateMealLoggingStreak(User user, LocalDate today) {
-        int streak = 0;
-        LocalDate windowEnd = today;
+    /** Today only extends the streak: until it is logged, the streak of the previous days still stands. */
+    private static int streak(LocalDate today, Predicate<LocalDate> achieved) {
+        int streak = achieved.test(today) ? 1 : 0;
+        for (LocalDate cursor = today.minusDays(1); achieved.test(cursor); cursor = cursor.minusDays(1)) streak++;
+        return streak;
+    }
 
-        while (true) {
-            LocalDate windowStart = windowEnd.minusDays(STREAK_WINDOW_DAYS - 1);
-            Map<LocalDate, List<MealLog>> meals = mealsByDate(user, windowStart, windowEnd);
-            Map<LocalDate, NutritionDayStatus> explicit =
-                    dayQualityService.statuses(user, windowStart, windowEnd);
+    /** Diary of one user, loaded window by window so a streak never costs one query per day. */
+    private final class Diary {
+        private final User user;
+        private final Map<LocalDate, List<MealLog>> meals = new HashMap<>();
+        private final Map<LocalDate, NutritionDayStatus> explicit = new HashMap<>();
+        private LocalDate loadedFrom;
 
-            for (LocalDate cursor = windowEnd; !cursor.isBefore(windowStart); cursor = cursor.minusDays(1)) {
-                if (!dayQualityService.isComplete(dayQualityService.resolve(cursor, explicit, meals))) {
-                    return streak;
-                }
-                streak++;
-            }
-            windowEnd = windowStart.minusDays(1);
+        Diary(User user, LocalDate today) {
+            this.user = user;
+            load(today);
         }
-    }
 
-    private int calculateWorkoutStreak(User user, LocalDate today) {
-        int streak = 0;
-        LocalDate windowEnd = today;
-
-        while (true) {
-            LocalDate windowStart = windowEnd.minusDays(STREAK_WINDOW_DAYS - 1);
-            Set<LocalDate> workoutDates = workoutSessionRepository
-                    .findByUserAndSessionDateBetweenOrderBySessionDateAsc(user, windowStart, windowEnd)
-                    .stream()
-                    .map(WorkoutSession::getSessionDate)
-                    .collect(Collectors.toSet());
-
-            for (LocalDate cursor = windowEnd; !cursor.isBefore(windowStart); cursor = cursor.minusDays(1)) {
-                if (!workoutDates.contains(cursor)) {
-                    return streak;
-                }
-                streak++;
-            }
-            windowEnd = windowStart.minusDays(1);
+        private void load(LocalDate end) {
+            loadedFrom = end.minusDays(STREAK_WINDOW_DAYS - 1);
+            mealLogRepository.findByUserAndLogDateBetweenOrderByLogDateAsc(user, loadedFrom, end)
+                    .forEach(meal -> meals.computeIfAbsent(meal.getLogDate(), date -> new ArrayList<>()).add(meal));
+            explicit.putAll(dayQualityService.statuses(user, loadedFrom, end));
         }
-    }
 
-    private Map<LocalDate, List<MealLog>> mealsByDate(User user, LocalDate from, LocalDate to) {
-        return mealLogRepository.findByUserAndLogDateBetweenOrderByLogDateAsc(user, from, to)
-                .stream()
-                .collect(Collectors.groupingBy(MealLog::getLogDate));
-    }
+        boolean complete(LocalDate date) {
+            if (date.isBefore(loadedFrom)) load(date);
+            return dayQualityService.isComplete(dayQualityService.resolve(date, explicit, meals));
+        }
 
-    private int calculateWorkoutDays(User user, LocalDate fromDate, LocalDate toDate) {
-        List<WorkoutSession> sessions =
-                workoutSessionRepository.findByUserAndSessionDateBetweenOrderBySessionDateAsc(
-                        user,
-                        fromDate,
-                        toDate
-                );
-
-        return (int) sessions.stream()
-                .map(WorkoutSession::getSessionDate)
-                .distinct()
-                .count();
-    }
-
-    private int calculateBodyTrackingDays(User user, LocalDate fromDate, LocalDate toDate) {
-        List<BodyMeasurement> measurements =
-                bodyMeasurementRepository.findByUserAndRecordDateBetweenOrderByRecordDateAsc(
-                        user,
-                        fromDate,
-                        toDate
-                );
-
-        return (int) measurements.stream()
-                .map(BodyMeasurement::getRecordDate)
-                .distinct()
-                .count();
-    }
-
-    private int calculateProteinHitDays(User user, LocalDate fromDate, LocalDate toDate) {
-        double proteinTarget = goalCalculatorService.calculateProtein(user);
-
-        Map<LocalDate, List<MealLog>> meals = mealsByDate(user, fromDate, toDate);
-        Map<LocalDate, NutritionDayStatus> explicit = dayQualityService.statuses(user, fromDate, toDate);
-
-        int hitDays = 0;
-        for (LocalDate cursor = fromDate; !cursor.isAfter(toDate); cursor = cursor.plusDays(1)) {
-            if (!dayQualityService.isComplete(dayQualityService.resolve(cursor, explicit, meals))) {
-                continue;
-            }
-
-            double protein = meals.getOrDefault(cursor, List.of()).stream()
+        double protein(LocalDate date) {
+            return meals.getOrDefault(date, List.of()).stream()
                     .mapToDouble(log -> log.getTotalProtein() == null ? 0 : log.getTotalProtein())
                     .sum();
+        }
+    }
 
-            if (protein >= proteinTarget) {
-                hitDays++;
-            }
+    private final class WorkoutDays {
+        private final User user;
+        private final Set<LocalDate> dates = new HashSet<>();
+        private LocalDate loadedFrom;
+
+        WorkoutDays(User user, LocalDate today) {
+            this.user = user;
+            load(today);
         }
 
-        return hitDays;
+        private void load(LocalDate end) {
+            loadedFrom = end.minusDays(STREAK_WINDOW_DAYS - 1);
+            dates.addAll(workoutSessionRepository.findSessionDates(user, loadedFrom, end));
+        }
+
+        boolean trained(LocalDate date) {
+            if (date.isBefore(loadedFrom)) load(date);
+            return dates.contains(date);
+        }
     }
 }
-

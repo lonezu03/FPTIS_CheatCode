@@ -78,7 +78,7 @@ class HealthSummaryServiceTest {
                 )).thenReturn(List.of());
         when(dayQualityService.statuses(any(User.class), any(LocalDate.class), any(LocalDate.class)))
                 .thenReturn(java.util.Map.of());
-        when(waterLogRepository.findByUserAndLoggedAtBetweenOrderByLoggedAtDesc(
+        when(waterLogRepository.findByUserAndLoggedAtGreaterThanEqualAndLoggedAtLessThanOrderByLoggedAtDesc(
                 any(User.class), any(java.time.LocalDateTime.class), any(java.time.LocalDateTime.class)
         )).thenReturn(List.of());
 

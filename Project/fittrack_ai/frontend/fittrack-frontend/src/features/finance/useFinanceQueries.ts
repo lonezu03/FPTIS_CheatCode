@@ -21,6 +21,7 @@ import { getApiErrorMessage } from "@/lib/format";
 import { TRANSACTION_PAGE_SIZE, endOfMonth, isFinanceQueryKey, monthDate } from "./finance-utils";
 
 type TransactionFilters = {
+  tab: string;
   page: number;
   search: string;
   typeFilter: string;
@@ -30,7 +31,7 @@ type TransactionFilters = {
 
 /** Every finance read used by the screen. Query keys are shared with quick add and the dashboard. */
 export function useFinanceData(month: string, filters: TransactionFilters) {
-  const { page, search, typeFilter, accountFilter, categoryFilter } = filters;
+  const { tab, page, search, typeFilter, accountFilter, categoryFilter } = filters;
   const selectedMonth = monthDate(month);
   const dashboard = useQuery({
     queryKey: ["finance-dashboard", month],
@@ -41,11 +42,14 @@ export function useFinanceData(month: string, filters: TransactionFilters) {
   const budgets = useQuery({
     queryKey: ["finance-budgets", month],
     queryFn: () => getFinanceBudgets(selectedMonth),
+    // The overview already gets its budgets and upcoming items from the dashboard response.
+    enabled: tab === "budgets",
   });
-  const recurring = useQuery({ queryKey: ["finance-recurring"], queryFn: getFinanceRecurring });
+  const recurring = useQuery({ queryKey: ["finance-recurring"], queryFn: getFinanceRecurring, enabled: tab === "recurring" });
   const report = useQuery({
     queryKey: ["finance-report", month],
     queryFn: () => getFinanceReport(selectedMonth),
+    enabled: tab === "overview",
   });
   const transactions = useQuery({
     queryKey: ["finance-transactions", month, page, search, typeFilter, accountFilter, categoryFilter],

@@ -30,6 +30,11 @@ spring:
       hibernate:
         format_sql: false
         default_batch_fetch_size: ${JPA_BATCH_FETCH_SIZE:64}
+        # Ids are generated in the app, so a meal with 6 foods is written in one round trip instead of 6.
+        order_inserts: true
+        order_updates: true
+        jdbc:
+          batch_size: ${JPA_JDBC_BATCH_SIZE:30}
     open-in-view: false
 
   flyway:

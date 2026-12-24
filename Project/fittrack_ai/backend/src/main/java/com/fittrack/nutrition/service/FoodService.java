@@ -13,6 +13,7 @@ import com.fittrack.lunch.service.LunchNotificationService;
 import com.fittrack.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.PageRequest;
 import com.fittrack.common.dto.PageResponse;
 
@@ -22,6 +23,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class FoodService {
 
     private final FoodRepository foodRepository;
@@ -52,6 +54,7 @@ public class FoodService {
                 .filter(value -> showInactive || "APPROVED".equals(value.getApprovalStatus())).toList());
     }
 
+    @Transactional
     public FoodResponse create(CreateFoodRequest request) {
         Food food = Food.builder()
                 .name(request.getName())
@@ -99,6 +102,7 @@ public class FoodService {
         return PageResponse.from(result);
     }
 
+    @Transactional
     public FoodResponse createSuggestion(
             User user,
             CreateFoodRequest request
@@ -148,6 +152,7 @@ public class FoodService {
         );
     }
 
+    @Transactional
     public FoodResponse review(
             String id,
             CatalogReviewRequest request
@@ -184,9 +189,10 @@ public class FoodService {
         return nutritionMapper.toFoodResponse(saved);
     }
 
+    @Transactional
     public FoodResponse update(String id, UpdateFoodRequest request) {
         Food food = foodRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Food not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thực phẩm"));
 
         food.setName(request.getName());
         food.setCalories(defaultZero(request.getCalories()));
@@ -230,18 +236,20 @@ public class FoodService {
         return nutritionMapper.toFoodResponse(saved);
     }
 
+    @Transactional
     public void softDelete(String id) {
         Food food = foodRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Food not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thực phẩm"));
 
         food.setActive(false);
 
         foodRepository.save(food);
     }
 
+    @Transactional
     public FoodResponse restore(String id) {
         Food food = foodRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Food not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thực phẩm"));
 
         if (!"APPROVED".equals(food.getApprovalStatus())) throw new IllegalArgumentException("Chỉ khôi phục thực phẩm đã được duyệt");
         food.setActive(true);

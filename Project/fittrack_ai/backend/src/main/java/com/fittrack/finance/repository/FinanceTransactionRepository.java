@@ -9,6 +9,11 @@ public interface FinanceTransactionRepository extends JpaRepository<FinanceTrans
     @org.springframework.data.jpa.repository.Query("select count(t)>0 from FinanceTransaction t left join t.destinationAccount destination where t.user=:user and (t.account.id=:accountId or destination.id=:accountId)")
     boolean hasAccountHistory(@org.springframework.data.repository.query.Param("user") User user,@org.springframework.data.repository.query.Param("accountId") String accountId);
     Optional<FinanceTransaction> findByIdAndUser(String id, User user);
-    List<FinanceTransaction> findByUserAndOccurredAtBetweenAndStatus(User user, LocalDateTime from, LocalDateTime to, String status);
-    List<FinanceTransaction> findByUserAndStatus(User user, String status);
+    /** Posted transactions of [from, to): midnight of the next month belongs to the next month only. */
+    @org.springframework.data.jpa.repository.Query("""
+            select t from FinanceTransaction t join fetch t.account left join fetch t.destinationAccount left join fetch t.category
+            where t.user=:user and t.status='POSTED' and t.occurredAt>=:from and t.occurredAt<:to""")
+    List<FinanceTransaction> findPosted(@org.springframework.data.repository.query.Param("user") User user,
+                                        @org.springframework.data.repository.query.Param("from") LocalDateTime from,
+                                        @org.springframework.data.repository.query.Param("to") LocalDateTime to);
 }

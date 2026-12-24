@@ -16,11 +16,13 @@ import com.fittrack.schedule.service.ScheduleService;
 import com.fittrack.schedule.dto.ScheduleDtos.CalendarEntryResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -37,6 +39,7 @@ public class DashboardService {
     private final GoalCalculatorService goalCalculatorService;
     private final ScheduleService scheduleService;
 
+    @Transactional(readOnly = true)
     public DashboardTodayResponse getTodayDashboard(User user) {
         LocalDate today = LocalDate.now(BUSINESS_ZONE);
         boolean admin = "ADMIN".equalsIgnoreCase(user.getRole());
@@ -81,9 +84,11 @@ public class DashboardService {
         List<CalendarEntryResponse> calendar = canTodo || canSchedule
                 ? scheduleService.getCalendar(user, today.atStartOfDay(), today.plusDays(1).atStartOfDay())
                 : List.of();
-        List<DashboardAgendaItemResponse> agenda = calendar.stream()
+        List<CalendarEntryResponse> visible = calendar.stream()
                 .filter(item -> ("TODO".equals(item.sourceType()) && canTodo)
                         || ("EVENT".equals(item.sourceType()) && canSchedule))
+                .toList();
+        List<DashboardAgendaItemResponse> agenda = visible.stream()
                 .limit(8)
                 .map(item -> DashboardAgendaItemResponse.builder()
                         .sourceType(item.sourceType())
@@ -95,15 +100,16 @@ public class DashboardService {
                         .endAt(item.endAt())
                         .build())
                 .toList();
-        int openTodos = (int) agenda.stream()
-                .filter(item -> "TODO".equals(item.getSourceType()))
-                .filter(item -> !"DONE".equals(item.getStatus()))
+        // Counted on the whole day: the agenda below shows only its first items.
+        int openTodos = (int) visible.stream()
+                .filter(item -> "TODO".equals(item.sourceType()))
+                .filter(item -> !"DONE".equals(item.status()))
                 .count();
-        int scheduleCount = (int) agenda.stream()
-                .filter(item -> "EVENT".equals(item.getSourceType())).count();
+        int scheduleCount = (int) visible.stream()
+                .filter(item -> "EVENT".equals(item.sourceType())).count();
         String coachInsight = canHealth || canFitness || canTodo
                 ? coachInsight(
-                        user, totalCalories, totalProtein, targetCalories, targetProtein,
+                        canHealth, canFitness, totalCalories, totalProtein, targetCalories, targetProtein,
                         workouts.size(), openTodos
                 )
                 : null;
@@ -147,35 +153,22 @@ public class DashboardService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
     public DashboardProgressResponse getProgress(User user) {
         List<BodyMeasurement> measurements =
                 bodyMeasurementRepository.findByUserOrderByRecordDateAsc(user);
 
-        List<MealLog> meals = mealLogRepository.findByUserOrderByLogDateDesc(user);
+        Map<LocalDate, Double> caloriesByDate = new HashMap<>();
+        Map<LocalDate, Double> proteinByDate = new HashMap<>();
+        for (MealLogRepository.DailyIntake day : mealLogRepository.sumByDay(user)) {
+            caloriesByDate.put(day.getDate(), day.getCalories());
+            proteinByDate.put(day.getDate(), day.getProtein());
+        }
 
-        List<WorkoutSession> workouts =
-                workoutSessionRepository.findByUserOrderBySessionDateDesc(user);
-
-        Map<LocalDate, Double> caloriesByDate = meals.stream()
-                .collect(Collectors.groupingBy(
-                        MealLog::getLogDate,
-                        Collectors.summingDouble(meal ->
-                                meal.getTotalCalories() == null ? 0 : meal.getTotalCalories()
-                        )
-                ));
-
-        Map<LocalDate, Double> proteinByDate = meals.stream()
-                .collect(Collectors.groupingBy(
-                        MealLog::getLogDate,
-                        Collectors.summingDouble(meal ->
-                                meal.getTotalProtein() == null ? 0 : meal.getTotalProtein()
-                        )
-                ));
-
-        Map<LocalDate, Long> workoutCountByDate = workouts.stream()
-                .collect(Collectors.groupingBy(
-                        WorkoutSession::getSessionDate,
-                        Collectors.counting()
+        Map<LocalDate, Long> workoutCountByDate = workoutSessionRepository.countByDay(user).stream()
+                .collect(Collectors.toMap(
+                        WorkoutSessionRepository.DailySessions::getDate,
+                        WorkoutSessionRepository.DailySessions::getSessions
                 ));
 
         Map<LocalDate, BodyMeasurement> measurementByDate = measurements.stream()
@@ -223,7 +216,8 @@ public class DashboardService {
     }
 
     private String coachInsight(
-            User user,
+            boolean canHealth,
+            boolean canFitness,
             double calories,
             double protein,
             double targetCalories,
@@ -231,14 +225,14 @@ public class DashboardService {
             int workouts,
             int openTodos
     ) {
-        if (Boolean.TRUE.equals(user.getHealthEnabled()) && protein < targetProtein * 0.75) {
+        if (canHealth && protein < targetProtein * 0.75) {
             return "Bạn còn thiếu khoảng " + Math.max(0, Math.round(targetProtein - protein))
                     + " g protein hôm nay. Ưu tiên một nguồn đạm phù hợp trong bữa tiếp theo.";
         }
-        if (Boolean.TRUE.equals(user.getHealthEnabled()) && calories > targetCalories * 1.1) {
+        if (canHealth && calories > targetCalories * 1.1) {
             return "Năng lượng hôm nay đã vượt mục tiêu. Hãy ghi đầy đủ rồi đánh giá theo xu hướng tuần, không cần bù trừ cực đoan.";
         }
-        if (Boolean.TRUE.equals(user.getFitnessEnabled()) && workouts == 0) {
+        if (canFitness && workouts == 0) {
             return "Hôm nay chưa có buổi tập. Bạn có thể mở Workout để xem mức tạ và reps FitTrack đề xuất.";
         }
         if (openTodos > 0) {

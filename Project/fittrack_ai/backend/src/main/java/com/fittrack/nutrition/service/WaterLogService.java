@@ -50,7 +50,7 @@ public class WaterLogService {
     }
 
     private List<WaterLog> entities(User user, LocalDate date) {
-        return repository.findByUserAndLoggedAtBetweenOrderByLoggedAtDesc(
+        return repository.findByUserAndLoggedAtGreaterThanEqualAndLoggedAtLessThanOrderByLoggedAtDesc(
                 user,
                 date.atStartOfDay(),
                 date.plusDays(1).atStartOfDay()

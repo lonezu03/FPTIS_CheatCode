@@ -64,6 +64,11 @@ export function isDateTimeValue(value: string | null | undefined): value is stri
   return typeof value === "string" && DATE_TIME_PATTERN.test(value);
 }
 
+/** Due before today in Vietnam. A recurring item stays overdue until its payment is confirmed. */
+export function isOverdue(dueDate: string, now = new Date()): boolean {
+  return dueDate < new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(now);
+}
+
 // ---- Saved view (filters + tab) -------------------------------------------------
 
 export type FinanceView = { month: string; search: string; type: string; account: string; category: string; tab: string };

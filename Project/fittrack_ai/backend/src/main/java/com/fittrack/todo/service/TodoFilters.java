@@ -2,6 +2,9 @@ package com.fittrack.todo.service;
 
 import com.fittrack.todo.entity.Todo;
 import com.fittrack.user.entity.User;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.springframework.data.jpa.domain.Specification;
 import java.time.LocalDateTime;
 import java.text.Normalizer;
@@ -58,7 +61,7 @@ public final class TodoFilters {
                                                Todo.TodoStatus status, String search, LocalDateTime now) {
         String keyword = normalize(search);
         return (root, query, cb) -> {
-            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            var predicates = new java.util.ArrayList<Predicate>();
             predicates.add(cb.equal(root.get("user"), user));
             if (category != null && !category.isBlank()) {
                 predicates.add(cb.equal(root.get("category"), Todo.TodoCategory.valueOf(category.toUpperCase(Locale.ROOT))));
@@ -70,24 +73,28 @@ public final class TodoFilters {
                         cb.literal(ACCENTED), cb.literal(PLAIN));
                 predicates.add(cb.like(cb.lower(title), "%" + escapeLike(keyword) + "%", '\\'));
             }
-            var active = root.get("status").in(Todo.TodoStatus.OPEN, Todo.TodoStatus.IN_PROGRESS);
-            var date = cb.<LocalDateTime>coalesce(root.get("startAt"), root.get("dueAt"));
-            var day = now.toLocalDate().atStartOfDay();
-            var tomorrow = day.plusDays(1);
-            switch (view == null ? "ALL" : view.toUpperCase(Locale.ROOT)) {
-                case "TODAY" -> predicates.add(cb.or(
-                        cb.and(cb.greaterThanOrEqualTo(date, day), cb.lessThan(date, tomorrow)),
-                        cb.and(active, cb.lessThan(date, day)),
-                        cb.and(cb.equal(root.get("status"), Todo.TodoStatus.DONE),
-                                cb.greaterThanOrEqualTo(root.get("completedAt"), day),
-                                cb.lessThan(root.get("completedAt"), tomorrow))));
-                case "ACTIVE" -> predicates.add(active);
-                case "OVERDUE" -> predicates.add(cb.and(active, cb.lessThan(root.get("dueAt"), now)));
-                case "UPCOMING" -> predicates.add(cb.and(active, cb.greaterThanOrEqualTo(date, tomorrow)));
-                case "ALL" -> { }
-                default -> throw new IllegalArgumentException("Chế độ xem công việc không hợp lệ");
-            }
-            return cb.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
+            predicates.add(inView(view, root, cb, now));
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+    }
+
+    static Predicate inView(String view, Root<Todo> root, CriteriaBuilder cb, LocalDateTime now) {
+        var active = root.get("status").in(Todo.TodoStatus.OPEN, Todo.TodoStatus.IN_PROGRESS);
+        var date = cb.<LocalDateTime>coalesce(root.get("startAt"), root.get("dueAt"));
+        var day = now.toLocalDate().atStartOfDay();
+        var tomorrow = day.plusDays(1);
+        return switch (view == null ? "ALL" : view.toUpperCase(Locale.ROOT)) {
+            case "TODAY" -> cb.or(
+                    cb.and(cb.greaterThanOrEqualTo(date, day), cb.lessThan(date, tomorrow)),
+                    cb.and(active, cb.lessThan(date, day)),
+                    cb.and(cb.equal(root.get("status"), Todo.TodoStatus.DONE),
+                            cb.greaterThanOrEqualTo(root.get("completedAt"), day),
+                            cb.lessThan(root.get("completedAt"), tomorrow)));
+            case "ACTIVE" -> active;
+            case "OVERDUE" -> cb.and(active, cb.lessThan(root.get("dueAt"), now));
+            case "UPCOMING" -> cb.and(active, cb.greaterThanOrEqualTo(date, tomorrow));
+            case "ALL" -> cb.conjunction();
+            default -> throw new IllegalArgumentException("Chế độ xem công việc không hợp lệ");
         };
     }
 }

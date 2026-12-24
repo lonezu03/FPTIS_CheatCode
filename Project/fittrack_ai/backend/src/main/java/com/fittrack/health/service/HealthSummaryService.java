@@ -5,6 +5,7 @@ import com.fittrack.bodytracking.repository.BodyMeasurementRepository;
 import com.fittrack.health.dto.HealthDtos.HealthSummaryResponse;
 import com.fittrack.health.dto.HealthDtos.HealthScoreBreakdown;
 import com.fittrack.health.dto.HealthDtos.NutrientMetric;
+import com.fittrack.nutrition.entity.Food;
 import com.fittrack.nutrition.entity.MealItem;
 import com.fittrack.nutrition.entity.MealLog;
 import com.fittrack.nutrition.repository.MealLogRepository;
@@ -86,7 +87,7 @@ public class HealthSummaryService {
         double targetCalories = goalCalculatorService.calculateTargetCalories(user);
         double macroCoverage = completeDays == 0 ? 0 : 100;
         List<WaterLog> includedWaterLogs = waterLogRepository
-                .findByUserAndLoggedAtBetweenOrderByLoggedAtDesc(
+                .findByUserAndLoggedAtGreaterThanEqualAndLoggedAtLessThanOrderByLoggedAtDesc(
                         user, from.atStartOfDay(), to.plusDays(1).atStartOfDay()
                 ).stream()
                 .filter(log -> completeDates.contains(log.getLoggedAt().toLocalDate()))
@@ -109,19 +110,19 @@ public class HealthSummaryService {
                 metric("fat", "Chất béo", sum(includedMeals, MealLog::getTotalFat) / divisor,
                         goalCalculatorService.calculateFat(user), "g", false, macroCoverage),
                 metric("fiber", "Chất xơ", sumItems(mealItems, MealItem::getFiber) / divisor,
-                        fiberTarget(user), "g", false, coverage(mealItems, item -> item.getFood().getFiber())),
+                        fiberTarget(user), "g", false, coverage(mealItems, MealItem::getFiber, Food::getFiber)),
                 metric("sugar", "Đường", sumItems(mealItems, MealItem::getSugar) / divisor,
-                        Math.max(25, targetCalories * 0.10 / 4), "g", true, coverage(mealItems, item -> item.getFood().getSugar())),
+                        Math.max(25, targetCalories * 0.10 / 4), "g", true, coverage(mealItems, MealItem::getSugar, Food::getSugar)),
                 metric("sodium", "Natri", sumItems(mealItems, MealItem::getSodium) / divisor,
-                        2300, "mg", true, coverage(mealItems, item -> item.getFood().getSodium())),
+                        2300, "mg", true, coverage(mealItems, MealItem::getSodium, Food::getSodium)),
                 metric("potassium", "Kali", sumItems(mealItems, MealItem::getPotassium) / divisor,
-                        isFemale(user) ? 2600 : 3400, "mg", false, coverage(mealItems, item -> item.getFood().getPotassium())),
+                        isFemale(user) ? 2600 : 3400, "mg", false, coverage(mealItems, MealItem::getPotassium, Food::getPotassium)),
                 metric("calcium", "Canxi", sumItems(mealItems, MealItem::getCalcium) / divisor,
-                        calciumTarget(user), "mg", false, coverage(mealItems, item -> item.getFood().getCalcium())),
+                        calciumTarget(user), "mg", false, coverage(mealItems, MealItem::getCalcium, Food::getCalcium)),
                 metric("iron", "Sắt", sumItems(mealItems, MealItem::getIron) / divisor,
-                        ironTarget(user), "mg", false, coverage(mealItems, item -> item.getFood().getIron())),
+                        ironTarget(user), "mg", false, coverage(mealItems, MealItem::getIron, Food::getIron)),
                 metric("vitaminC", "Vitamin C", sumItems(mealItems, MealItem::getVitaminC) / divisor,
-                        isFemale(user) ? 75 : 90, "mg", false, coverage(mealItems, item -> item.getFood().getVitaminC())),
+                        isFemale(user) ? 75 : 90, "mg", false, coverage(mealItems, MealItem::getVitaminC, Food::getVitaminC)),
                 metric("water", "Nước", (sumItems(mealItems, MealItem::getWater) + waterFromLogs) / divisor,
                         waterTarget(user), "ml", false, waterCoverage)
         );
@@ -144,7 +145,8 @@ public class HealthSummaryService {
                 .mapToInt(Integer::intValue)
                 .sum();
 
-        List<String> insights = buildInsights(completeDays, days, activeDays, nutrients, bmi);
+        double activeDaysPerWeek = activeDays * 7.0 / days;
+        List<String> insights = buildInsights(completeDays, days, activeDaysPerWeek, nutrients, bmi);
         int nutritionScore = (int) Math.round(nutrients.stream()
                 .filter(item -> !item.key().equals("sugar") && !item.key().equals("sodium"))
                 .filter(item -> item.coveragePercent() >= 80)
@@ -152,7 +154,7 @@ public class HealthSummaryService {
                 .mapToDouble(item -> Math.min(100, item.progressPercent()))
                 .average()
                 .orElse(0));
-        int activityScore = Math.min(100, activeDays * 25);
+        int activityScore = (int) Math.round(Math.min(100, activeDaysPerWeek * 25));
         int trackingScore = Math.min(100, completeDays * 100 / Math.max(1, days));
         int overallScore = (int) Math.round(
                 nutritionScore * 0.55 + activityScore * 0.30 + trackingScore * 0.15
@@ -212,7 +214,7 @@ public class HealthSummaryService {
     private List<String> buildInsights(
             int trackedDays,
             int periodDays,
-            int activeDays,
+            double activeDaysPerWeek,
             List<NutrientMetric> nutrients,
             double bmi
     ) {
@@ -220,7 +222,7 @@ public class HealthSummaryService {
         if (trackedDays < Math.min(7, periodDays)) {
             insights.add("Hãy ghi nhật ký ăn uống đều đặn hơn để báo cáo chính xác.");
         }
-        if (activeDays < 3) {
+        if (activeDaysPerWeek < 3) {
             insights.add("Bạn nên vận động ít nhất 3 ngày mỗi tuần nếu tình trạng sức khỏe cho phép.");
         }
         nutrients.stream()
@@ -278,10 +280,15 @@ public class HealthSummaryService {
 
     private double coverage(
             List<MealItem> items,
-            java.util.function.Function<MealItem, Double> getter
+            java.util.function.Function<MealItem, Double> logged,
+            java.util.function.Function<Food, Double> catalog
     ) {
         if (items.isEmpty()) return 0;
-        long available = items.stream().map(getter).filter(java.util.Objects::nonNull).count();
+        // The logged value is what gets averaged. Old meals stored 0 for unknown, which the catalog still reveals.
+        long available = items.stream().filter(item -> {
+            Double value = logged.apply(item);
+            return value != null && (value != 0 || catalog.apply(item.getFood()) != null);
+        }).count();
         return available * 100.0 / items.size();
     }
 

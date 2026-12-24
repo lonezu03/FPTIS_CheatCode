@@ -13,6 +13,7 @@ import com.fittrack.lunch.service.LunchNotificationService;
 import com.fittrack.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.PageRequest;
 import com.fittrack.common.dto.PageResponse;
 
@@ -22,6 +23,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ExerciseService {
 
     private final ExerciseRepository exerciseRepository;
@@ -56,6 +58,7 @@ public class ExerciseService {
                 .filter(value -> showInactive || "APPROVED".equals(value.getApprovalStatus())).toList());
     }
 
+    @Transactional
     public ExerciseResponse create(CreateExerciseRequest request) {
         Exercise exercise = Exercise.builder()
                 .name(request.getName())
@@ -95,6 +98,7 @@ public class ExerciseService {
         return PageResponse.from(result);
     }
 
+    @Transactional
     public ExerciseResponse createSuggestion(
             User user,
             CreateExerciseRequest request
@@ -129,6 +133,7 @@ public class ExerciseService {
         );
     }
 
+    @Transactional
     public ExerciseResponse review(
             String id,
             CatalogReviewRequest request
@@ -165,9 +170,10 @@ public class ExerciseService {
         return workoutMapper.toExerciseResponse(saved);
     }
 
+    @Transactional
     public ExerciseResponse update(String id, UpdateExerciseRequest request) {
         Exercise exercise = exerciseRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Exercise not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài tập"));
 
         exercise.setName(request.getName());
         exercise.setMuscleGroup(com.fittrack.common.catalog.CatalogText.muscle(request.getMuscleGroup()));
@@ -186,18 +192,20 @@ public class ExerciseService {
         return workoutMapper.toExerciseResponse(saved);
     }
 
+    @Transactional
     public void softDelete(String id) {
         Exercise exercise = exerciseRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Exercise not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài tập"));
 
         exercise.setActive(false);
 
         exerciseRepository.save(exercise);
     }
 
+    @Transactional
     public ExerciseResponse restore(String id) {
         Exercise exercise = exerciseRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Exercise not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài tập"));
 
         if (!"APPROVED".equals(exercise.getApprovalStatus())) throw new IllegalArgumentException("Chỉ khôi phục bài tập đã được duyệt");
         exercise.setActive(true);

@@ -20,6 +20,7 @@ import {
   transactionFormFromTemplate,
   type FinanceView,
   type TransactionForm,
+  isOverdue,
 } from "./finance-utils";
 
 const account = (id: string, active = true): FinanceAccount =>
@@ -129,6 +130,14 @@ describe("recent items", () => {
   it("puts recently used accounts first and hides archived ones", () => {
     const sorted = sortAccountsByRecent([account("a1"), account("a2"), account("a3", false), account("a4")], ["a4", "a2"]);
     expect(sorted.map((item) => item.id)).toEqual(["a4", "a2", "a1"]);
+  });
+});
+
+describe("isOverdue", () => {
+  it("tính theo ngày Việt Nam, hạn hôm nay chưa phải quá hạn", () => {
+    const now = new Date("2026-12-23T18:00:00Z"); // 01:00 ngày 24/12 tại Việt Nam
+    expect(isOverdue("2026-12-23", now)).toBe(true);
+    expect(isOverdue("2026-12-24", now)).toBe(false);
   });
 });
 

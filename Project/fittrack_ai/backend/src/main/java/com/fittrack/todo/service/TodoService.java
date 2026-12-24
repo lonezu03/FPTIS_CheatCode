@@ -40,6 +40,7 @@ public class TodoService {
     private final TodoRepository repository;
     private final TodoReminderEntryRepository reminderRepository;
     private final LunchNotificationService notificationService;
+    private final TodoPlannerCounter plannerCounter;
 
     @Value("${app.scheduler.internal-enabled:true}")
     private boolean internalSchedulerEnabled;
@@ -67,12 +68,7 @@ public class TodoService {
                         org.springframework.data.domain.Sort.by("dueAt").ascending().and(
                                 org.springframework.data.domain.Sort.by("createdAt").descending()).and(
                                 org.springframework.data.domain.Sort.by("id").ascending())));
-        var counts = new PlannerCounts(
-                repository.count(TodoFilters.matching(user, "TODAY", category, status, search, now)),
-                repository.count(TodoFilters.matching(user, "OVERDUE", category, status, search, now)),
-                repository.count(TodoFilters.matching(user, "UPCOMING", category, status, search, now)),
-                repository.count(TodoFilters.matching(user, "ALL", category, Todo.TodoStatus.DONE, search, now)),
-                repository.count(TodoFilters.matching(user, "ALL", category, status, search, now)));
+        var counts = plannerCounter.count(user, category, status, search, now);
         return new PlannerPage(result.getContent().stream().map(this::toResponse).toList(),
                 result.getTotalElements(), result.getTotalPages(), result.getNumber(), result.getSize(), counts);
     }

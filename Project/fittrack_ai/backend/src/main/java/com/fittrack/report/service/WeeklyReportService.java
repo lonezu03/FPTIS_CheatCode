@@ -14,6 +14,7 @@ import com.fittrack.workout.entity.WorkoutSession;
 import com.fittrack.workout.repository.WorkoutSessionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -22,6 +23,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class WeeklyReportService {
+    private static final int MAX_PERIOD_DAYS = 370;
 
     private final MealLogRepository mealLogRepository;
     private final WorkoutSessionRepository workoutSessionRepository;
@@ -29,9 +31,13 @@ public class WeeklyReportService {
     private final GoalCalculatorService goalCalculatorService;
     private final NutritionDayQualityService dayQualityService;
 
+    @Transactional(readOnly = true)
     public WeeklyReportResponse getWeeklyReport(User user, LocalDate fromDate, LocalDate toDate) {
         LocalDate end = toDate == null ? LocalDate.now() : toDate;
         LocalDate start = fromDate == null ? end.minusDays(6) : fromDate;
+        if (start.isAfter(end) || start.isBefore(end.minusDays(MAX_PERIOD_DAYS))) {
+            throw new IllegalArgumentException("Khoảng thời gian báo cáo không hợp lệ hoặc dài hơn " + MAX_PERIOD_DAYS + " ngày");
+        }
 
         List<MealLog> meals =
                 mealLogRepository.findByUserAndLogDateBetweenOrderByLogDateAsc(user, start, end);

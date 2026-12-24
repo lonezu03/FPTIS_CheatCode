@@ -49,10 +49,14 @@ public class JournalService {
 
     @Transactional
     public TodayResponse today(User principal) {
-        User user = lockedUser(principal);
         LocalDate today = LocalDate.now(ZONE);
-        JournalPromptDisplay display = displays.findFirstByUserAndDisplayDateOrderByCreatedAtDesc(user, today)
-                .orElseGet(() -> assign(user, today, null));
+        // Reading today's prompt needs no lock; only the first visit of the day assigns one.
+        JournalPromptDisplay display = displays.findFirstByUserAndDisplayDateOrderByCreatedAtDesc(principal, today)
+                .orElseGet(() -> {
+                    User user = lockedUser(principal);
+                    return displays.findFirstByUserAndDisplayDateOrderByCreatedAtDesc(user, today)
+                            .orElseGet(() -> assign(user, today, null));
+                });
         return todayResponse(display);
     }
 
@@ -175,10 +179,10 @@ public class JournalService {
     public List<String> tagNames(User user){return tags.findByUserOrderByNameAsc(user).stream().map(JournalTag::getName).toList();}
 
     @Transactional(readOnly=true)
-    public List<PackResponse> packList(User user){Set<String> ids=follows.findByUser(user).stream().map(f->f.getPack().getId()).collect(java.util.stream.Collectors.toSet());return packs.findByActiveTrueOrderBySortOrderAscNameAsc().stream().map(p->packResponse(p,ids.contains(p.getId()))).toList();}
+    public List<PackResponse> packList(User user){Set<String> ids=follows.findByUser(user).stream().map(f->f.getPack().getId()).collect(java.util.stream.Collectors.toSet());Map<String,Integer> sizes=packSizes();return packs.findByActiveTrueOrderBySortOrderAscNameAsc().stream().map(p->packResponse(p,ids.contains(p.getId()),sizes.getOrDefault(p.getId(),0))).toList();}
 
     @Transactional
-    public PackResponse followPack(User user,String id,boolean follow){var p=packs.findById(id).filter(x->Boolean.TRUE.equals(x.getActive())).orElseThrow(()->new ResourceNotFoundException("Không tìm thấy bộ câu hỏi"));if(follow&&!follows.existsByUserAndPack(user,p))follows.save(JournalPackFollow.builder().user(user).pack(p).build());if(!follow)follows.deleteByUserAndPack(user,p);return packResponse(p,follow);}
+    public PackResponse followPack(User user,String id,boolean follow){var p=packs.findById(id).filter(x->Boolean.TRUE.equals(x.getActive())).orElseThrow(()->new ResourceNotFoundException("Không tìm thấy bộ câu hỏi"));if(follow&&!follows.existsByUserAndPack(user,p))follows.save(JournalPackFollow.builder().user(user).pack(p).build());if(!follow)follows.deleteByUserAndPack(user,p);return packResponse(p,follow,prompts.countByPackAndActiveTrue(p));}
 
     @Transactional
     public TodayResponse switchDepth(User principal,JournalDepth depth){User user=lockedUser(principal);LocalDate today=LocalDate.now(ZONE);JournalPromptDisplay current=displays.findFirstByUserAndDisplayDateOrderByCreatedAtDesc(user,today).orElseGet(()->assign(user,today,null));if(current.getStatus()==JournalDisplayStatus.ANSWERED)throw new ConflictException("Câu hỏi hôm nay đã được trả lời");current.setStatus(JournalDisplayStatus.SKIPPED);current.setSkippedAt(LocalDateTime.now(ZONE));return todayResponse(assign(user,today,current.getPrompt().getId(),depth));}
@@ -244,7 +248,9 @@ public class JournalService {
 
     @Transactional(readOnly = true)
     public List<AdminPackResponse> adminPacks() {
-        return packs.findAllByOrderBySortOrderAscNameAsc().stream().map(this::adminPackResponse).toList();
+        Map<String, Integer> sizes = packSizes();
+        return packs.findAllByOrderBySortOrderAscNameAsc().stream()
+                .map(pack -> adminPackResponse(pack, sizes.getOrDefault(pack.getId(), 0))).toList();
     }
 
     @Transactional
@@ -324,9 +330,11 @@ public class JournalService {
     private User lockedUser(User user) { return users.findByIdForUpdate(user.getId()).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản")); }
     private JournalEntry owned(User user, String id) { return entries.findByIdAndUserAndArchivedAtIsNull(id, user).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bài nhật ký")); }
     private TodayResponse todayResponse(JournalPromptDisplay d) { JournalEntry e = entries.findByPromptDisplayAndArchivedAtIsNull(d).orElse(null); return new TodayResponse(d.getDisplayDate(), promptResponse(d.getPrompt()), e != null, e == null ? null : entryResponse(e)); }
-    private PromptResponse promptResponse(JournalPrompt p) { return new PromptResponse(p.getId(), p.getContent(), p.getCategory(), p.getDepth(), Boolean.TRUE.equals(p.getActive()),p.getPack()==null?null:packResponse(p.getPack(),false)); }
-    private PackResponse packResponse(JournalPromptPack p,boolean followed){return new PackResponse(p.getId(),p.getName(),p.getDescription(),p.getIcon(),followed,prompts.countByPackAndActiveTrue(p));}
-    private AdminPackResponse adminPackResponse(JournalPromptPack p){return new AdminPackResponse(p.getId(),p.getName(),p.getDescription(),p.getIcon(),Boolean.TRUE.equals(p.getActive()),p.getSortOrder(),prompts.countByPackAndActiveTrue(p));}
+    private PromptResponse promptResponse(JournalPrompt p) { return new PromptResponse(p.getId(), p.getContent(), p.getCategory(), p.getDepth(), Boolean.TRUE.equals(p.getActive()),p.getPack()==null?null:packResponse(p.getPack(),false,null)); }
+    private PackResponse packResponse(JournalPromptPack p,boolean followed,Integer promptCount){return new PackResponse(p.getId(),p.getName(),p.getDescription(),p.getIcon(),followed,promptCount);}
+    private Map<String,Integer> packSizes(){return prompts.countActiveByPack().stream().collect(java.util.stream.Collectors.toMap(JournalPromptRepository.PackSize::getPackId,s->Math.toIntExact(s.getPrompts())));}
+    private AdminPackResponse adminPackResponse(JournalPromptPack p){return adminPackResponse(p,prompts.countByPackAndActiveTrue(p));}
+    private AdminPackResponse adminPackResponse(JournalPromptPack p,int promptCount){return new AdminPackResponse(p.getId(),p.getName(),p.getDescription(),p.getIcon(),Boolean.TRUE.equals(p.getActive()),p.getSortOrder(),promptCount);}
     private JournalPromptPack resolvePack(String id){if(id==null||id.isBlank())return null;return packs.findById(id).filter(p->Boolean.TRUE.equals(p.getActive())).orElseThrow(()->new ResourceNotFoundException("Không tìm thấy bộ câu hỏi đang hoạt động"));}
     private EntryResponse entryResponse(JournalEntry e) { return new EntryResponse(e.getId(), e.getEntryDate(), e.getOrigin(), e.getPrompt() == null ? null : promptResponse(e.getPrompt()), e.getTitle(), e.getBody(), e.getMood(),e.getTags().stream().map(JournalTag::getName).toList(),e.getImages().stream().map(JournalEntryImage::getImageUrl).toList(), e.getCreatedAt(), e.getUpdatedAt()); }
     private void applyExtras(User user,JournalEntry entry,List<String> rawTags,List<String> rawImages){entry.getTags().clear();if(rawTags!=null)rawTags.stream().map(JournalService::normalizeTag).filter(s->!s.isBlank()).distinct().limit(10).forEach(name->entry.getTags().add(tags.findByUserAndName(user,name).orElseGet(()->tags.save(JournalTag.builder().user(user).name(name).build()))));entry.getImages().clear();if(rawImages!=null){int i=0;for(String image:rawImages.stream().filter(Objects::nonNull).filter(s->!s.isBlank()).limit(4).toList()){entry.getImages().add(JournalEntryImage.builder().entry(entry).imageUrl(media.storeNew(image,"journal",entry.getId()+"-"+i)).sortOrder(i++).build());}}}

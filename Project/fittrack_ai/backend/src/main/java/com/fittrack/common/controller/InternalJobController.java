@@ -1,7 +1,9 @@
 package com.fittrack.common.controller;
 
 import com.fittrack.health.service.HealthReminderService;
+import com.fittrack.finance.service.FinanceService;
 import com.fittrack.journal.service.JournalService;
+import com.fittrack.nutrition.pantry.PantryExpiryNotifications;
 import com.fittrack.schedule.service.ScheduleService;
 import com.fittrack.todo.service.TodoService;
 import org.slf4j.Logger;
@@ -32,6 +34,8 @@ public class InternalJobController {
     private final TodoService todoService;
     private final ScheduleService scheduleService;
     private final JournalService journalService;
+    private final FinanceService financeService;
+    private final PantryExpiryNotifications pantryNotifications;
     private final String jobSecret;
 
     public InternalJobController(
@@ -39,12 +43,16 @@ public class InternalJobController {
             TodoService todoService,
             ScheduleService scheduleService,
             JournalService journalService,
+            FinanceService financeService,
+            PantryExpiryNotifications pantryNotifications,
             @Value("${app.scheduler.job-secret:}") String jobSecret
     ) {
         this.reminderService = reminderService;
         this.todoService = todoService;
         this.scheduleService = scheduleService;
         this.journalService = journalService;
+        this.financeService = financeService;
+        this.pantryNotifications = pantryNotifications;
         this.jobSecret = jobSecret;
     }
 
@@ -62,6 +70,8 @@ public class InternalJobController {
         jobs.put("todo", todoService::dispatchDueRemindersNow);
         jobs.put("schedule", scheduleService::dispatchDueRemindersNow);
         jobs.put("journal", journalService::dispatchDueRemindersNow);
+        jobs.put("finance", financeService::dispatchDueRemindersNow);
+        jobs.put("pantry", pantryNotifications::remindIfMissed);
         int dispatched = 0;
         List<String> failed = new ArrayList<>();
         for (var job : jobs.entrySet()) {
