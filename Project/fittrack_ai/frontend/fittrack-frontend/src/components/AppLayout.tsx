@@ -205,8 +205,8 @@ export default function AppLayout() {
 
               <div className="min-w-0">
                 <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="hidden capitalize xl:inline">{todayLabel}</span>
-                  <span className="hidden xl:inline">·</span>
+                  <span className="hidden shrink-0 capitalize 2xl:inline">{todayLabel}</span>
+                  <span className="hidden 2xl:inline">·</span>
                   <span className="truncate">{active?.group.label ?? "AnCai"}</span>
                 </div>
                 <p className="truncate text-base font-semibold tracking-tight sm:text-lg">{currentPage}</p>
@@ -219,7 +219,7 @@ export default function AppLayout() {
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-keyshortcuts="Control+K Meta+K"
-                className="hidden h-10 w-56 items-center gap-2 rounded-xl border border-input bg-background px-3 text-sm text-muted-foreground transition outline-none hover:border-ring/50 hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:flex xl:w-72"
+                className="hidden h-10 w-52 items-center gap-2 rounded-xl border border-input bg-background px-3 text-sm text-muted-foreground transition outline-none hover:border-ring/50 hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:flex 2xl:w-72"
               >
                 <Search className="size-4" aria-hidden="true" />
                 <span className="flex-1 text-left">Tìm chức năng…</span>
@@ -253,11 +253,11 @@ export default function AppLayout() {
                 aria-label={`Mở hồ sơ ${displayName}`}
               >
                 <Avatar initials={initials} compact />
-                <div className="hidden max-w-36 text-left md:block">
+                <div className="hidden max-w-36 text-left 2xl:block">
                   <p className="truncate text-xs font-semibold">{displayName}</p>
                   <p className="text-[0.65rem] text-muted-foreground">{isAdmin ? "Admin" : "Thành viên"}</p>
                 </div>
-                <ChevronRight className="hidden size-3.5 text-muted-foreground md:block" />
+                <ChevronRight className="hidden size-3.5 text-muted-foreground 2xl:block" />
               </Link>
             </div>
           </div>

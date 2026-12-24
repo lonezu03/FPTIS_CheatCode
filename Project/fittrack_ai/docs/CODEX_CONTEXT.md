@@ -1,5 +1,27 @@
 # FitTrack Current Project State
 
+## Important dates module and admin pass (2026-12-24, evening)
+
+- **Important dates** (`com.fittrack.importantdate`, Flyway V52, `/api/important-dates`,
+  web `/important-dates`, permission = schedule): birthdays, memorial days, document
+  expiry; solar or lunar; yearly, monthly or once. Day/month/year are stored as typed,
+  the next occurrence is always computed (`ImportantDateOccurrences`).
+  - Lunar calendar (UTC+7) exists twice with the same test days: `LunarCalendar.java`
+    and `lib/lunar.ts`. Change both together. Day 30 of a 29-day month becomes 29; a
+    yearly lunar date uses the regular month, not the leap one.
+  - Reminders at 07:00 (`ImportantDateReminders`), also run by the external job; a mark
+    missed while the host slept is sent up to two days later. Type
+    `IMPORTANT_DATE_REMINDER`, push category SCHEDULE.
+  - The calendar shows lunar days, holidays (`lib/holidays.ts`) and saved dates; the
+    dashboard lists dates of the next seven days. Mobile has no screen for this yet.
+- **Admin users:** `/api/admin/users/stats` counts every account; `/page?status=`
+  filters ACTIVE, LOCKED, UNVERIFIED, ADMIN.
+- **Admin announcements/playbooks:** sending and deleting ask first;
+  `components/admin/RecipientPicker`. A recipient locked later may stay on a playbook.
+- **Body chart** (`components/charts/BodyTrendChart`, `lib/body-trend.ts`): one
+  measurement at a time on one axis, shared by the body page and the dashboard.
+- **Schedule:** the event form opens on demand.
+
 ## Function and mobile UX pass (2026-12-24)
 
 - **Forms on demand:** Foods, Exercises and Workout plans show the list first; the

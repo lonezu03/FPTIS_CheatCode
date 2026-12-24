@@ -14,6 +14,10 @@ vi.mock("@/api/schedule.api", async (importOriginal) => ({
   deleteSchedule: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock("@/api/important-date.api", () => ({
+  getImportantDateOccurrences: vi.fn().mockResolvedValue([{ id: "d1", title: "Giỗ ông", kind: "MEMORIAL", date: "2026-01-31", years: null }]),
+}));
+
 const mount = () => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <ConfirmProvider><MemoryRouter><SchedulePage /></MemoryRouter></ConfirmProvider>
@@ -41,6 +45,22 @@ describe("SchedulePage", () => {
     expect(dialog.getByText(/mọi lần lặp lại/)).toBeInTheDocument();
     fireEvent.click(dialog.getByRole("button", { name: "Xóa" }));
     await waitFor(() => expect(vi.mocked(deleteSchedule).mock.calls[0]?.[0]).toBe("1"));
+  });
+
+  it("hiện ngày âm và ngày cần nhớ trong ngày đang xem", async () => {
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Ngày" }));
+    expect(await screen.findByText("13/12 âm lịch")).toBeInTheDocument();
+    expect(await screen.findByText("Giỗ ông")).toBeInTheDocument();
+  });
+
+  it("chỉ mở form khi thêm sự kiện và đóng khi hủy", async () => {
+    mount();
+    expect(screen.queryByLabelText("Tên sự kiện")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /Sự kiện mới cho ngày/ }));
+    expect(await screen.findByLabelText("Tên sự kiện")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
+    expect(screen.queryByLabelText("Tên sự kiện")).toBeNull();
   });
 
   it("từ ngày 31 bấm kỳ sau sang đúng tháng 2, không nhảy cóc sang tháng 3", async () => {

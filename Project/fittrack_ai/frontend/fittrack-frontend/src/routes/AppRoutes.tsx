@@ -26,6 +26,7 @@ const AdminNotificationsPage = lazy(() => import("../pages/AdminNotificationsPag
 const AdminNotificationPlaybooksPage = lazy(() => import("../pages/AdminNotificationPlaybooksPage"));
 const TodoPage = lazy(() => import("../pages/TodoPage"));
 const SchedulePage = lazy(() => import("../pages/SchedulePage"));
+const ImportantDatesPage = lazy(() => import("../pages/ImportantDatesPage"));
 const QuotesPage = lazy(() => import("../pages/QuotesPage"));
 const FinancePage = lazy(() => import("../pages/FinancePage"));
 const JournalPage = lazy(() => import("../pages/JournalPage"));
@@ -107,7 +108,7 @@ export default function AppRoutes() {
               <Route path="/music/guitar" element={<MusicGuitarPage />} />
               <Route path="/music/flute" element={<MusicFlutePage />} />
               <Route path="/music/tools" element={<MusicToolsPage />} />
-              <Route element={<FeatureRoute feature="scheduleEnabled" />}><Route path="/schedule" element={<SchedulePage />} /></Route>
+              <Route element={<FeatureRoute feature="scheduleEnabled" />}><Route path="/schedule" element={<SchedulePage />} /><Route path="/important-dates" element={<ImportantDatesPage />} /></Route>
 
               <Route element={<AdminRoute />}>
                 <Route path="/admin/lunch" element={<AdminLunchPage />} />

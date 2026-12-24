@@ -28,6 +28,10 @@ vi.mock('@/api/nutrition.api', () => ({
   searchNutritionFoods: vi.fn().mockResolvedValue({ content: [] }), createMealLog: vi.fn(),
 }));
 vi.mock('@/api/personaltracking.api', () => ({ personalTrackingApi: { list: vi.fn(), checkin: vi.fn() } }));
+vi.mock('@/api/important-date.api', () => ({ getImportantDates: vi.fn().mockResolvedValue([
+  { id: 'd1', title: 'Sinh nhật mẹ', kind: 'BIRTHDAY', calendar: 'SOLAR', repeatRule: 'YEARLY', day: 1, month: 1, year: null, remindDays: [], note: null, nextDate: '2027-01-01', daysLeft: 3, years: null },
+  { id: 'd2', title: 'Hạn hộ chiếu', kind: 'DOCUMENT', calendar: 'SOLAR', repeatRule: 'NONE', day: 1, month: 6, year: 2027, remindDays: [], note: null, nextDate: '2027-06-01', daysLeft: 150, years: null },
+]) }));
 vi.mock('@/api/training-program.api', () => ({ trainingAppointments: vi.fn() }));
 vi.mock('../components/MacroProgressCard', () => ({ default: () => null }));
 vi.mock('../components/DeferredFitnessTrendCharts', () => ({ default: () => null }));
@@ -82,6 +86,13 @@ describe('DashboardPage – Hôm nay', () => {
       expect(await screen.findByRole('region', { name })).toBeInTheDocument();
     }
     expect(await screen.findByRole('link', { name: /Bắt đầu/ })).toHaveAttribute('href', '/workouts?appointment=a1');
+  });
+
+  it('shows dates of the next week only', async () => {
+    show({ scheduleEnabled: true });
+    const section = await screen.findByRole('region', { name: 'Ngày cần nhớ' });
+    expect(within(section).getByText('Sinh nhật mẹ')).toBeInTheDocument();
+    expect(within(section).queryByText('Hạn hộ chiếu')).not.toBeInTheDocument();
   });
 
   it('lists overdue todos first and completes one inline', async () => {

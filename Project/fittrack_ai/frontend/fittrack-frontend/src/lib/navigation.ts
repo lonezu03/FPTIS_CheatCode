@@ -5,6 +5,7 @@ import {
   BellRing,
   BookHeart,
   CalendarDays,
+  CalendarHeart,
   Carrot,
   ChefHat,
   CircleHelp,
@@ -105,6 +106,7 @@ export const navGroups: NavGroup[] = [
       { to: "/habits", label: "Thói quen", icon: Repeat, feature: "todoEnabled", keywords: "habit thoi quen hang ngay heatmap chuoi ngay streak" },
       { to: "/focus", label: "Tập trung", icon: Timer, feature: "todoEnabled", keywords: "pomodoro focus tap trung hen gio bam gio dem nguoc dong ho timer" },
       { to: "/schedule", label: "Thời khóa biểu", icon: CalendarDays, feature: "scheduleEnabled", keywords: "lich lich hoc lich hen tkb calendar su kien schedule nhac lich thoi gian bieu" },
+      { to: "/important-dates", label: "Ngày cần nhớ", icon: CalendarHeart, feature: "scheduleEnabled", keywords: "sinh nhat ngay gio dam gio ky niem am lich ngay am ram mung mot ngay le doi ngay han giay to dang kiem ho chieu bao hiem xe birthday lunar anniversary" },
     ],
   },
   {

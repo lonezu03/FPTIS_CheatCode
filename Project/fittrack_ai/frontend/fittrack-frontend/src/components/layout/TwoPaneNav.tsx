@@ -123,7 +123,7 @@ function GroupPanel({ group, groups, pinned, onTogglePin, onNavigate, onHelp, on
   return (
     <div className="flex min-w-0 flex-1 flex-col bg-card">
       <div className="flex items-center justify-between gap-2 px-5 pt-5 pb-4">
-        <h2 className="truncate text-2xl font-bold tracking-tight">{group.label}</h2>
+        <h2 className="min-w-0 text-xl leading-6 font-bold tracking-tight text-balance">{group.label}</h2>
         <Link to="/profile" onClick={onNavigate} aria-label="Cài đặt tài khoản" title="Cài đặt tài khoản" className="grid size-11 shrink-0 place-items-center rounded-full bg-muted text-foreground/80 transition hover:bg-muted/70 hover:text-foreground">
           <Settings className="size-5" />
         </Link>

@@ -71,7 +71,7 @@ public class FeatureAccessFilter extends OncePerRequestFilter {
                 && !Boolean.TRUE.equals(user.getTodoEnabled())) {
             return "Todo";
         }
-        if (path.startsWith("/api/schedule")
+        if ((path.startsWith("/api/schedule") || path.startsWith("/api/important-dates"))
                 && !Boolean.TRUE.equals(user.getScheduleEnabled())) {
             return "Thời khóa biểu";
         }

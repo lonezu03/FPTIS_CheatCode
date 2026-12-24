@@ -11,6 +11,7 @@ import DeferredFitnessTrendCharts from "../components/DeferredFitnessTrendCharts
 import MacroProgressCard from "../components/MacroProgressCard";
 import DailyQuoteCard from "../components/quotes/DailyQuoteCard";
 import SectionBoundary from "@/components/dashboard/SectionBoundary";
+import TodayDatesSection from "@/components/dashboard/TodayDatesSection";
 import TodayFinanceSection from "@/components/dashboard/TodayFinanceSection";
 import TodayHabitsSection from "@/components/dashboard/TodayHabitsSection";
 import TodayMealsSection from "@/components/dashboard/TodayMealsSection";
@@ -102,6 +103,8 @@ export default function DashboardPage() {
       )}
 
       {can.quote && <SectionBoundary title="Câu nói hôm nay"><DailyQuoteCard /></SectionBoundary>}
+
+      {can.schedule && <SectionBoundary title="Ngày cần nhớ"><TodayDatesSection /></SectionBoundary>}
 
       {hasActionSections && (
         <div className="grid gap-4 lg:grid-cols-2">

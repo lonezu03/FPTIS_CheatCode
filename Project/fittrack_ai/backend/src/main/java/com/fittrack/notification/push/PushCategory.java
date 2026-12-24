@@ -9,7 +9,7 @@ public enum PushCategory {
 
     public static PushCategory of(String type) {
         if (type.startsWith("TODO_")) return TODO;
-        if (type.startsWith("SCHEDULE_")) return SCHEDULE;
+        if (type.startsWith("SCHEDULE_") || type.startsWith("IMPORTANT_DATE_")) return SCHEDULE;
         if (type.startsWith("HEALTH_") || type.startsWith("PANTRY_")) return HEALTH;
         if (type.startsWith("FINANCE_")) return FINANCE;
         if (type.startsWith("JOURNAL_")) return JOURNAL;
@@ -21,6 +21,7 @@ public enum PushCategory {
     static String path(String type, String referenceId) {
         String id = referenceId == null ? "" : URLEncoder.encode(referenceId, StandardCharsets.UTF_8);
         if (type.startsWith("PANTRY_")) return "/pantry";
+        if (type.startsWith("IMPORTANT_DATE_")) return "/important-dates";
         if (type.equals("PAYMENT_REQUEST")) return "/admin/lunch?tab=payments";
         if (type.startsWith("PAYMENT_")) return "/lunch?tab=payment";
         if (type.equals("MODULE_ACCESS_REQUEST")) return "/admin/users";

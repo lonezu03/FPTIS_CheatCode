@@ -265,6 +265,15 @@ const guideModules: GuideModule[] = [
         focusLabel: "Sự kiện trên lịch",
         route: "/schedule",
       },
+      {
+        title: "Lưu ngày cần nhớ",
+        description:
+          "Sinh nhật, ngày giỗ, kỷ niệm và hạn giấy tờ có trang riêng, tính được theo dương lịch hoặc âm lịch. Bạn được nhắc lúc 7:00 theo các mốc đã chọn; ngày cần nhớ cũng hiện trên lịch.",
+        action: "Mở Ngày cần nhớ, nhấn Thêm ngày, chọn loại, lịch và mốc nhắc.",
+        visual: "schedule",
+        focusLabel: "Ngày cần nhớ",
+        route: "/important-dates",
+      },
     ],
   },
   {

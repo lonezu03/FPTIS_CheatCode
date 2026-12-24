@@ -2,6 +2,7 @@ package com.fittrack.common.controller;
 
 import com.fittrack.health.service.HealthReminderService;
 import com.fittrack.finance.service.FinanceService;
+import com.fittrack.importantdate.ImportantDateReminders;
 import com.fittrack.journal.service.JournalService;
 import com.fittrack.nutrition.pantry.PantryExpiryNotifications;
 import com.fittrack.schedule.service.ScheduleService;
@@ -36,6 +37,7 @@ public class InternalJobController {
     private final JournalService journalService;
     private final FinanceService financeService;
     private final PantryExpiryNotifications pantryNotifications;
+    private final ImportantDateReminders importantDateReminders;
     private final String jobSecret;
 
     public InternalJobController(
@@ -45,6 +47,7 @@ public class InternalJobController {
             JournalService journalService,
             FinanceService financeService,
             PantryExpiryNotifications pantryNotifications,
+            ImportantDateReminders importantDateReminders,
             @Value("${app.scheduler.job-secret:}") String jobSecret
     ) {
         this.reminderService = reminderService;
@@ -53,6 +56,7 @@ public class InternalJobController {
         this.journalService = journalService;
         this.financeService = financeService;
         this.pantryNotifications = pantryNotifications;
+        this.importantDateReminders = importantDateReminders;
         this.jobSecret = jobSecret;
     }
 
@@ -72,6 +76,7 @@ public class InternalJobController {
         jobs.put("journal", journalService::dispatchDueRemindersNow);
         jobs.put("finance", financeService::dispatchDueRemindersNow);
         jobs.put("pantry", pantryNotifications::remindIfMissed);
+        jobs.put("importantDates", importantDateReminders::remindIfMissed);
         int dispatched = 0;
         List<String> failed = new ArrayList<>();
         for (var job : jobs.entrySet()) {

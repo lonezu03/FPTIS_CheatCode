@@ -11,6 +11,7 @@ export function notificationTarget(notification: LunchNotification, user: AuthUs
   if (reference === 'SCHEDULE' || notification.type === 'SCHEDULE_REMINDER') {
     return canUseFeature(user, 'scheduleEnabled') ? `/schedule${id ? `?event=${id}` : ''}` : '/dashboard';
   }
+  if (reference === 'IMPORTANT_DATE') return canUseFeature(user, 'scheduleEnabled') ? '/important-dates' : '/dashboard';
   if (reference === 'JOURNAL' || notification.type === 'JOURNAL_REMINDER') {
     return canUseFeature(user, 'journalEnabled') ? '/journal' : '/dashboard';
   }
