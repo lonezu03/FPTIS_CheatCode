@@ -6,6 +6,7 @@
   job "training", type `TRAINING_REMINDER`); moving the workout allows a new reminder.
 - `/training-comparison` opens with the last four weeks against the four before; an empty
   period is never shown as a drop.
+- The calendar list view also shows holidays and saved dates of its 90 days.
 - Meal planning shows the week by day (page size 50, the server maximum); copying keeps
   the meals the target week already has.
 - Shared expenses suggest the transfers that clear every balance (`lib/settle-up.ts`); the

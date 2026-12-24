@@ -33,6 +33,8 @@ import EmptyState from '@/components/common/EmptyState';
 import ErrorState from '@/components/common/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 
+/** Days shown by the list view. */
+const LIST_DAYS = 90;
 type CalendarView = 'DAY' | 'WEEK' | 'MONTH' | 'LIST';
 type EventDraft = {
   title: string;
@@ -190,7 +192,7 @@ function CalendarBody({ view, focusDate, entries, onEdit, onDelete, onComplete, 
   if (view === 'MONTH') return <MonthView marks={marks} onCreate={onCreate} focusDate={focusDate} entries={entries} onEdit={onEdit} onDelete={onDelete} onComplete={onComplete} completingId={completingId} />;
   if (view === 'WEEK') return <WeekView marks={marks} onCreate={onCreate} focusDate={focusDate} entries={entries} onEdit={onEdit} onDelete={onDelete} onComplete={onComplete} completingId={completingId} />;
   const filtered = view === 'DAY' ? entries.filter(item => occursOn(item, dateKey(focusDate))) : entries;
-  return <div className="space-y-3">{view === 'DAY' && <DayHeading day={focusDate} names={marks(focusDate)} />}<EntryList from={dateKey(focusDate)} entries={filtered} onEdit={onEdit} onDelete={onDelete} onComplete={onComplete} completingId={completingId} onCreateFirst={() => onCreate(focusDate)} empty={view === 'DAY' ? 'Ngày này chưa có công việc hoặc sự kiện.' : 'Chưa có lịch trong khoảng đang xem.'} /></div>;
+  return <div className="space-y-3">{view === 'DAY' && <DayHeading day={focusDate} names={marks(focusDate)} />}<EntryList from={dateKey(focusDate)} marks={view === 'LIST' ? marks : undefined} entries={filtered} onEdit={onEdit} onDelete={onDelete} onComplete={onComplete} completingId={completingId} onCreateFirst={() => onCreate(focusDate)} empty={view === 'DAY' ? 'Ngày này chưa có công việc hoặc sự kiện.' : 'Chưa có lịch trong khoảng đang xem.'} /></div>;
 }
 
 /** Holidays and saved dates of one day. */
@@ -246,14 +248,21 @@ function MonthView({ focusDate, entries, onEdit, onDelete, onComplete, completin
     <EntryList from={selected} entries={entries.filter(item => occursOn(item, selected))} onEdit={onEdit} onDelete={onDelete} onComplete={onComplete} completingId={completingId} empty={fullDate(new Date(selected + 'T00:00:00')) + ': Chưa có công việc hoặc sự kiện.'} />
   </div>;
 }
-function EntryList({ from, entries, onEdit, onDelete, onComplete, completingId, empty, onCreateFirst }: { from: string; entries: CalendarEntry[]; onEdit: (id: string) => void; onDelete: (id: string) => void; onComplete: (id: string) => void; completingId?: string; empty: string; onCreateFirst?: () => void }) {
-  if (entries.length === 0) return <EmptyState kind="calendar" compact={!onCreateFirst} title={empty} actionLabel={onCreateFirst ? 'Thêm sự kiện đầu tiên' : undefined} onAction={onCreateFirst} />;
+function EntryList({ from, marks, entries, onEdit, onDelete, onComplete, completingId, empty, onCreateFirst }: { from: string; marks?: Marks; entries: CalendarEntry[]; onEdit: (id: string) => void; onDelete: (id: string) => void; onComplete: (id: string) => void; completingId?: string; empty: string; onCreateFirst?: () => void }) {
+  const names = new Map<string, string[]>();
+  if (marks) for (let index = 0; index < LIST_DAYS; index++) {
+    const day = addDays(new Date(`${from}T00:00:00`), index);
+    const found = marks(day);
+    if (found.length) names.set(dateKey(day), found);
+  }
+  if (entries.length === 0 && names.size === 0) return <EmptyState kind="calendar" compact={!onCreateFirst} title={empty} actionLabel={onCreateFirst ? 'Thêm sự kiện đầu tiên' : undefined} onAction={onCreateFirst} />;
   const groups = entries.reduce<Record<string, CalendarEntry[]>>((result, item) => {
     const key = listDay(item, from);
     (result[key] ??= []).push(item);
     return result;
   }, {});
-  return <div className="space-y-5">{Object.entries(groups).map(([day, items]) => <section key={day}><h3 className="mb-2 text-sm font-semibold">{fullDate(new Date(`${day}T00:00:00`))}</h3><div className="space-y-2">{items.map(entry => <EntryCard key={entry.occurrenceId} entry={entry} onEdit={onEdit} onDelete={onDelete} onComplete={onComplete} completing={completingId === entry.sourceId} />)}</div></section>)}</div>;
+  const days = [...new Set([...Object.keys(groups), ...names.keys()])].sort();
+  return <div className="space-y-5">{days.map(day => <section key={day}><h3 className="mb-2 text-sm font-semibold">{fullDate(new Date(`${day}T00:00:00`))}</h3><div className="space-y-2"><DayMarks names={names.get(day) ?? []} />{(groups[day] ?? []).map(entry => <EntryCard key={entry.occurrenceId} entry={entry} onEdit={onEdit} onDelete={onDelete} onComplete={onComplete} completing={completingId === entry.sourceId} />)}</div></section>)}</div>;
 }
 
 function CompactEntry({ entry, continued, onEdit, onDelete, onComplete, completing }: { entry: CalendarEntry; continued: boolean; onEdit: (id: string) => void; onDelete: (id: string) => void; onComplete: (id: string) => void; completing: boolean }) {
@@ -302,7 +311,7 @@ function calendarRange(view: CalendarView, focus: Date) {
   if (view === 'DAY') { from = startOfDay(focus); to = addDays(from, 1); }
   else if (view === 'WEEK') { from = startOfWeek(focus); to = addDays(from, 7); }
   else if (view === 'MONTH') { from = new Date(focus.getFullYear(), focus.getMonth(), 1); to = new Date(focus.getFullYear(), focus.getMonth() + 1, 1); }
-  else { from = startOfDay(focus); to = addDays(from, 90); }
+  else { from = startOfDay(focus); to = addDays(from, LIST_DAYS); }
   return { from: isoLocal(from), to: isoLocal(to), label: view === 'DAY' ? fullDate(from) : `${new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(from)} – ${new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(addDays(to, -1))}` };
 }
 function shiftFocus(view: CalendarView, focus: Date, direction: number) { const result = new Date(focus); if (view === 'DAY') result.setDate(result.getDate() + direction); else if (view === 'WEEK') result.setDate(result.getDate() + direction * 7); else if (view === 'MONTH') { result.setDate(1); result.setMonth(result.getMonth() + direction); result.setDate(Math.min(focus.getDate(), new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate())); } else result.setDate(result.getDate() + direction * 90); return result; }

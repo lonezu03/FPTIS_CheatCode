@@ -54,6 +54,14 @@ describe("SchedulePage", () => {
     expect(await screen.findByText("Giỗ ông")).toBeInTheDocument();
   });
 
+  it("danh sách cũng hiện ngày lễ và ngày cần nhớ, kể cả khi chưa có sự kiện", async () => {
+    vi.mocked(getCalendar).mockResolvedValue([]);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Danh sách" }));
+    expect(await screen.findByText("Giỗ ông")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /31\/01\/2026/ })).toBeInTheDocument();
+  });
+
   it("chỉ mở form khi thêm sự kiện và đóng khi hủy", async () => {
     mount();
     expect(screen.queryByLabelText("Tên sự kiện")).toBeNull();
