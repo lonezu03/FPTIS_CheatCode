@@ -22,10 +22,32 @@ class ProfileAndBodyIntegrationTest {
     @Autowired UserService userService;
     @Autowired BodyMeasurementService bodyService;
     @Autowired UserRepository users;
+    @Autowired AdminUserService adminUsers;
 
     private User user() {
         return users.save(User.builder().email("profile-" + UUID.randomUUID() + "@example.com")
                 .password("encoded").fullName("Hồ sơ").role("USER").healthEnabled(true).build());
+    }
+
+    @Test
+    void adminStatsAndFiltersCoverEveryAccountNotOnlyOnePage() {
+        String tag = "stat" + UUID.randomUUID().toString().substring(0, 8);
+        var before = adminUsers.getStats();
+        for (int index = 0; index < 3; index++) {
+            users.save(User.builder().email(tag + index + "@example.com").password("encoded")
+                    .fullName(tag).role(index == 0 ? "ADMIN" : "USER").active(index != 1).emailVerified(index != 2).build());
+        }
+        var after = adminUsers.getStats();
+        assertEquals(before.total() + 3, after.total());
+        assertEquals(before.active() + 2, after.active());
+        assertEquals(before.admins() + 1, after.admins());
+        assertEquals(before.unverified() + 1, after.unverified());
+
+        assertEquals(3, adminUsers.getUsersPage(tag, "", 0, 1).totalElements());
+        assertEquals(tag + "1@example.com", adminUsers.getUsersPage(tag, "locked", 0, 20).content().getFirst().email());
+        assertEquals(tag + "2@example.com", adminUsers.getUsersPage(tag, "UNVERIFIED", 0, 20).content().getFirst().email());
+        assertEquals(1, adminUsers.getUsersPage(tag, "ADMIN", 0, 20).totalElements());
+        assertThrows(IllegalArgumentException.class, () -> adminUsers.getUsersPage(tag, "x' or 1=1", 0, 20));
     }
 
     @Test

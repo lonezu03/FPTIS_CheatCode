@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useDebounced } from "@/lib/use-debounced";
 
 const categories: Array<[JournalCategory, string]> = [["OBSERVATION","Quan sát"],["SELF","Bản thân"],["MEMORY","Ký ức"],["IMAGINATION","Tưởng tượng"],["REFLECTION","Chiêm nghiệm"],["RELATIONSHIP","Mối quan hệ"],["FUTURE","Tương lai"],["QUIRKY","Khác lạ"]];
 const depths: Array<[JournalDepth, string]> = [["LIGHT","Nhẹ nhàng"],["MEDIUM","Suy ngẫm"],["DEEP","Sâu sắc"]];
@@ -34,7 +35,8 @@ export default function AdminJournalPromptsPage() {
   const [page,setPage]=useState(1); const [size,setSize]=useState(20); const [q,setQ]=useState("");
   const [editing,setEditing]=useState<JournalPrompt|null>(null); const [promptOpen,setPromptOpen]=useState(false);
   const [editingPack,setEditingPack]=useState<AdminJournalPack|null>(null); const [packOpen,setPackOpen]=useState(false);
-  const list=useQuery({queryKey:["admin-journal-prompts",q,page,size],queryFn:()=>getAdminJournalPrompts({q,page:page-1,size})});
+  const search=useDebounced(q.trim(),300);
+  const list=useQuery({queryKey:["admin-journal-prompts",search,page,size],queryFn:()=>getAdminJournalPrompts({q:search,page:page-1,size}),placeholderData:previous=>previous});
   const packs=useQuery({queryKey:["admin-journal-packs"],queryFn:getAdminJournalPacks});
   const refreshed=()=>{setPromptOpen(false);setPackOpen(false);void qc.invalidateQueries({queryKey:["admin-journal-prompts"]});void qc.invalidateQueries({queryKey:["admin-journal-packs"]});};
 

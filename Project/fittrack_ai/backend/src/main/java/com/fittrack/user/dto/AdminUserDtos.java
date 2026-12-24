@@ -31,6 +31,10 @@ public final class AdminUserDtos {
     ) {
     }
 
+    /** Locked accounts are {@code total - active}. */
+    public record AdminUserStats(long total, long active, long admins, long unverified) {
+    }
+
     public record UpdateAdminUserRequest(
             @Size(max = 255) String fullName,
             @Pattern(regexp = "USER|ADMIN", message = "role chỉ nhận USER hoặc ADMIN")

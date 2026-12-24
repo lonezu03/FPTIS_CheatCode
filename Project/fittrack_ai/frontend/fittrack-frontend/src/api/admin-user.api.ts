@@ -20,6 +20,13 @@ export type AdminUser = {
   createdAt: string;
 };
 
+export type AdminUserStatusFilter = "" | "ACTIVE" | "LOCKED" | "UNVERIFIED" | "ADMIN";
+export type AdminUserStats = { total: number; active: number; admins: number; unverified: number };
+
+export async function getAdminUserStats(): Promise<AdminUserStats> {
+  return (await api.get<AdminUserStats>("/admin/users/stats")).data;
+}
+
 export async function getAdminUsers(keyword = ""): Promise<AdminUser[]> {
   const response = await api.get<AdminUser[]>("/admin/users", {
     params: keyword.trim() ? { keyword: keyword.trim() } : {},
@@ -31,9 +38,10 @@ export async function getAdminUsersPage(
   keyword = "",
   page = 0,
   size = 20,
+  status: AdminUserStatusFilter = "",
 ): Promise<PageResponse<AdminUser>> {
   const response = await api.get<PageResponse<AdminUser>>("/admin/users/page", {
-    params: { keyword: keyword.trim(), page, size },
+    params: { keyword: keyword.trim(), page, size, status },
   });
   return response.data;
 }

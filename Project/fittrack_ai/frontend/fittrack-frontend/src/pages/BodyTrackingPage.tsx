@@ -7,13 +7,13 @@ import { createBodyMeasurement, deleteBodyMeasurement, getBodyMeasurementsPage, 
 import { collectPages, csvDate, csvFileDate, downloadCsv, type CsvColumn } from "@/lib/csv";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getApiErrorMessage, toLocalDateInput } from "../lib/format";
+import { formatDate, getApiErrorMessage, toLocalDateInput } from "../lib/format";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import BodyTrendChart from "@/components/charts/BodyTrendChart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import PageHeader from "../components/PageHeader";
@@ -24,7 +24,7 @@ import DataPagination from "../components/common/DataPagination";
 import { useServerPagination } from "../hooks/useServerPagination";
 import FormField from "../components/common/FormField";
 import { createProgressPhoto, deleteProgressPhoto, getProgressPhotos } from "../api/progress-photo.api";
-import { Camera, Download, Trash2 } from "lucide-react";
+import { Camera, Download, Pencil, Trash2 } from "lucide-react";
 
 /** Export reads at most 50 pages × 100 measurements. */
 const BODY_EXPORT_MAX_PAGES = 50;
@@ -57,14 +57,24 @@ function draftOf(item: BodyMeasurement): BodyDraft {
 }
 
 /** `last` only shows the previous values as placeholders: nothing is saved unless it was typed. */
-function BodyFields({ idPrefix, draft, onChange, last, hints }: { idPrefix: string; draft: BodyDraft; onChange: (draft: BodyDraft) => void; last?: BodyMeasurement; hints?: boolean }) {
-  return bodyFields.map((field) => (
+function BodyFields({ idPrefix, draft, onChange, last, hints, collapse }: { idPrefix: string; draft: BodyDraft; onChange: (draft: BodyDraft) => void; last?: BodyMeasurement; hints?: boolean; collapse?: boolean }) {
+  const [weightField, ...others] = bodyFields.map((field) => (
     <FormField key={field.key} label={field.label} htmlFor={`${idPrefix}-${field.key}`} unit={field.unit} hint={hints ? field.hint : undefined} required={"required" in field}>
       <Input id={`${idPrefix}-${field.key}`} inputMode="decimal" value={draft[field.key]}
         placeholder={last?.[field.key] == null ? ("required" in field ? "Ví dụ: 65,5" : "Bỏ trống nếu không đo") : `Lần trước: ${last[field.key]}`}
         onChange={(event) => onChange({ ...draft, [field.key]: event.target.value })} />
     </FormField>
   ));
+  if (!collapse) return <>{weightField}{others}</>;
+  return (
+    <>
+      {weightField}
+      <details className="rounded-xl border">
+        <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">Thêm số đo vòng (không bắt buộc)</summary>
+        <div className="space-y-4 border-t p-3">{others}</div>
+      </details>
+    </>
+  );
 }
 
 export default function BodyTrackingPage() {
@@ -99,6 +109,8 @@ export default function BodyTrackingPage() {
     queryFn: () => getBodyMeasurementsPage(measurementPager.page - 1, measurementPager.pageSize),
     placeholderData: (previous) => previous,
   });
+  /** The chart does not follow the page of the table: it always reads the latest 100 measurements. */
+  const trendQuery = useQuery({ queryKey: ["body-measurements", "trend"], queryFn: () => getBodyMeasurementsPage(0, 100) });
   const photosQuery = useQuery({ queryKey: ["progress-photos"], queryFn: getProgressPhotos });
 
   const items = measurementsQuery.data?.content ?? [];
@@ -109,16 +121,18 @@ export default function BodyTrackingPage() {
     totalPages: Math.max(1, measurementsQuery.data?.totalPages ?? 1),
   };
 
+  const refresh = () => {
+    for (const key of ["body-measurements", "dashboard-progress", "weekly-report", "weekly-recommendations", "achievements"]) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
+
   const createMutation = useMutation({
     mutationFn: createBodyMeasurement,
     onSuccess: () => {
       toast.success("Đã lưu chỉ số");
       setDraft(emptyDraft(today));
-      queryClient.invalidateQueries({ queryKey: ["body-measurements"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard-progress"] });
-      queryClient.invalidateQueries({ queryKey: ["weekly-report"] });
-      queryClient.invalidateQueries({ queryKey: ["weekly-recommendations"] });
-      queryClient.invalidateQueries({ queryKey: ["achievements"] });
+      refresh();
     },
     onError: (error) => {
       const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
@@ -130,11 +144,7 @@ export default function BodyTrackingPage() {
     mutationFn: deleteBodyMeasurement,
     onSuccess: () => {
       toast.success("Đã xóa chỉ số");
-      queryClient.invalidateQueries({ queryKey: ["body-measurements"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard-progress"] });
-      queryClient.invalidateQueries({ queryKey: ["weekly-report"] });
-      queryClient.invalidateQueries({ queryKey: ["weekly-recommendations"] });
-      queryClient.invalidateQueries({ queryKey: ["achievements"] });
+      refresh();
     },
     onError: (error) => {
       const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
@@ -147,11 +157,7 @@ export default function BodyTrackingPage() {
     onSuccess: () => {
       toast.success("Đã cập nhật chỉ số");
       setEditingBody(null);
-      queryClient.invalidateQueries({ queryKey: ["body-measurements"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard-progress"] });
-      queryClient.invalidateQueries({ queryKey: ["weekly-report"] });
-      queryClient.invalidateQueries({ queryKey: ["weekly-recommendations"] });
-      queryClient.invalidateQueries({ queryKey: ["achievements"] });
+      refresh();
     },
     onError: (error) => {
       const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
@@ -170,7 +176,7 @@ export default function BodyTrackingPage() {
   const handleDelete = async (id: string, recordDate: string) => {
     const ok = await confirm({
       title: "Xóa chỉ số cơ thể?",
-      description: `Chỉ số đo ngày ${recordDate} sẽ bị xóa và không khôi phục được.`,
+      description: `Chỉ số đo ngày ${formatDate(recordDate)} sẽ bị xóa và không khôi phục được.`,
       confirmText: "Xóa",
       destructive: true,
     });
@@ -189,8 +195,6 @@ export default function BodyTrackingPage() {
     return <ErrorState title="Không thể tải chỉ số cơ thể" message="Vui lòng thử lại." onRetry={() => void measurementsQuery.refetch()} retrying={measurementsQuery.isFetching} />;
   }
 
-  const chartData = [...items].reverse();
-
   return (
     <div className="space-y-4 md:space-y-6">
       <PageHeader title="Chỉ số cơ thể" />
@@ -206,7 +210,7 @@ export default function BodyTrackingPage() {
               <Input id="body-record-date" type="date" max={today} value={draft.recordDate} onChange={(event) => setDraft({ ...draft, recordDate: event.target.value })} />
             </FormField>
 
-            <BodyFields idPrefix="body" draft={draft} onChange={setDraft} last={measurementPager.page === 1 ? items[0] : undefined} hints />
+            <BodyFields idPrefix="body" draft={draft} onChange={setDraft} last={trendQuery.data?.content[0] ?? (measurementPager.page === 1 ? items[0] : undefined)} hints collapse />
 
             <Button className="w-full" onClick={() => save(draft, () => createMutation.mutate(toBodyPayload(draft)))} disabled={createMutation.isPending}>
             {createMutation.isPending ? "Đang lưu..." : "Lưu chỉ số"}
@@ -219,20 +223,8 @@ export default function BodyTrackingPage() {
             <CardTitle>Biểu đồ tiến độ</CardTitle>
           </CardHeader>
 
-          <CardContent className="h-[240px] md:h-[340px]">
-            {chartData.length === 0 ? (
-              <EmptyState kind="progress" title="Chưa có dữ liệu cơ thể" description="Thêm chỉ số đầu tiên để xem tiến độ." />
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                  <XAxis dataKey="recordDate" />
-                  <YAxis />
-                  <Tooltip />
-                  <Line type="monotone" name="Cân nặng (kg)" connectNulls dataKey="weight" stroke="#059669" strokeWidth={2} />
-                  <Line type="monotone" name="Vòng eo (cm)" connectNulls dataKey="waist" stroke="#d97706" strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
+          <CardContent>
+            <BodyTrendChart points={(trendQuery.data?.content ?? items).map((item) => ({ ...item, date: item.recordDate }))} />
           </CardContent>
         </Card>
       </div>
@@ -255,6 +247,19 @@ export default function BodyTrackingPage() {
             <EmptyState kind="progress" title="Chưa có chỉ số" description="Lưu chỉ số đầu tiên để bắt đầu theo dõi." actionLabel="Thêm chỉ số đầu tiên" onAction={() => { const field = document.getElementById("body-weight"); field?.scrollIntoView({ behavior: "smooth", block: "center" }); field?.focus({ preventScroll: true }); }} />
           ) : (
             <div className="w-full overflow-x-auto">
+            <ul className="divide-y md:hidden">
+              {items.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{item.weight == null ? "—" : `${item.weight} kg`} <span className="font-normal text-muted-foreground">· {formatDate(item.recordDate)}</span></p>
+                    <p className="text-xs text-muted-foreground">{girthText(item)}</p>
+                  </div>
+                  <Button variant="ghost" size="icon" aria-label={`Sửa chỉ số ngày ${formatDate(item.recordDate)}`} onClick={() => setEditingBody({ id: item.id, draft: draftOf(item) })}><Pencil className="size-4" /></Button>
+                  <Button variant="ghost" size="icon" className="text-red-700" aria-label={`Xóa chỉ số ngày ${formatDate(item.recordDate)}`} disabled={deleteMutation.isPending} onClick={() => void handleDelete(item.id, item.recordDate)}><Trash2 className="size-4" /></Button>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -271,7 +276,7 @@ export default function BodyTrackingPage() {
               <TableBody>
                 {measurementPagination.paginatedItems.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell>{item.recordDate}</TableCell>
+                    <TableCell>{formatDate(item.recordDate)}</TableCell>
                     <TableCell>{item.weight == null ? "—" : `${item.weight} kg`}</TableCell>
                     <TableCell>{item.waist == null ? "—" : `${item.waist} cm`}</TableCell>
                     <TableCell>{item.chest == null ? "—" : `${item.chest} cm`}</TableCell>
@@ -300,6 +305,7 @@ export default function BodyTrackingPage() {
                 ))}
               </TableBody>
             </Table>
+            </div>
             <DataPagination
               page={measurementPagination.page}
               pageSize={measurementPagination.pageSize}
@@ -342,6 +348,11 @@ export default function BodyTrackingPage() {
       </Dialog>
     </div>
   );
+}
+
+function girthText(item: BodyMeasurement) {
+  const parts = bodyFields.flatMap(({ key, label }) => (key === "weight" || item[key] == null ? [] : [`${label.replace("Vòng ", "")} ${item[key]}`]));
+  return parts.length ? `${parts.join(" · ")} cm` : "Chỉ ghi cân nặng";
 }
 
 function photoWeight(text: string) {

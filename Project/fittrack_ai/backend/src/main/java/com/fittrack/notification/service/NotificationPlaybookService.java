@@ -58,7 +58,7 @@ public class NotificationPlaybookService {
                 .build();
 
         if (request.recipientMode() == RecipientMode.SELECTED) {
-            playbook.setRecipients(resolveSelectedRecipients(request.recipientUserIds()));
+            playbook.setRecipients(resolveSelectedRecipients(request.recipientUserIds(), Set.of()));
         }
 
         return toResponse(playbookRepository.save(playbook));
@@ -81,7 +81,9 @@ public class NotificationPlaybookService {
         playbook.setEnabled(request.enabled());
 
         if (request.recipientMode() == RecipientMode.SELECTED) {
-            playbook.setRecipients(resolveSelectedRecipients(request.recipientUserIds()));
+            Set<String> current = new HashSet<>();
+            playbook.getRecipients().forEach(user -> current.add(user.getId()));
+            playbook.setRecipients(resolveSelectedRecipients(request.recipientUserIds(), current));
         } else {
             playbook.getRecipients().clear();
         }
@@ -121,14 +123,15 @@ public class NotificationPlaybookService {
         }
     }
 
-    private Set<User> resolveSelectedRecipients(List<String> requestedIds) {
+    /** A recipient locked after the playbook was made may stay (it is skipped when sending); a new one may not be locked. */
+    private Set<User> resolveSelectedRecipients(List<String> requestedIds, Set<String> current) {
         if (requestedIds == null || requestedIds.isEmpty()) {
             throw new IllegalArgumentException("Chế độ chọn user phải có ít nhất một người nhận");
         }
         List<String> distinctIds = requestedIds.stream().filter(Objects::nonNull).distinct().toList();
         List<User> recipients = userRepository.findAllById(distinctIds);
         if (recipients.size() != distinctIds.size()
-                || recipients.stream().anyMatch(user -> !Boolean.TRUE.equals(user.getActive()))) {
+                || recipients.stream().anyMatch(user -> !Boolean.TRUE.equals(user.getActive()) && !current.contains(user.getId()))) {
             throw new IllegalArgumentException("Danh sách người nhận có user không tồn tại hoặc đã bị khóa");
         }
         return new LinkedHashSet<>(recipients);

@@ -1,6 +1,7 @@
 package com.fittrack.user.controller;
 
 import com.fittrack.user.dto.AdminUserDtos.AdminUserResponse;
+import com.fittrack.user.dto.AdminUserDtos.AdminUserStats;
 import com.fittrack.user.dto.AdminUserDtos.ResetPasswordRequest;
 import com.fittrack.user.dto.AdminUserDtos.UpdateAdminUserRequest;
 import com.fittrack.user.entity.User;
@@ -28,13 +29,19 @@ public class AdminUserController {
         return adminUserService.getUsers(keyword);
     }
 
+    @GetMapping("/stats")
+    public AdminUserStats getStats() {
+        return adminUserService.getStats();
+    }
+
     @GetMapping("/page")
     public PageResponse<AdminUserResponse> getUsersPage(
             @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "") String status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        return adminUserService.getUsersPage(keyword, page, size);
+        return adminUserService.getUsersPage(keyword, status, page, size);
     }
 
     @PatchMapping("/{id}")

@@ -5,6 +5,7 @@ import com.fittrack.common.exception.ResourceNotFoundException;
 import com.fittrack.auth.service.AuthTokenService;
 import com.fittrack.audit.service.AuditService;
 import com.fittrack.user.dto.AdminUserDtos.AdminUserResponse;
+import com.fittrack.user.dto.AdminUserDtos.AdminUserStats;
 import com.fittrack.user.dto.AdminUserDtos.ResetPasswordRequest;
 import com.fittrack.user.dto.AdminUserDtos.UpdateAdminUserRequest;
 import com.fittrack.notification.push.PushSubscriptionRepository;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import com.fittrack.common.dto.PageResponse;
@@ -29,6 +31,7 @@ import com.fittrack.common.dto.PageResponse;
 public class AdminUserService {
 
     private static final String ADMIN = "ADMIN";
+    private static final Set<String> STATUS_FILTERS = Set.of("", "ACTIVE", "LOCKED", "UNVERIFIED", ADMIN);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -46,14 +49,25 @@ public class AdminUserService {
     }
 
     @Transactional(readOnly = true)
+    public AdminUserStats getStats() {
+        return userRepository.adminStats();
+    }
+
+    @Transactional(readOnly = true)
     public PageResponse<AdminUserResponse> getUsersPage(
             String keyword,
+            String status,
             int page,
             int size
     ) {
         String normalizedKeyword = keyword == null ? "" : keyword.trim();
+        String normalizedStatus = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
+        if (!STATUS_FILTERS.contains(normalizedStatus)) {
+            throw new IllegalArgumentException("Bộ lọc tài khoản không hợp lệ");
+        }
         var result = userRepository.searchForAdminPage(
                 normalizedKeyword,
+                normalizedStatus,
                 PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100))
         ).map(this::toResponse);
         return PageResponse.from(result);

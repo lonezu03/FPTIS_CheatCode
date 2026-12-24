@@ -4,6 +4,10 @@ import { BellRing, MailCheck, Send } from "lucide-react";
 import { toast } from "sonner";
 import { getAdminUsers } from "@/api/admin-user.api";
 import { broadcastNotification, getMailStatus, sendTestEmail } from "@/api/notification.api";
+import RecipientPicker from "@/components/admin/RecipientPicker";
+import { useConfirm } from "@/components/common/ConfirmDialog";
+import ErrorState from "@/components/common/ErrorState";
+import TableLoading from "@/components/common/TableLoading";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { getApiErrorMessage } from "@/lib/format";
 
 export default function AdminNotificationsPage() {
+  const confirm = useConfirm();
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [sendToAll, setSendToAll] = useState(true);
@@ -37,10 +42,14 @@ export default function AdminNotificationsPage() {
     onError: (error) => toast.error(getApiErrorMessage(error, "Không thể gửi email thử")),
   });
 
-  const toggleRecipient = (id: string) => {
-    setRecipients((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
+  const send = async () => {
+    const audience = sendToAll ? `tất cả ${users.length || ""} tài khoản đang hoạt động`.replace("  ", " ") : `${recipients.length} tài khoản đã chọn`;
+    const ok = await confirm({
+      title: "Gửi thông báo?",
+      description: `"${title.trim()}" sẽ được gửi tới ${audience}. Thông báo đã gửi không thu hồi được.`,
+      confirmText: "Gửi",
+    });
+    if (ok) mutation.mutate({ title: title.trim(), message: message.trim(), sendToAll, recipientUserIds: sendToAll ? [] : recipients });
   };
 
   return (
@@ -115,27 +124,18 @@ export default function AdminNotificationsPage() {
             />
             <span>
               <span className="block font-medium">Gửi tới tất cả tài khoản đang hoạt động</span>
-              <span className="block text-xs text-muted-foreground">Bỏ chọn để chọn người nhận cụ thể.</span>
+              <span className="block text-xs text-muted-foreground">{sendToAll && users.length ? `${users.length} người sẽ nhận. ` : ""}Bỏ chọn để chọn người nhận cụ thể.</span>
             </span>
           </label>
 
           {!sendToAll && (
-            <div className="max-h-64 space-y-2 overflow-y-auto rounded-xl border p-3">
-              {users.map((user) => (
-                <label key={user.id} className="flex items-center gap-3 rounded-lg p-2 hover:bg-slate-50">
-                  <input
-                    type="checkbox"
-                    checked={recipients.includes(user.id)}
-                    onChange={() => toggleRecipient(user.id)}
-                    className="size-4 accent-emerald-700"
-                  />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{user.fullName || user.email}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
+            usersQuery.isError ? (
+              <ErrorState title="Không tải được danh sách tài khoản" message={getApiErrorMessage(usersQuery.error, "Vui lòng thử lại.")} onRetry={() => void usersQuery.refetch()} retrying={usersQuery.isFetching} />
+            ) : usersQuery.isLoading ? (
+              <TableLoading rows={3} rowClassName="h-10" label="Đang tải tài khoản" />
+            ) : (
+              <RecipientPicker users={usersQuery.data ?? []} value={recipients} onChange={setRecipients} />
+            )
           )}
 
           <Button
@@ -146,14 +146,7 @@ export default function AdminNotificationsPage() {
               !message.trim() ||
               (!sendToAll && recipients.length === 0)
             }
-            onClick={() =>
-              mutation.mutate({
-                title: title.trim(),
-                message: message.trim(),
-                sendToAll,
-                recipientUserIds: recipients,
-              })
-            }
+            onClick={() => void send()}
           >
             <Send />
             {mutation.isPending ? "Đang gửi..." : "Gửi thông báo"}

@@ -4,7 +4,6 @@ import {
   ComposedChart,
   Legend,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -12,6 +11,7 @@ import {
 } from "recharts";
 import { Activity, Dumbbell, Scale } from "lucide-react";
 import type { ProgressPoint } from "../api/dashboard.api";
+import BodyTrendChart from "./charts/BodyTrendChart";
 import EmptyState from "./common/EmptyState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -48,8 +48,7 @@ const tooltipStyle = {
 
 export default function FitnessTrendCharts({ points }: { points: ProgressPoint[] }) {
   const bodyPoints = points
-    .filter((point) => point.weight != null || point.waist != null)
-    .slice(-12);
+    .filter((point) => point.weight != null || point.waist != null);
   const activityPoints = points
     .filter((point) => point.calories > 0 || point.protein > 0 || point.workoutCount > 0)
     .slice(-14);
@@ -65,9 +64,8 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Scale className="size-5 text-emerald-600" />
-                Cân nặng và vòng eo
+                Chỉ số cơ thể
               </CardTitle>
-              <p className="mt-1 text-sm text-muted-foreground">12 lần đo gần nhất</p>
             </div>
             <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
               {bodyPoints.length} lần đo
@@ -75,81 +73,8 @@ export default function FitnessTrendCharts({ points }: { points: ProgressPoint[]
           </div>
         </CardHeader>
 
-        <CardContent className="h-[280px] pl-1 pr-3 sm:h-[330px] sm:pl-3 sm:pr-5">
-          {bodyPoints.length === 0 ? (
-            <EmptyState
-              title="Chưa có số đo cơ thể"
-              description="Thêm cân nặng hoặc vòng eo để theo dõi thay đổi."
-            />
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={bodyPoints} margin={{ top: 10, right: 4, left: -8, bottom: 4 }} accessibilityLayer>
-                <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  tickFormatter={formatShortDate}
-                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={22}
-                />
-                <YAxis
-                  yAxisId="weight"
-                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={40}
-                  domain={["auto", "auto"]}
-                />
-                <YAxis
-                  yAxisId="waist"
-                  orientation="right"
-                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={38}
-                  domain={["auto", "auto"]}
-                />
-                <Tooltip
-                  labelFormatter={(label) => formatLongDate(String(label))}
-                  formatter={(value, name) => [
-                    `${compactNumber.format(Number(value))}${name === "Cân nặng" ? " kg" : " cm"}`,
-                    name,
-                  ]}
-                  contentStyle={tooltipStyle}
-                />
-                <Legend
-                  verticalAlign="top"
-                  align="right"
-                  height={34}
-                  iconType="circle"
-                  wrapperStyle={{ fontSize: 12 }}
-                />
-                <Line
-                  yAxisId="weight"
-                  type="monotone"
-                  dataKey="weight"
-                  name="Cân nặng"
-                  stroke="#059669"
-                  strokeWidth={2.75}
-                  dot={{ r: 3, fill: "var(--card)", strokeWidth: 2 }}
-                  activeDot={{ r: 5 }}
-                  connectNulls
-                />
-                <Line
-                  yAxisId="waist"
-                  type="monotone"
-                  dataKey="waist"
-                  name="Vòng eo"
-                  stroke="#f59e0b"
-                  strokeWidth={2.75}
-                  dot={{ r: 3, fill: "var(--card)", strokeWidth: 2 }}
-                  activeDot={{ r: 5 }}
-                  connectNulls
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          )}
+        <CardContent>
+          <BodyTrendChart points={bodyPoints} />
         </CardContent>
       </Card>
 

@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, Search, ShieldCheck, Trash2, UserCog, UsersRound } from "lucide-react";
+import { KeyRound, MailWarning, Search, ShieldCheck, Trash2, UserCog, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import {
   deleteLockedAdminUser,
+  getAdminUserStats,
   getAdminUsersPage,
   resetAdminUserPassword,
   updateAdminUser,
   type AdminUser,
+  type AdminUserStatusFilter,
 } from "@/api/admin-user.api";
 import { useAuthStore } from "@/store/auth.store";
 import { getApiErrorMessage } from "@/lib/format";
@@ -55,21 +57,46 @@ type UserAccessPayload = {
   journalEnabled: boolean;
 };
 
+type ModuleKey = Exclude<keyof UserAccessPayload, "fullName" | "role" | "active">;
+type Access = Record<ModuleKey, boolean>;
+
+const modules: Array<[ModuleKey, string]> = [
+  ["lunchEnabled", "Đặt cơm"],
+  ["fitnessEnabled", "Luyện tập và dinh dưỡng"],
+  ["healthEnabled", "Chăm sóc sức khỏe"],
+  ["chatbotEnabled", "Trợ lý AI"],
+  ["todoEnabled", "Việc cần làm"],
+  ["scheduleEnabled", "Thời khóa biểu"],
+  ["quoteEnabled", "Câu nói"],
+  ["financeEnabled", "Tài chính cá nhân"],
+  ["journalEnabled", "Nhật ký cá nhân"],
+];
+
+const statusFilters: Array<[AdminUserStatusFilter, string]> = [
+  ["", "Tất cả"],
+  ["ACTIVE", "Hoạt động"],
+  ["LOCKED", "Đã khóa"],
+  ["UNVERIFIED", "Chưa xác thực email"],
+  ["ADMIN", "Quản trị viên"],
+];
+
 export default function AdminUsersPage() {
   const confirm = useConfirm();
   const queryClient = useQueryClient();
   const currentUserId = useAuthStore((state) => state.user?.userId);
   const [searchInput, setSearchInput] = useState("");
   const [keyword, setKeyword] = useState("");
+  const [status, setStatus] = useState<AdminUserStatusFilter>("");
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [resetUser, setResetUser] = useState<AdminUser | null>(null);
   const userPager = useServerPagination(20);
 
   const usersQuery = useQuery({
-    queryKey: ["admin-users", keyword, userPager.page, userPager.pageSize],
-    queryFn: () => getAdminUsersPage(keyword, userPager.page - 1, userPager.pageSize),
+    queryKey: ["admin-users", keyword, status, userPager.page, userPager.pageSize],
+    queryFn: () => getAdminUsersPage(keyword, userPager.page - 1, userPager.pageSize, status),
     placeholderData: (previous) => previous,
   });
+  const stats = useQuery({ queryKey: ["admin-users", "stats"], queryFn: getAdminUserStats }).data;
 
   const updateMutation = useMutation({
     mutationFn: ({
@@ -131,8 +158,6 @@ export default function AdminUsersPage() {
     totalItems: usersQuery.data?.totalElements ?? 0,
     totalPages: Math.max(1, usersQuery.data?.totalPages ?? 1),
   };
-  const activeUsers = users.filter((user) => user.active).length;
-  const admins = users.filter((user) => user.role === "ADMIN" && user.active).length;
 
   return (
     <div className="space-y-6">
@@ -140,10 +165,11 @@ export default function AdminUsersPage() {
         title="Quản lý tài khoản"
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <MetricCard label="Tài khoản hiển thị" value={users.length} icon={UsersRound} />
-        <MetricCard label="Đang hoạt động" value={activeUsers} icon={ShieldCheck} />
-        <MetricCard label="Admin hoạt động" value={admins} icon={UserCog} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <MetricCard label="Tổng tài khoản" value={stats?.total} icon={UsersRound} />
+        <MetricCard label="Đang hoạt động" value={stats?.active} icon={ShieldCheck} />
+        <MetricCard label="Admin hoạt động" value={stats?.admins} icon={UserCog} />
+        <MetricCard label="Chưa xác thực email" value={stats?.unverified} icon={MailWarning} />
       </div>
 
       <Card>
@@ -170,6 +196,19 @@ export default function AdminUsersPage() {
               </Button>
             </form>
           </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc tài khoản">
+            {statusFilters.map(([value, label]) => (
+              <button
+                key={value || "ALL"}
+                type="button"
+                aria-pressed={status === value}
+                onClick={() => { setStatus(value); userPager.resetPage(); }}
+                className={`min-h-10 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${status === value ? "border-emerald-700 bg-emerald-700 text-white" : "bg-background text-muted-foreground hover:border-emerald-300"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </CardHeader>
         <CardContent>
           {usersQuery.isLoading ? (
@@ -179,7 +218,7 @@ export default function AdminUsersPage() {
           ) : users.length === 0 ? (
             <EmptyState
               title="Không tìm thấy tài khoản"
-              description="Thử thay đổi từ khóa tìm kiếm."
+              description="Thử đổi từ khóa hoặc bộ lọc."
             />
           ) : (
             <>
@@ -199,7 +238,7 @@ export default function AdminUsersPage() {
                       <TableRow key={user.id}>
                         <TableCell>
                           <p className="font-medium">{user.fullName || "Chưa cập nhật tên"}</p>
-                          <p className="text-xs text-muted-foreground">{user.email}</p>
+                          <p className="text-xs text-muted-foreground">{user.email}{!user.emailVerified && " · chưa xác thực"}</p>
                         </TableCell>
                         <TableCell>
                           <RoleBadge role={user.role} />
@@ -244,6 +283,7 @@ export default function AdminUsersPage() {
                             {user.fullName || "Chưa cập nhật tên"}
                           </h3>
                           <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                          {!user.emailVerified && <p className="text-xs text-amber-700">Chưa xác thực email</p>}
                         </div>
                         <StatusBadge active={user.active} />
                       </div>
@@ -327,15 +367,8 @@ function EditUserDialog({
   const [fullName, setFullName] = useState(user.fullName ?? "");
   const [role, setRole] = useState<"USER" | "ADMIN">(user.role);
   const [active, setActive] = useState(user.active);
-  const [lunchEnabled, setLunchEnabled] = useState(user.lunchEnabled);
-  const [fitnessEnabled, setFitnessEnabled] = useState(user.fitnessEnabled);
-  const [healthEnabled, setHealthEnabled] = useState(user.healthEnabled);
-  const [chatbotEnabled, setChatbotEnabled] = useState(user.chatbotEnabled);
-  const [todoEnabled, setTodoEnabled] = useState(user.todoEnabled);
-  const [scheduleEnabled, setScheduleEnabled] = useState(user.scheduleEnabled);
-  const [quoteEnabled, setQuoteEnabled] = useState(user.quoteEnabled);
-  const [financeEnabled, setFinanceEnabled] = useState(user.financeEnabled);
-  const [journalEnabled, setJournalEnabled] = useState(user.journalEnabled);
+  const [access, setAccess] = useState<Access>(() => Object.fromEntries(modules.map(([key]) => [key, user[key]])) as Access);
+  const setAll = (value: (key: ModuleKey) => boolean) => setAccess(Object.fromEntries(modules.map(([key]) => [key, value(key)])) as Access);
 
   const isSelf = user.id === currentUserId;
 
@@ -386,16 +419,25 @@ function EditUserDialog({
             />
           </label>
           <div className="space-y-2 rounded-xl border p-3">
-            <p className="font-medium">Quyền sử dụng chức năng</p>
-            <PermissionToggle label="Đặt cơm" checked={lunchEnabled} onChange={setLunchEnabled} />
-            <PermissionToggle label="Fitness" checked={fitnessEnabled} onChange={setFitnessEnabled} />
-            <PermissionToggle label="Chăm sóc sức khỏe" checked={healthEnabled} onChange={setHealthEnabled} />
-            <PermissionToggle label="Trợ lý AI" checked={chatbotEnabled} onChange={setChatbotEnabled} />
-            <PermissionToggle label="Todo" checked={todoEnabled} onChange={setTodoEnabled} />
-            <PermissionToggle label="Thời khóa biểu" checked={scheduleEnabled} onChange={setScheduleEnabled} />
-            <PermissionToggle label="Câu nói yêu thích" checked={quoteEnabled} onChange={setQuoteEnabled} />
-            <PermissionToggle label="Tài chính cá nhân" checked={financeEnabled} onChange={setFinanceEnabled} />
-            <PermissionToggle label="Nhật ký cá nhân" checked={journalEnabled} onChange={setJournalEnabled} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-medium">Quyền sử dụng chức năng</p>
+              {role !== "ADMIN" && (
+                <div className="flex flex-wrap gap-1">
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setAll(() => true)}>Bật hết</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setAll((key) => key !== "lunchEnabled")}>Mặc định</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setAll(() => false)}>Tắt hết</Button>
+                </div>
+              )}
+            </div>
+            {role === "ADMIN" ? (
+              <p className="text-sm text-muted-foreground">Quản trị viên dùng được mọi chức năng.</p>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {modules.map(([key, label]) => (
+                  <PermissionToggle key={key} label={label} checked={access[key]} onChange={(checked) => setAccess((current) => ({ ...current, [key]: checked }))} />
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -409,15 +451,7 @@ function EditUserDialog({
                 fullName: fullName.trim(),
                 role,
                 active,
-                lunchEnabled,
-                fitnessEnabled,
-                healthEnabled,
-                chatbotEnabled,
-                todoEnabled,
-                scheduleEnabled,
-                quoteEnabled,
-                financeEnabled,
-                journalEnabled,
+                ...access,
               })
             }
             disabled={pending || !fullName.trim()}
@@ -506,7 +540,7 @@ function MetricCard({
   icon: Icon,
 }: {
   label: string;
-  value: number;
+  value: number | undefined;
   icon: typeof UsersRound;
 }) {
   return (
@@ -517,7 +551,7 @@ function MetricCard({
         </span>
         <div>
           <p className="text-xs text-muted-foreground">{label}</p>
-          <p className="text-xl font-bold">{value}</p>
+          <p className="text-xl font-bold">{value ?? "—"}</p>
         </div>
       </CardContent>
     </Card>
