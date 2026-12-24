@@ -393,11 +393,7 @@ class LunchServiceIntegrationTest {
         assertEquals(70_000L, response.totalPrice());
         assertEquals(
                 2,
-                orderRepository.findByMenuAndBeneficiaryAndStatusOrderByCreatedAtAsc(
-                        menu,
-                        user,
-                        LunchOrderStatus.ACTIVE
-                ).size()
+                orderRepository.findActiveForUser(List.of(menu), user).size()
         );
         LunchFundAccount account = accountRepository.findByUser(user).orElseThrow();
         assertEquals(70_000L, account.getDebt());
@@ -418,11 +414,7 @@ class LunchServiceIntegrationTest {
         );
         assertEquals(2, retryResponse.orders().size());
         assertEquals(70_000L, retryResponse.totalPrice());
-        assertEquals(2, orderRepository.findByMenuAndBeneficiaryAndStatusOrderByCreatedAtAsc(
-                menu,
-                user,
-                LunchOrderStatus.ACTIVE
-        ).size());
+        assertEquals(2, orderRepository.findActiveForUser(List.of(menu), user).size());
         assertEquals(70_000L, account.getDebt());
         assertEquals(2, transactionRepository.findByAccountOrderByCreatedAtDesc(account).size());
 
@@ -480,6 +472,46 @@ class LunchServiceIntegrationTest {
                         )
                 )
         );
+    }
+
+    @Test
+    void listsKeepCountsReviewsAndBalancesApartForEachMenuAndMember() {
+        User admin = saveUser("list-admin");
+        User member = saveUser("list-member");
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        LunchMenu busy = saveMenu(admin, today);
+        LunchMenu cancelledOnly = saveMenu(admin, today);
+        LunchMenu untouched = saveMenu(admin, today);
+        for (LunchMenu menu : List.of(busy, cancelledOnly, untouched)) menu.setCutoffAt(today.plusDays(1).atStartOfDay());
+        menuRepository.saveAllAndFlush(List.of(busy, cancelledOnly, untouched));
+
+        var own = lunchService.createOrder(member, comboRequest(busy, null));
+        var gift = lunchService.createOrder(member, comboRequest(busy, admin.getId()));
+        var dropped = lunchService.createOrder(member, comboRequest(cancelledOnly, null));
+        lunchService.cancelOrder(member, dropped.id());
+        lunchReviewService.review(member, own.id(), new DishReviewRequest(busy.getItems().get(0).getId(), 4, "Ngon"));
+        lunchReviewService.review(admin, gift.id(), new DishReviewRequest(busy.getItems().get(0).getId(), 5, null));
+
+        var menus = lunchAdminService.getMenus(today, today).stream()
+                .collect(java.util.stream.Collectors.toMap(menu -> menu.id(), menu -> menu));
+        assertEquals(2, menus.get(busy.getId()).totalOrders());
+        assertFalse(menus.get(busy.getId()).canReplace());
+        assertEquals(4.5, menus.get(busy.getId()).regularItems().get(0).averageRating());
+        assertEquals(0, menus.get(cancelledOnly.getId()).totalOrders());
+        assertFalse(menus.get(cancelledOnly.getId()).canReplace(), "cancelled orders are still history");
+        assertTrue(menus.get(untouched.getId()).canReplace());
+
+        var view = lunchService.getToday(member);
+        assertEquals(List.of(own.id()), view.myMealOrders().stream().map(order -> order.id()).toList());
+        assertEquals(1, view.myMealOrders().getFirst().reviews().size());
+        assertEquals(List.of(gift.id()), view.ordersPlacedByMe().stream().map(order -> order.id()).toList());
+        assertEquals(35_000L, view.outstandingDebt());
+
+        var members = lunchAdminService.getMembers().stream()
+                .collect(java.util.stream.Collectors.toMap(value -> value.id(), value -> value));
+        assertEquals(-35_000L, members.get(member.getId()).walletBalance());
+        assertEquals(35_000L, members.get(admin.getId()).outstandingDebt());
+        assertEquals(3, lunchService.getOrderHistoryPage(member, 0, 10).totalElements());
     }
 
     @Test

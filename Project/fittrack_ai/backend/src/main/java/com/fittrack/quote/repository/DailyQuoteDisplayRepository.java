@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface DailyQuoteDisplayRepository extends JpaRepository<DailyQuoteDisplay, String> {
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"quote", "quote.tags"})
     Optional<DailyQuoteDisplay> findByUserAndDisplayDate(User user, LocalDate displayDate);
 
     @Query("select coalesce(max(display.cycleNumber), 0) from DailyQuoteDisplay display where display.user = :user")

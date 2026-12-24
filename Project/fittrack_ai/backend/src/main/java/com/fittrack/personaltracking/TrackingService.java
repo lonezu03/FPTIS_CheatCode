@@ -23,7 +23,8 @@ public class TrackingService {
  @Transactional(readOnly=true) public PageResponse<Response> list(User u,String kind,boolean archived,int page,int size){
   var found=entries.findByOwnerIdAndKindAndArchivedOrderByStartDateDesc(u.getId(),kind,archived,PageRequest.of(Math.max(0,page),Math.max(1,Math.min(50,size))));
   var latest=latest(kind,found.map(TrackingEntry::getId).getContent());
-  return PageResponse.from(found.map(e->response(e,latest.get(e.getId()))));
+  var phaseList=phases(kind,found.map(TrackingEntry::getId).getContent());
+  return PageResponse.from(found.map(e->response(e,latest.get(e.getId()),phaseList.getOrDefault(e.getId(),List.of()))));
  }
  public Response save(User u,String kind,String id,Request r){
   if("RECOVERY".equals(kind))users.findByIdForUpdate(u.getId()).orElseThrow();
@@ -38,7 +39,6 @@ public class TrackingService {
   e.setStartDate(r.startDate()==null?LocalDate.now(VN):r.startDate());e.setTargetDate(r.targetDate());
   if(r.targetDate()!=null&&r.targetDate().isBefore(e.getStartDate()))throw bad("Ngày đích không thể trước ngày bắt đầu");
   e.setArchived(Boolean.TRUE.equals(r.archived()));
-  if("HABIT".equals(kind)&&e.isArchived()&&e.getHabitArchivedOn()==null)e.setHabitArchivedOn(LocalDate.now(VN));
   if("HABIT".equals(kind)&&e.isArchived()&&e.getHabitArchivedOn()==null)e.setHabitArchivedOn(LocalDate.now(VN));
   if(kind.endsWith("GOAL")){
    e.setContentRevision(e.getContentRevision()+1);
@@ -69,14 +69,15 @@ public class TrackingService {
     schedule.setEntryId(e.getId());schedule.setEffectiveFrom(effective);schedule.setWeekdays(e.getWeekdays());habitSchedules.save(schedule);
    }
   }
+  var saved=new ArrayList<GoalPhase>();
   if(kind.endsWith("GOAL")){
    phases.deleteByGoalId(e.getId());phases.flush();int position=0;LocalDate previous=e.getStartDate();
    for(var p:r.phases()==null?List.<Phase>of():r.phases()){
     if(p.title()==null||p.title().isBlank()||p.title().length()>120||!validNumber(p.target())||p.targetDate()==null||p.targetDate().isBefore(previous)||(e.getTargetDate()!=null&&p.targetDate().isAfter(e.getTargetDate())))throw bad("Giai đoạn cần tên, mục tiêu và ngày theo thứ tự trong khoảng mục tiêu");
-    var phase=new GoalPhase();phase.setGoalId(e.getId());phase.setTitle(p.title());phase.setTargetDate(p.targetDate());phase.setTarget(p.target());phase.setPosition(position++);phases.save(phase);previous=p.targetDate();
+    var phase=new GoalPhase();phase.setGoalId(e.getId());phase.setTitle(p.title());phase.setTargetDate(p.targetDate());phase.setTarget(p.target());phase.setPosition(position++);saved.add(phases.save(phase));previous=p.targetDate();
    }
   }
-  return response(e,id==null?null:latest(kind,List.of(id)).get(id));
+  return response(e,id==null?null:latest(kind,List.of(id)).get(id),saved);
  }
  public void archive(User u,String kind,String id,Long version){var e=owned(u,kind,id,true);if(!Objects.equals(e.getVersion(),version))throw conflict("Dữ liệu đã thay đổi");e.setArchived(true);if("HABIT".equals(kind)&&e.getHabitArchivedOn()==null)e.setHabitArchivedOn(LocalDate.now(VN));}
  @Transactional(readOnly=true) public List<CheckinResponse> history(User u,String kind,String id,LocalDate from,LocalDate to){owned(u,kind,id,false);range(from,to);return checkins.findByEntryIdAndDayBetweenOrderByDayAsc(id,from,to).stream().map(this::response).toList();}
@@ -95,7 +96,8 @@ public class TrackingService {
  private TrackingEntry owned(User u,String kind,String id,boolean lock){return (lock?entries.lock(id,u.getId(),kind):entries.findByIdAndOwnerIdAndKind(id,u.getId(),kind)).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy mục của bạn"));}
  /** Latest recorded value per goal, so lists can show progress without loading every history. */
  private Map<String,TrackingCheckin> latest(String kind,List<String> ids){return !kind.endsWith("GOAL")||ids.isEmpty()?Map.of():checkins.findLatest(ids).stream().collect(Collectors.toMap(TrackingCheckin::getEntryId,c->c));}
- private Response response(TrackingEntry e,TrackingCheckin last){return new Response(e.getId(),e.getKind(),e.getTitle(),e.getNote(),e.getMetric(),e.getUnit(),e.getBaseline(),e.getTarget(),e.getStartDate(),e.getTargetDate(),e.getWeekdays()==null||e.getWeekdays().isBlank()?List.of():Arrays.stream(e.getWeekdays().split(",")).map(Integer::parseInt).toList(),e.getSleepStart(),e.getSleepEnd(),e.getQuality(),e.getFatigue(),e.getSoreness(),e.isArchived(),e.getVersion(),e.getKind().endsWith("GOAL")?phases.findByGoalIdOrderByPositionAsc(e.getId()).stream().map(p->new Phase(p.getTitle(),p.getTargetDate(),p.getTarget())).toList():List.of(),last==null?null:last.getValue(),last==null?null:last.getDay());}
+ private Map<String,List<GoalPhase>> phases(String kind,List<String> ids){return !kind.endsWith("GOAL")||ids.isEmpty()?Map.of():phases.findByGoalIdInOrderByPositionAsc(ids).stream().collect(Collectors.groupingBy(GoalPhase::getGoalId));}
+ private Response response(TrackingEntry e,TrackingCheckin last,List<GoalPhase> steps){return new Response(e.getId(),e.getKind(),e.getTitle(),e.getNote(),e.getMetric(),e.getUnit(),e.getBaseline(),e.getTarget(),e.getStartDate(),e.getTargetDate(),e.getWeekdays()==null||e.getWeekdays().isBlank()?List.of():Arrays.stream(e.getWeekdays().split(",")).map(Integer::parseInt).toList(),e.getSleepStart(),e.getSleepEnd(),e.getQuality(),e.getFatigue(),e.getSoreness(),e.isArchived(),e.getVersion(),steps.stream().map(p->new Phase(p.getTitle(),p.getTargetDate(),p.getTarget())).toList(),last==null?null:last.getValue(),last==null?null:last.getDay());}
  private CheckinResponse response(TrackingCheckin c){return new CheckinResponse(c.getId(),c.getDay(),c.getStatus(),c.getValue(),c.getNote(),c.getEvidence());}
  private static void range(LocalDate from,LocalDate to){if(from==null||to==null||to.isBefore(from)||java.time.temporal.ChronoUnit.DAYS.between(from,to)>366)throw bad("Khoảng lịch sử tối đa 366 ngày");}
  private static boolean validNumber(java.math.BigDecimal v){return v!=null&&v.scale()<=3&&v.precision()-v.scale()<=15;}

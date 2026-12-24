@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import com.fittrack.common.dto.PageResponse;
@@ -43,8 +44,9 @@ public class LunchService {
         LocalDate today = now().toLocalDate();
         LocalDateTime currentTime = now();
         List<LunchMenu> menus = menuRepository.findByMenuDateOrderByCreatedAtAsc(today);
-        long walletBalance = accountService.netBalance(user);
-        long outstandingDebt = accountService.outstandingDebt(user);
+        LunchAccountService.Balance balance = accountService.balance(user);
+        long walletBalance = balance.net();
+        long outstandingDebt = balance.debt();
 
         if (menus.isEmpty()) {
             return new TodayResponse(
@@ -53,19 +55,18 @@ public class LunchService {
             );
         }
 
-        List<MenuResponse> menuResponses = menus.stream()
-                .map(menu -> mapper.toMenuResponse(menu, activeOrderCount(menu), unpaidOrderCount(menu), currentTime))
+        Map<String, LunchOrderRepository.MenuOrderCount> counts = orderRepository.countByMenus(menus).stream()
+                .collect(Collectors.toMap(LunchOrderRepository.MenuOrderCount::getMenuId, count -> count));
+        List<MenuResponse> menuResponses = mapper.toMenuResponses(menus, counts, currentTime, false);
+        List<String> menuOrder = menus.stream().map(LunchMenu::getId).toList();
+        List<OrderResponse> orders = mapper.toOrderResponses(orderRepository.findActiveForUser(menus, user)).stream()
+                .sorted(Comparator.comparingInt(order -> menuOrder.indexOf(order.menuId())))
                 .toList();
-        List<OrderResponse> myMealOrders = menus.stream()
-                .flatMap(menu -> orderRepository.findByMenuAndBeneficiaryAndStatusOrderByCreatedAtAsc(
-                        menu, user, LunchOrderStatus.ACTIVE).stream())
-                .map(mapper::toOrderResponse)
+        List<OrderResponse> myMealOrders = orders.stream()
+                .filter(order -> user.getId().equals(order.beneficiary().id()))
                 .toList();
-        List<OrderResponse> placedForOthers = menus.stream()
-                .flatMap(menu -> orderRepository.findByMenuAndOrderedByAndStatusOrderByCreatedAtAsc(
-                        menu, user, LunchOrderStatus.ACTIVE).stream())
-                .filter(order -> !sameUser(order.getBeneficiary(), user))
-                .map(mapper::toOrderResponse)
+        List<OrderResponse> placedForOthers = orders.stream()
+                .filter(order -> !user.getId().equals(order.beneficiary().id()))
                 .toList();
 
         boolean canOrder = menuResponses.stream().anyMatch(MenuResponse::acceptingOrders);
@@ -115,10 +116,7 @@ public class LunchService {
 
     @Transactional(readOnly = true)
     public List<OrderResponse> getOrderHistory(User user) {
-        return orderRepository.findHistoryForUser(user)
-                .stream()
-                .map(mapper::toOrderResponse)
-                .toList();
+        return mapper.toOrderResponses(orderRepository.findHistoryForUser(user));
     }
 
     @Transactional(readOnly = true)
@@ -143,8 +141,9 @@ public class LunchService {
         var result = orderRepository.findHistoryForUser(
                 user,
                 PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100))
-        ).map(mapper::toOrderResponse);
-        return PageResponse.from(result);
+        );
+        return PageResponse.from(new org.springframework.data.domain.PageImpl<>(
+                mapper.toOrderResponses(result.getContent()), result.getPageable(), result.getTotalElements()));
     }
 
     @Transactional
@@ -291,7 +290,7 @@ public class LunchService {
             throw new ConflictException("Mã gửi đơn này đã được dùng cho thực đơn khác");
         }
 
-        List<OrderResponse> orders = existing.stream().map(mapper::toOrderResponse).toList();
+        List<OrderResponse> orders = mapper.toOrderResponses(existing);
         long totalPrice = orders.stream().mapToLong(OrderResponse::price).sum();
         return new OrderBatchResponse(orders, totalPrice);
     }
@@ -544,18 +543,6 @@ public class LunchService {
         if (order.getStatus() != LunchOrderStatus.ACTIVE) {
             throw new ConflictException("Đơn đặt món đã bị hủy");
         }
-    }
-
-    private long activeOrderCount(LunchMenu menu) {
-        return orderRepository.countByMenuAndStatus(menu, LunchOrderStatus.ACTIVE);
-    }
-
-    private long unpaidOrderCount(LunchMenu menu) {
-        return orderRepository.countByMenuAndStatusAndPaymentStatus(
-                menu,
-                LunchOrderStatus.ACTIVE,
-                LunchPaymentStatus.UNPAID
-        );
     }
 
     private boolean sameUser(User first, User second) {

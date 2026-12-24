@@ -23,6 +23,9 @@ public interface LunchNotificationRepository extends JpaRepository<LunchNotifica
 
     boolean existsByDeduplicationKey(String deduplicationKey);
 
+    @Query("select n.deduplicationKey from LunchNotification n where n.deduplicationKey in :keys")
+    java.util.Set<String> findDeduplicationKeys(@Param("keys") java.util.Collection<String> keys);
+
     Page<LunchNotification> findByRecipientOrderByCreatedAtDesc(
             User recipient,
             Pageable pageable

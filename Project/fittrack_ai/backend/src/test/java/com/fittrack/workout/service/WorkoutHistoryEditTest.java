@@ -18,7 +18,7 @@ class WorkoutHistoryEditTest {
         var intelligence = mock(WorkoutIntelligenceService.class);
         var service = new WorkoutService(sessions, exercises, mock(WorkoutMapper.class), intelligence);
         var exercise = Exercise.builder().id("pending").active(true).approvalStatus("PENDING").build();
-        when(exercises.findById("pending")).thenReturn(Optional.of(exercise));
+        when(exercises.findMapById(any())).thenReturn(java.util.Map.of("pending", exercise));
         var set = new CreateWorkoutSetRequest(); set.setExerciseId("pending");
         var request = new CreateWorkoutSessionRequest(); request.setSets(List.of(set));
         var owner = User.builder().id("owner").build();
@@ -38,8 +38,9 @@ class WorkoutHistoryEditTest {
         session.getSets().add(WorkoutSet.builder().exercise(Exercise.builder().id("a").build()).weight(99.0).build());
         when(sessions.findByIdAndUser("session", owner)).thenReturn(Optional.of(session));
         when(sessions.findByIdAndUser("session", other)).thenReturn(Optional.empty());
-        when(exercises.findById("a")).thenReturn(Optional.of(Exercise.builder().id("a").active(false).approvalStatus("PENDING").build()));
-        when(exercises.findById("b")).thenReturn(Optional.of(Exercise.builder().id("b").active(true).approvalStatus("APPROVED").build()));
+        when(exercises.findMapById(any())).thenReturn(java.util.Map.of(
+                "a", Exercise.builder().id("a").active(false).approvalStatus("PENDING").build(),
+                "b", Exercise.builder().id("b").active(true).approvalStatus("APPROVED").build()));
         var request = new CreateWorkoutSessionRequest();
         request.setSessionDate(LocalDate.of(2026, 10, 25)); request.setDurationMinutes(45); request.setNote("Edited");
         var a = new CreateWorkoutSetRequest(); a.setExerciseId("a"); a.setSetNumber(1); a.setExerciseOrder(1); a.setWeight(20.0); a.setReps(8); a.setRir(2);
@@ -67,7 +68,7 @@ class WorkoutHistoryEditTest {
         session.getSets().add(WorkoutSet.builder().exercise(oldExercise).weight(10.0).build());
         when(sessions.findByIdAndUser("session", owner)).thenReturn(Optional.of(session));
         var unapproved = Exercise.builder().id("new").active(true).approvalStatus("PENDING").build();
-        when(exercises.findById("new")).thenReturn(Optional.of(unapproved));
+        when(exercises.findMapById(any())).thenReturn(java.util.Map.of("new", unapproved));
         var set = new CreateWorkoutSetRequest(); set.setExerciseId("new");
         var request = new CreateWorkoutSessionRequest(); request.setSets(List.of(set)); request.setNote("Overwrite");
         assertThrows(IllegalArgumentException.class, () -> service.replaceSession(owner, "session", request));

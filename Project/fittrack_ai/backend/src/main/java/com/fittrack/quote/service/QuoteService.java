@@ -131,6 +131,13 @@ public class QuoteService {
 
     @Transactional
     public DailyQuoteResponse getToday(User principal) {
+        // The dashboard asks on every visit; only the first one of the day has to pick and needs the lock.
+        Optional<DailyQuoteDisplay> chosen = displayRepository.findByUserAndDisplayDate(
+                principal, LocalDate.now(VIETNAM_ZONE));
+        if (chosen.isPresent() && isShown(chosen.get().getQuote())) {
+            return new DailyQuoteResponse(chosen.get().getDisplayDate(), toResponse(chosen.get().getQuote()));
+        }
+
         User user = userRepository.findByIdForUpdate(principal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản"));
         LocalDate today = LocalDate.now(VIETNAM_ZONE);
@@ -138,7 +145,7 @@ public class QuoteService {
         Optional<DailyQuoteDisplay> existing = displayRepository.findByUserAndDisplayDate(user, today);
         if (existing.isPresent()) {
             FavoriteQuote quote = existing.get().getQuote();
-            if (quote.getStatus() == QuoteStatus.ACTIVE && Boolean.TRUE.equals(quote.getIncludeInDaily())) {
+            if (isShown(quote)) {
                 return new DailyQuoteResponse(today, toResponse(quote));
             }
             displayRepository.delete(existing.get());
@@ -165,6 +172,10 @@ public class QuoteService {
                 .build();
         displayRepository.save(display);
         return new DailyQuoteResponse(today, toResponse(selected));
+    }
+
+    private static boolean isShown(FavoriteQuote quote) {
+        return quote.getStatus() == QuoteStatus.ACTIVE && Boolean.TRUE.equals(quote.getIncludeInDaily());
     }
 
     @Transactional(readOnly = true)

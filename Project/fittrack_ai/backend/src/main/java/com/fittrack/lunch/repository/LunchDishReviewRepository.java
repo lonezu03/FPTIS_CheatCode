@@ -4,6 +4,7 @@ import com.fittrack.lunch.entity.LunchDishReview;
 import com.fittrack.lunch.entity.LunchMenuItem;
 import com.fittrack.lunch.entity.LunchOrder;
 import com.fittrack.lunch.entity.LunchOrderStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,7 +17,8 @@ public interface LunchDishReviewRepository extends JpaRepository<LunchDishReview
 
     Optional<LunchDishReview> findByOrderAndMenuItem(LunchOrder order, LunchMenuItem menuItem);
 
-    List<LunchDishReview> findByOrderOrderByCreatedAtAsc(LunchOrder order);
+    @EntityGraph(attributePaths = {"reviewer", "menuItem"})
+    List<LunchDishReview> findByOrderInOrderByCreatedAtAsc(Collection<LunchOrder> orders);
 
     List<LunchDishReview> findByMenuItemOrderByCreatedAtDesc(LunchMenuItem menuItem);
 
@@ -33,15 +35,22 @@ public interface LunchDishReviewRepository extends JpaRepository<LunchDishReview
     );
 
     @Query("""
-            select review
+            select review.menuItem.id as menuItemId, avg(review.rating) as average, count(review) as reviews
             from LunchDishReview review
             where review.menuItem.id in :menuItemIds
               and review.order.status = :status
+            group by review.menuItem.id
             """)
-    List<LunchDishReview> findForMenuItems(
+    List<DishRating> rateMenuItems(
             @Param("menuItemIds") Collection<String> menuItemIds,
             @Param("status") LunchOrderStatus status
     );
+
+    interface DishRating {
+        String getMenuItemId();
+        double getAverage();
+        long getReviews();
+    }
 
     void deleteByOrder(LunchOrder order);
 }

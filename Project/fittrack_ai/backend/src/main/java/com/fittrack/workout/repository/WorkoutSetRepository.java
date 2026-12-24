@@ -33,6 +33,20 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, String> 
             join fetch workoutSet.session session
             join fetch workoutSet.exercise exercise
             where session.user = :user
+              and exercise.id in :exerciseIds
+              and workoutSet.completed = true
+            """)
+    List<WorkoutSet> findCompletedByUserAndExercises(
+            @Param("user") User user,
+            @Param("exerciseIds") java.util.Collection<String> exerciseIds
+    );
+
+    @Query("""
+            select workoutSet
+            from WorkoutSet workoutSet
+            join fetch workoutSet.session session
+            join fetch workoutSet.exercise exercise
+            where session.user = :user
               and session.sessionDate between :fromDate and :toDate
               and workoutSet.completed = true
             """)

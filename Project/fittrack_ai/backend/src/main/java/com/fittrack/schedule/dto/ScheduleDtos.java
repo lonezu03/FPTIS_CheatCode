@@ -1,6 +1,7 @@
 package com.fittrack.schedule.dto;
 
 import com.fittrack.schedule.entity.ScheduleItem;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -23,11 +24,13 @@ public final class ScheduleDtos {
             LocalDateTime endAt,
             ScheduleItem.RepeatRule repeatRule,
             @Min(value = 1, message = "Khoảng lặp tối thiểu là 1")
+            @Max(value = 365, message = "Khoảng lặp tối đa là 365")
             Integer repeatInterval,
             LocalDateTime repeatEndAt,
             @Size(max = 100, message = "Danh sách ngày tối đa 100 ký tự")
             String daysOfWeek,
             @Min(value = 0, message = "Số phút nhắc không được âm")
+            @Max(value = 10080, message = "Chỉ nhắc trước tối đa 7 ngày (10080 phút)")
             Integer reminderMinutes,
             Boolean reminderEnabled,
             Boolean enabled

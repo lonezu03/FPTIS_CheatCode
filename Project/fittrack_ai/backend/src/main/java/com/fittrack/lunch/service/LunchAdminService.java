@@ -6,6 +6,8 @@ import com.fittrack.lunch.dto.LunchDtos.*;
 import com.fittrack.lunch.entity.*;
 import com.fittrack.lunch.mapper.LunchMapper;
 import com.fittrack.lunch.repository.*;
+import com.fittrack.lunch.repository.LunchOrderRepository.MemberUnpaidCount;
+import com.fittrack.lunch.repository.LunchOrderRepository.MenuOrderCount;
 import com.fittrack.user.entity.User;
 import com.fittrack.user.repository.UserRepository;
 import com.fittrack.common.media.ImageReferences;
@@ -19,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -190,27 +193,15 @@ public class LunchAdminService {
             menus = menuRepository.findAllByOrderByMenuDateDesc();
         }
 
-        LocalDateTime currentTime = now();
-        return menus.stream()
-                .map(menu -> mapper.toMenuResponse(
-                        menu,
-                        activeOrderCount(menu),
-                        unpaidOrderCount(menu),
-                        currentTime,
-                        canReplaceMenu(menu)
-                ))
-                .toList();
+        return describe(menus);
     }
 
     @Transactional(readOnly = true)
     public List<OrderResponse> getMenuOrders(String menuId) {
         LunchMenu menu = menuRepository.findById(menuId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thực đơn"));
-        return orderRepository
-                .findByMenuAndStatusOrderByCreatedAtAsc(menu, LunchOrderStatus.ACTIVE)
-                .stream()
-                .map(mapper::toOrderResponse)
-                .toList();
+        return mapper.toOrderResponses(
+                orderRepository.findByMenuAndStatusOrderByCreatedAtAsc(menu, LunchOrderStatus.ACTIVE));
     }
 
     @Transactional
@@ -244,13 +235,7 @@ public class LunchAdminService {
         if (newlyClosed) {
             notificationService.broadcastMenuClosed(saved);
         }
-        return mapper.toMenuResponse(
-                saved,
-                activeOrderCount(saved),
-                unpaidOrderCount(saved),
-                now(),
-                canReplaceMenu(saved)
-        );
+        return describe(List.of(saved)).getFirst();
     }
 
     @Transactional
@@ -264,17 +249,14 @@ public class LunchAdminService {
         }
         menu.setStatus(LunchMenuStatus.OPEN);
         LunchMenu saved = menuRepository.save(menu);
-        return mapper.toMenuResponse(
-                saved,
-                activeOrderCount(saved),
-                unpaidOrderCount(saved),
-                now(),
-                canReplaceMenu(saved)
-        );
+        return describe(List.of(saved)).getFirst();
     }
 
     @Transactional(readOnly = true)
     public List<MemberResponse> getMembers() {
+        var balances = accountService.balancesByUser();
+        Map<String, Long> unpaidOrders = orderRepository.countUnpaidByMember().stream()
+                .collect(Collectors.toMap(MemberUnpaidCount::getUserId, MemberUnpaidCount::getOrders));
         return userRepository.findAll().stream()
                 .sorted(Comparator
                         .comparing(
@@ -284,17 +266,14 @@ public class LunchAdminService {
                         .thenComparing(User::getEmail, String.CASE_INSENSITIVE_ORDER))
                 .map(user -> {
                     PersonResponse person = mapper.toPersonResponse(user);
+                    var balance = balances.getOrDefault(user.getId(), LunchAccountService.Balance.ZERO);
                     return new MemberResponse(
                             person.id(),
                             person.fullName(),
                             person.email(),
-                            accountService.netBalance(user),
-                            accountService.outstandingDebt(user),
-                            orderRepository.countByBeneficiaryAndStatusAndPaymentStatus(
-                                    user,
-                                    LunchOrderStatus.ACTIVE,
-                                    LunchPaymentStatus.UNPAID
-                            )
+                            balance.net(),
+                            balance.debt(),
+                            unpaidOrders.getOrDefault(user.getId(), 0L)
                     );
                 })
                 .toList();
@@ -499,16 +478,13 @@ public class LunchAdminService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thực đơn"));
     }
 
-    private long activeOrderCount(LunchMenu menu) {
-        return orderRepository.countByMenuAndStatus(menu, LunchOrderStatus.ACTIVE);
-    }
-
-    private long unpaidOrderCount(LunchMenu menu) {
-        return orderRepository.countByMenuAndStatusAndPaymentStatus(
-                menu,
-                LunchOrderStatus.ACTIVE,
-                LunchPaymentStatus.UNPAID
-        );
+    private List<MenuResponse> describe(List<LunchMenu> menus) {
+        if (menus.isEmpty()) {
+            return List.of();
+        }
+        Map<String, MenuOrderCount> counts = orderRepository.countByMenus(menus).stream()
+                .collect(Collectors.toMap(MenuOrderCount::getMenuId, count -> count));
+        return mapper.toMenuResponses(menus, counts, now(), true);
     }
 
     private String defaultOrderLabel(User admin) {

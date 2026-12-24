@@ -36,8 +36,6 @@ class WorkoutIntelligenceServiceTest {
     @Mock
     private ExercisePreferenceRepository preferenceRepository;
     @Mock
-    private WorkoutSessionRepository sessionRepository;
-    @Mock
     private WorkoutSetRepository setRepository;
 
     private final WorkoutMapper workoutMapper = new WorkoutMapper();
@@ -51,7 +49,6 @@ class WorkoutIntelligenceServiceTest {
         service = new WorkoutIntelligenceService(
                 exerciseRepository,
                 preferenceRepository,
-                sessionRepository,
                 setRepository,
                 workoutMapper
         );
@@ -75,9 +72,6 @@ class WorkoutIntelligenceServiceTest {
                 set(previous, press, 3, WorkoutSetType.NORMAL, 20, 10, 2)
         ));
         when(exerciseRepository.findById("press")).thenReturn(Optional.of(press));
-        when(sessionRepository.findLatestContainingExercise(
-                eq(user), eq("press"), any(Pageable.class)
-        )).thenReturn(List.of(previous));
         when(setRepository.findCompletedByUserAndExercise(user, "press"))
                 .thenReturn(previous.getSets());
 
@@ -105,11 +99,8 @@ class WorkoutIntelligenceServiceTest {
                 set(previous, press, 1, WorkoutSetType.NORMAL, 18, 10, 2)
         );
         when(setRepository.findCompletedByUserAndDateBetween(
-                user, monday, monday.plusDays(6)
-        )).thenReturn(currentSets);
-        when(setRepository.findCompletedByUserAndDateBetween(
-                user, monday.minusWeeks(1), monday.minusDays(1)
-        )).thenReturn(previousSets);
+                user, monday.minusWeeks(1), monday.plusDays(6)
+        )).thenReturn(java.util.stream.Stream.concat(currentSets.stream(), previousSets.stream()).toList());
 
         var result = service.getWeeklyVolume(user, monday);
 
@@ -153,7 +144,7 @@ class WorkoutIntelligenceServiceTest {
                 set(candidate, press, 1, WorkoutSetType.WARMUP, 100, 1, 5),
                 set(candidate, press, 2, WorkoutSetType.NORMAL, 22, 10, 2)
         ));
-        when(setRepository.findCompletedByUserAndExercise(user, "press"))
+        when(setRepository.findCompletedByUserAndExercises(user, java.util.Set.of("press")))
                 .thenReturn(history);
 
         var records = service.detectNewRecords(user, candidate);
@@ -165,6 +156,8 @@ class WorkoutIntelligenceServiceTest {
                 "ESTIMATED_1RM".equals(record.type())));
         assertFalse(records.stream().anyMatch(record ->
                 record.newValue().equals(100.0)));
+        // 22 kg was never lifted before: nothing to compare the reps with.
+        assertFalse(records.stream().anyMatch(record -> "MAX_REPS_AT_WEIGHT".equals(record.type())));
     }
 
     private WorkoutSession session(String id, LocalDate date) {

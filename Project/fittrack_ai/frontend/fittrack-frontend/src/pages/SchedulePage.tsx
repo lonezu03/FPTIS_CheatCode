@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useConfirm } from '@/components/common/ConfirmDialog';
 import EmptyState from '@/components/common/EmptyState';
 import ErrorState from '@/components/common/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -60,6 +61,7 @@ export default function SchedulePage() {
 
 function ScheduleWorkspace() {
   const client = useQueryClient();
+  const confirm = useConfirm();
   const [params, setParams] = useSearchParams();
   const ownerId = useAuthStore(state => state.user?.userId);
   const storageKey = `fittrack:schedule:${ownerId ?? 'anonymous'}`;
@@ -85,6 +87,7 @@ function ScheduleWorkspace() {
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['calendar'] });
     void client.invalidateQueries({ queryKey: ['schedule'] });
+    void client.invalidateQueries({ queryKey: ['dashboard-today'] });
   };
   const saveMutation = useMutation({
     mutationFn: ({ id, payload }: { id: string | null; payload: SchedulePayload }) => id ? updateSchedule(id, payload) : createSchedule(payload),
@@ -96,6 +99,14 @@ function ScheduleWorkspace() {
     onSuccess: () => { refresh(); toast.success('Đã xóa sự kiện'); },
     onError: error => toast.error(getApiErrorMessage(error, 'Không thể xóa sự kiện')),
   });
+  const removeEvent = async (id: string) => {
+    const entry = entries.find(item => item.sourceType === 'EVENT' && item.sourceId === id);
+    if (await confirm({
+      title: 'Xóa sự kiện?',
+      description: `“${entry?.title ?? 'Sự kiện này'}” sẽ bị xóa${entry?.recurring ? ' cùng mọi lần lặp lại' : ''}.`,
+      confirmText: 'Xóa', destructive: true,
+    })) removeMutation.mutate(id);
+  };
   const completeMutation = useMutation({
     mutationFn: completeTodo,
     onSuccess: () => {
@@ -158,7 +169,7 @@ function ScheduleWorkspace() {
         <div className="flex flex-wrap gap-2">{([['DAY', 'Ngày'], ['WEEK', 'Tuần'], ['MONTH', 'Tháng'], ['LIST', 'Danh sách']] as const).map(([value, label]) => <button key={value} onClick={() => setView(value)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${view === value ? 'border-emerald-700 bg-emerald-700 text-white' : 'bg-background text-muted-foreground'}`}>{label}</button>)}</div>
       </CardHeader>
       <CardContent>
-        {calendarQuery.isLoading ? <CalendarSkeleton view={view} /> : calendarQuery.isError ? <ErrorState title="Không thể tải lịch hợp nhất." message={getApiErrorMessage(calendarQuery.error, 'Hãy thử lại.')} onRetry={() => void calendarQuery.refetch()} retrying={calendarQuery.isFetching} /> : <CalendarBody onCreate={newEvent} view={view} focusDate={focusDate} entries={entries} onEdit={editEvent} onDelete={id => removeMutation.mutate(id)} onComplete={id => completeMutation.mutate(id)} completingId={completeMutation.isPending ? completeMutation.variables : undefined} />}
+        {calendarQuery.isLoading ? <CalendarSkeleton view={view} /> : calendarQuery.isError ? <ErrorState title="Không thể tải lịch hợp nhất." message={getApiErrorMessage(calendarQuery.error, 'Hãy thử lại.')} onRetry={() => void calendarQuery.refetch()} retrying={calendarQuery.isFetching} /> : <CalendarBody onCreate={newEvent} view={view} focusDate={focusDate} entries={entries} onEdit={editEvent} onDelete={id => void removeEvent(id)} onComplete={id => completeMutation.mutate(id)} completingId={completeMutation.isPending ? completeMutation.variables : undefined} />}
       </CardContent>
     </Card>
     <div ref={editorRef} className="scroll-mt-24">{conflicts.length > 0 && <p role="status" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Khung giờ này có {conflicts.length} mục bị trùng: {conflicts.map(scheduleConflictLabel).join(', ')}. Bạn vẫn có thể lưu nếu đây là chủ ý.</p>}{conflictQuery.isError && draft.startAt && <p className="mb-3 text-sm text-amber-800">Chưa kiểm tra được lịch trùng. Hãy kiểm tra lịch trước khi lưu.</p>}<EventEditor draft={draft} editing={Boolean(editingId)} pending={saveMutation.isPending} onChange={setDraft} onSave={save} onCancel={() => { setEditingId(null); setDraft(emptyDraft()); }} /></div>
@@ -269,7 +280,7 @@ function calendarRange(view: CalendarView, focus: Date) {
   else { from = startOfDay(focus); to = addDays(from, 90); }
   return { from: isoLocal(from), to: isoLocal(to), label: view === 'DAY' ? fullDate(from) : `${new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(from)} – ${new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(addDays(to, -1))}` };
 }
-function shiftFocus(view: CalendarView, focus: Date, direction: number) { const result = new Date(focus); if (view === 'DAY') result.setDate(result.getDate() + direction); else if (view === 'WEEK') result.setDate(result.getDate() + direction * 7); else if (view === 'MONTH') result.setMonth(result.getMonth() + direction); else result.setDate(result.getDate() + direction * 90); return result; }
+function shiftFocus(view: CalendarView, focus: Date, direction: number) { const result = new Date(focus); if (view === 'DAY') result.setDate(result.getDate() + direction); else if (view === 'WEEK') result.setDate(result.getDate() + direction * 7); else if (view === 'MONTH') { result.setDate(1); result.setMonth(result.getMonth() + direction); result.setDate(Math.min(focus.getDate(), new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate())); } else result.setDate(result.getDate() + direction * 90); return result; }
 function readEventDraft(key: string): EventDraft | null {
   try {
     const raw = localStorage.getItem(key); if (!raw) return null;

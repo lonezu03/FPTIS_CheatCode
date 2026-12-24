@@ -47,4 +47,10 @@ public interface ExerciseRepository extends JpaRepository<Exercise, String>, org
     @Override
     @EntityGraph(attributePaths = "submittedBy")
     Page<Exercise> findAll(org.springframework.data.jpa.domain.Specification<Exercise> specification, Pageable pageable);
+
+    /** Reads all the exercises of a workout or plan in one query. */
+    default java.util.Map<String, Exercise> findMapById(java.util.Collection<String> ids) {
+        return findAllById(new java.util.LinkedHashSet<>(ids)).stream()
+                .collect(java.util.stream.Collectors.toMap(Exercise::getId, exercise -> exercise));
+    }
 }

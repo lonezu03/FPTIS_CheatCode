@@ -1,6 +1,7 @@
 import type {
   createWorkoutSession,
   Exercise,
+  NewPersonalRecord,
   WorkoutIntelligence,
   WorkoutSession,
   WorkoutSetResponse,
@@ -262,6 +263,21 @@ export function personalRecordLabel(type: PersonalBestType) {
 
 export function personalBestUnit(type: PersonalBestType) {
   return type === "MAX_REPS_AT_WEIGHT" ? "lần" : "kg";
+}
+
+/** Một thông báo cho mỗi bài tập, tối đa 3 thông báo: buổi đầu tiên có thể đạt hàng chục kỷ lục. */
+export function personalRecordToasts(records: NewPersonalRecord[], limit = 3): { title: string; description: string }[] {
+  const byExercise = new Map<string, NewPersonalRecord[]>();
+  for (const record of records) byExercise.set(record.exerciseId, [...(byExercise.get(record.exerciseId) ?? []), record]);
+  const groups = [...byExercise.values()];
+  const shown = groups.length > limit ? limit - 1 : limit;
+  const toasts = groups.slice(0, shown).map((items) => ({
+    title: `🏆 PR mới · ${items[0].exerciseName}`,
+    description: items.map((item) => `${personalRecordLabel(item.type)}: ${formatNumber(item.newValue)} ${item.unit}`).join(" · "),
+  }));
+  const rest = groups.slice(shown);
+  if (rest.length) toasts.push({ title: `🏆 PR mới ở ${rest.length} bài khác`, description: rest.map((items) => items[0].exerciseName).join(", ") });
+  return toasts;
 }
 
 export function formatNumber(value: number) {

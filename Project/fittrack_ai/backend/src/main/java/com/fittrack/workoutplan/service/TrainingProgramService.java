@@ -3,6 +3,7 @@ import com.fittrack.workoutplan.dto.*;
 import com.fittrack.workoutplan.dto.TrainingProgramDtos.*;
 import com.fittrack.workoutplan.entity.*;
 import com.fittrack.workoutplan.repository.*;
+import com.fittrack.workoutplan.repository.TrainingAppointmentRepository.CycleWeekCount;
 import com.fittrack.workout.service.WorkoutService;
 import com.fittrack.workout.repository.WorkoutSessionRepository;
 import com.fittrack.workout.mapper.WorkoutMapper;
@@ -30,17 +31,20 @@ public class TrainingProgramService {
  private final WorkoutMapper workoutMapper;
  private final ObjectMapper json;
  public PageResponse<CycleResponse> cycles(User user,int page,int size) {
-  return PageResponse.from(cycles.findByUserOrderByStartDateDesc(user,PageRequest.of(Math.max(0,page),Math.max(1,Math.min(50,size)))).map(this::cycleResponse));
+  var found=cycles.findByUserOrderByStartDateDesc(user,PageRequest.of(Math.max(0,page),Math.max(1,Math.min(50,size))));
+  var counts=found.isEmpty()?List.<CycleWeekCount>of():appointments.countByCycle(user,found.map(TrainingCycle::getId).getContent());
+  return PageResponse.from(found.map(c->cycleResponse(c,counts)));
  }
  public CycleResponse saveCycle(User user,String id,CycleRequest request) {
   if(request.weeks()==null || request.weeks().size()<4 || request.weeks().size()>12) throw new IllegalArgumentException("Chu kỳ phải có 4–12 tuần");
   for(int i=0;i<request.weeks().size();i++) if(request.weeks().get(i)==null || request.weeks().get(i).number()!=i+1 || request.weeks().get(i).targetSessions()<1 || request.weeks().get(i).targetSessions()>14) throw new IllegalArgumentException("Tuần phải liên tục và chỉ tiêu 1–14 buổi");
   TrainingCycle cycle=id==null?new TrainingCycle():cycles.findByIdAndUser(id,user).orElseThrow(()->new IllegalArgumentException("Không tìm thấy chu kỳ"));
   if(id!=null && !Objects.equals(cycle.getVersion(),request.version())) throw conflict("Chu kỳ đã thay đổi, vui lòng tải lại");
-  if(id!=null && !appointments.findByUserAndCycleIdOrderByStartAtAsc(user,id).isEmpty() && !cycle.getStartDate().equals(request.startDate())) throw new IllegalArgumentException("Chu kỳ đã lên lịch: giữ ngày bắt đầu, hoặc tạo chu kỳ mới");
-  if(id!=null && appointments.findByUserAndCycleIdOrderByStartAtAsc(user,id).stream().anyMatch(a->a.getWeekNumber()!=null&&a.getWeekNumber()>request.weeks().size())) throw new IllegalArgumentException("Không rút ngắn chu kỳ qua những tuần đã có lịch");
+  var counts=id==null?List.<CycleWeekCount>of():appointments.countByCycle(user,List.of(id));
+  if(!counts.isEmpty() && !cycle.getStartDate().equals(request.startDate())) throw new IllegalArgumentException("Chu kỳ đã lên lịch: giữ ngày bắt đầu, hoặc tạo chu kỳ mới");
+  if(counts.stream().anyMatch(c->c.getWeek()!=null&&c.getWeek()>request.weeks().size())) throw new IllegalArgumentException("Không rút ngắn chu kỳ qua những tuần đã có lịch");
   cycle.setUser(user); cycle.setName(request.name().trim()); cycle.setStartDate(request.startDate());cycle.setWeeksJson(write(request.weeks()));
-  return cycleResponse(cycles.saveAndFlush(cycle));
+  return cycleResponse(cycles.saveAndFlush(cycle),counts);
  }
  public void deleteCycle(User user,String id,Long version) {
   TrainingCycle cycle=cycles.findByIdAndUser(id,user).orElseThrow(()->new IllegalArgumentException("Không tìm thấy chu kỳ"));
@@ -108,9 +112,9 @@ public class TrainingProgramService {
    .map(a->new CalendarEntryResponse("WORKOUT:"+a.getId(),"WORKOUT",a.getId(),a.getTitle(),"Mở để tập theo snapshot đã lên lịch","FITNESS",a.getStartAt(),null,a.getCompletedSessionId()==null?"PLANNED":"DONE",false)).toList();
  }
  private TrainingAppointment owned(User u,String id) {return appointments.findByIdAndUser(id,u).orElseThrow(()->new IllegalArgumentException("Không tìm thấy lịch tập"));}
- private CycleResponse cycleResponse(TrainingCycle c) {
-  var all=appointments.findByUserAndCycleIdOrderByStartAtAsc(c.getUser(),c.getId());
-  return new CycleResponse(c.getId(),c.getName(),c.getStartDate(),c.getVersion(),readWeeks(c.getWeeksJson()),all.size(),(int)all.stream().filter(a->a.getCompletedSessionId()!=null).count(),all.stream().filter(a->a.getCompletedSessionId()!=null&&a.getWeekNumber()!=null).collect(java.util.stream.Collectors.groupingBy(TrainingAppointment::getWeekNumber,java.util.stream.Collectors.counting())));
+ private CycleResponse cycleResponse(TrainingCycle c,List<CycleWeekCount> counts) {
+  var own=counts.stream().filter(w->w.getCycleId().equals(c.getId())).toList();
+  return new CycleResponse(c.getId(),c.getName(),c.getStartDate(),c.getVersion(),readWeeks(c.getWeeksJson()),(int)own.stream().mapToLong(CycleWeekCount::getPlanned).sum(),(int)own.stream().mapToLong(CycleWeekCount::getCompleted).sum(),own.stream().filter(w->w.getWeek()!=null&&w.getCompleted()>0).collect(java.util.stream.Collectors.toMap(CycleWeekCount::getWeek,CycleWeekCount::getCompleted)));
  }
  private AppointmentResponse appointmentResponse(TrainingAppointment a) {
   try {return new AppointmentResponse(a.getId(),a.getTitle(),a.getPlanId(),a.getCycleId(),a.getWeekNumber(),a.getStartAt(),a.getVersion(),json.readValue(a.getSnapshotJson(),WorkoutPlanDayResponse.class),a.getCompletedSessionId(),a.getCompletedAt());}

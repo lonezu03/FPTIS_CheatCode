@@ -40,13 +40,14 @@ public class WorkoutService {
                 .build();
 
         if (request.getSets() != null) {
+            var exercises = exercisesOf(request);
             for (CreateWorkoutSetRequest setRequest : request.getSets()) {
-                Exercise exercise = exerciseRepository.findById(setRequest.getExerciseId())
+                Exercise exercise = java.util.Optional.ofNullable(exercises.get(setRequest.getExerciseId()))
                         .filter(value -> Boolean.TRUE.equals(value.getActive()) && "APPROVED".equals(value.getApprovalStatus()))
                         .orElseThrow(() -> new IllegalArgumentException("Bài tập phải đang hoạt động và đã được duyệt"));
 
                 WorkoutSet set = WorkoutSet.builder()
-                        .originalExerciseId(validateOriginal(user,setRequest,exercise))
+                        .originalExerciseId(validateOriginal(user,setRequest,exercise,exercises))
                         .replacementKind(setRequest.getReplacementKind())
                         .session(session)
                         .exercise(exercise)
@@ -110,14 +111,15 @@ public class WorkoutService {
                 .collect(java.util.stream.Collectors.toSet());
         var historicalProvenance=session.getSets().stream().filter(s->s.getOriginalExerciseId()!=null)
                 .map(s->s.getExercise().getId()+":"+s.getOriginalExerciseId()).collect(java.util.stream.Collectors.toSet());
+        var exercises = exercisesOf(request);
         var resolved = request.getSets().stream().map(set -> {
-            var exercise = exerciseRepository.findById(set.getExerciseId())
+            var exercise = java.util.Optional.ofNullable(exercises.get(set.getExerciseId()))
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài tập"));
             if (!historicalIds.contains(exercise.getId())
                     && (!Boolean.TRUE.equals(exercise.getActive()) || !"APPROVED".equals(exercise.getApprovalStatus()))) {
                 throw new IllegalArgumentException("Bài tập mới phải đang hoạt động và đã được duyệt");
             }
-            if(set.getOriginalExerciseId()!=null&&!historicalProvenance.contains(exercise.getId()+":"+set.getOriginalExerciseId()))validateOriginal(user,set,exercise);
+            if(set.getOriginalExerciseId()!=null&&!historicalProvenance.contains(exercise.getId()+":"+set.getOriginalExerciseId()))validateOriginal(user,set,exercise,exercises);
             return exercise;
         }).toList();
         session.setSessionDate(request.getSessionDate());
@@ -163,7 +165,7 @@ public class WorkoutService {
             String exerciseId
     ) {
         Exercise exercise = exerciseRepository.findById(exerciseId)
-                .orElseThrow(() -> new IllegalArgumentException("Exercise not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài tập"));
         return workoutSessionRepository.findLatestContainingExercise(
                         user,
                         exerciseId,
@@ -189,7 +191,7 @@ public class WorkoutService {
             UpdateWorkoutSessionRequest request
     ) {
         WorkoutSession session = workoutSessionRepository.findByIdAndUser(sessionId, user)
-                .orElseThrow(() -> new IllegalArgumentException("Workout session not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy buổi tập"));
 
         session.setSessionDate(request.getSessionDate());
         session.setNote(request.getNote());
@@ -210,7 +212,7 @@ public class WorkoutService {
     @Transactional
     public void deleteSession(User user, String sessionId) {
         WorkoutSession session = workoutSessionRepository.findByIdAndUser(sessionId, user)
-                .orElseThrow(() -> new IllegalArgumentException("Workout session not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy buổi tập"));
 
         workoutSessionRepository.delete(session);
     }
@@ -221,11 +223,16 @@ public class WorkoutService {
                 .map(e -> new com.fittrack.workoutplan.service.WorkoutGroups.Group(e.getGroupKey(), e.getGroupType(),
                         e.getGroupRounds(), e.getBetweenExerciseRestSeconds(), e.getBetweenRoundRestSeconds())).toList());
     }
-    private String validateOriginal(User user,CreateWorkoutSetRequest request,Exercise actual){
+    private java.util.Map<String,Exercise> exercisesOf(CreateWorkoutSessionRequest request){
+        return exerciseRepository.findMapById(request.getSets().stream()
+                .flatMap(set->java.util.stream.Stream.of(set.getExerciseId(),set.getOriginalExerciseId()))
+                .filter(java.util.Objects::nonNull).toList());
+    }
+    private String validateOriginal(User user,CreateWorkoutSetRequest request,Exercise actual,java.util.Map<String,Exercise> exercises){
         var id=request.getOriginalExerciseId();
         if(request.getReplacementKind()!=null&&!java.util.Set.of("MANUAL","ALTERNATIVE").contains(request.getReplacementKind()))throw new IllegalArgumentException("Loại thay bài không hợp lệ");
         if(id==null)return null;
-        var original=exerciseRepository.findById(id).orElseThrow(()->new IllegalArgumentException("Không tìm thấy bài dự kiến"));
+        var original=java.util.Optional.ofNullable(exercises.get(id)).orElseThrow(()->new IllegalArgumentException("Không tìm thấy bài dự kiến"));
         if("MANUAL".equals(request.getReplacementKind()))return id; // Explicit choice retains provenance; it is not an equivalent-exercise recommendation.
         if(!workoutIntelligenceService.isAllowedAlternative(user,original,actual))throw new IllegalArgumentException("Bài thay thế phải cùng nhóm cơ, được duyệt và không bị loại trừ");
         return id;

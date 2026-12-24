@@ -15,7 +15,7 @@ class WorkoutSubstitutionTest {
   var service=new WorkoutService(sessions,exercises,new WorkoutMapper(),intelligence);var user=User.builder().id("u").build();
   var original=Exercise.builder().id("old").name("Máy đẩy").muscleGroup("Chest").active(true).approvalStatus("APPROVED").build();
   var actual=Exercise.builder().id("new").name("Tạ đơn").muscleGroup("Chest").active(true).approvalStatus("APPROVED").build();
-  when(exercises.findById("old")).thenReturn(Optional.of(original));when(exercises.findById("new")).thenReturn(Optional.of(actual));when(intelligence.isAllowedAlternative(user,original,actual)).thenReturn(true);when(sessions.save(any())).thenAnswer(i->i.getArgument(0));when(intelligence.detectNewRecords(any(),any())).thenReturn(List.of());
+  when(exercises.findMapById(any())).thenReturn(java.util.Map.of("old",original,"new",actual));when(intelligence.isAllowedAlternative(user,original,actual)).thenReturn(true);when(sessions.save(any())).thenAnswer(i->i.getArgument(0));when(intelligence.detectNewRecords(any(),any())).thenReturn(List.of());
   var oldSet=set("old",60);var newSet=set("new",20);newSet.setOriginalExerciseId("old");newSet.setExerciseOrder(2);
   var request=new CreateWorkoutSessionRequest();request.setSessionDate(LocalDate.now());request.setSets(List.of(oldSet,newSet));
   var result=service.createSession(user,request);assertEquals("old",result.getSets().getFirst().getExerciseId());assertNull(result.getSets().getFirst().getOriginalExerciseId());assertEquals(60,result.getSets().getFirst().getWeight());assertEquals("new",result.getSets().getLast().getExerciseId());assertEquals("old",result.getSets().getLast().getOriginalExerciseId());

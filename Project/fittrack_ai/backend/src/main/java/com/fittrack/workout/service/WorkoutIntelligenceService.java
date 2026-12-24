@@ -19,10 +19,8 @@ import com.fittrack.workout.entity.WorkoutSetType;
 import com.fittrack.workout.mapper.WorkoutMapper;
 import com.fittrack.workout.repository.ExercisePreferenceRepository;
 import com.fittrack.workout.repository.ExerciseRepository;
-import com.fittrack.workout.repository.WorkoutSessionRepository;
 import com.fittrack.workout.repository.WorkoutSetRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,7 +49,6 @@ public class WorkoutIntelligenceService {
 
     private final ExerciseRepository exerciseRepository;
     private final ExercisePreferenceRepository preferenceRepository;
-    private final WorkoutSessionRepository sessionRepository;
     private final WorkoutSetRepository setRepository;
     private final WorkoutMapper workoutMapper;
 
@@ -70,29 +67,25 @@ public class WorkoutIntelligenceService {
         int safeMaxReps = clamp(maxReps, safeMinReps, 100);
         int safeRir = clamp(targetRir, 0, 5);
 
-        WorkoutSession previousSession = sessionRepository.findLatestContainingExercise(
-                user, exerciseId, PageRequest.of(0, 1)
-        ).stream().findFirst().orElse(null);
+        // Newest first, so the first set belongs to the latest session with this exercise.
+        List<WorkoutSet> history = setRepository.findCompletedByUserAndExercise(user, exerciseId);
+        WorkoutSession previousSession = history.isEmpty() ? null : history.get(0).getSession();
+        List<WorkoutSet> previousSets = history.stream()
+                .filter(set -> set.getSession() == previousSession)
+                .sorted(Comparator.comparing(WorkoutSet::getExerciseOrder).thenComparing(WorkoutSet::getSetNumber))
+                .toList();
         PreviousWorkoutPerformanceResponse previous = previousSession == null
                 ? null
                 : PreviousWorkoutPerformanceResponse.builder()
                 .exerciseId(exercise.getId())
                 .exerciseName(exercise.getName())
                 .sessionDate(previousSession.getSessionDate())
-                .sets(previousSession.getSets().stream()
-                        .filter(set -> set.getExercise().getId().equals(exerciseId))
-                        .filter(set -> Boolean.TRUE.equals(set.getCompleted()))
-                        .sorted(Comparator.comparing(WorkoutSet::getSetNumber))
-                        .map(workoutMapper::toWorkoutSetResponse)
-                        .toList())
+                .sets(previousSets.stream().map(workoutMapper::toWorkoutSetResponse).toList())
                 .build();
 
-        List<WorkoutSet> history = setRepository.findCompletedByUserAndExercise(
-                user, exerciseId
-        );
         ProgressionResponse progression = progression(
                 exercise,
-                previousSession == null ? List.of() : previousSession.getSets(),
+                previousSets,
                 safeSets,
                 safeMinReps,
                 safeMaxReps,
@@ -115,12 +108,13 @@ public class WorkoutIntelligenceService {
                 .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate weekEnd = weekStart.plusDays(6);
         LocalDate previousStart = weekStart.minusWeeks(1);
-        LocalDate previousEnd = weekStart.minusDays(1);
 
-        List<WorkoutSet> current = workingSets(setRepository
-                .findCompletedByUserAndDateBetween(user, weekStart, weekEnd));
-        List<WorkoutSet> previous = workingSets(setRepository
-                .findCompletedByUserAndDateBetween(user, previousStart, previousEnd));
+        Map<Boolean, List<WorkoutSet>> byWeek = workingSets(setRepository
+                .findCompletedByUserAndDateBetween(user, previousStart, weekEnd)).stream()
+                .collect(java.util.stream.Collectors.partitioningBy(
+                        set -> !set.getSession().getSessionDate().isBefore(weekStart)));
+        List<WorkoutSet> current = byWeek.get(true);
+        List<WorkoutSet> previous = byWeek.get(false);
         Map<String, VolumeAccumulator> currentByMuscle = volumeByMuscle(current);
         Map<String, VolumeAccumulator> previousByMuscle = volumeByMuscle(previous);
 
@@ -243,13 +237,16 @@ public class WorkoutIntelligenceService {
             ).add(set);
         }
 
+        if (candidateByExercise.isEmpty()) return List.of();
+        Map<String, List<WorkoutSet>> historyByExercise = workingSets(setRepository
+                .findCompletedByUserAndExercises(user, candidateByExercise.keySet())).stream()
+                .collect(java.util.stream.Collectors.groupingBy(set -> set.getExercise().getId()));
+
         List<NewPersonalRecordResponse> records = new ArrayList<>();
         for (Map.Entry<String, List<WorkoutSet>> entry : candidateByExercise.entrySet()) {
             String exerciseId = entry.getKey();
             List<WorkoutSet> candidate = entry.getValue();
-            List<WorkoutSet> history = workingSets(
-                    setRepository.findCompletedByUserAndExercise(user, exerciseId)
-            );
+            List<WorkoutSet> history = historyByExercise.getOrDefault(exerciseId, List.of());
             String exerciseName = candidate.get(0).getExercise().getName();
 
             addMaxRecord(records, "HEAVIEST_WEIGHT", exerciseId, exerciseName,
@@ -270,7 +267,9 @@ public class WorkoutIntelligenceService {
                         .mapToInt(WorkoutSet::getReps)
                         .max()
                         .orElse(0);
-                if (candidateRepSet.getReps() > previousReps) {
+                // A weight never used before is not a rep record, except on the very first session.
+                boolean comparable = previousReps > 0 || history.isEmpty();
+                if (comparable && candidateRepSet.getReps() > previousReps) {
                     records.add(new NewPersonalRecordResponse(
                             "MAX_REPS_AT_WEIGHT", exerciseId, exerciseName,
                             previousReps == 0 ? null : previousReps,
@@ -493,11 +492,14 @@ public class WorkoutIntelligenceService {
 
     private double weightIncrement(String equipment) {
         String value = normalize(equipment);
-        if (value.contains("dumbbell") || value.contains("ta don")) {
+        // Without accents "tạ đơn" (dumbbell) and "tạ đòn" (barbell) look the same.
+        String accented = equipment == null ? "" : java.text.Normalizer
+                .normalize(equipment, java.text.Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
+        if (value.contains("dumbbell") || accented.contains("tạ đơn")) {
             return 2;
         }
         if (value.contains("machine") || value.contains("cable")
-                || value.contains("may")) {
+                || value.contains("may") || value.contains("cap")) {
             return 5;
         }
         return 2.5;

@@ -41,7 +41,7 @@ public class WorkoutPlanService {
                 .name(request.getName().trim())
                 .description(trim(request.getDescription()))
                 .build();
-        replaceDays(plan, request.getDays());
+        replaceDays(plan, request.getDays(), java.util.Set.of());
 
         WorkoutPlan saved = workoutPlanRepository.save(plan);
 
@@ -58,8 +58,11 @@ public class WorkoutPlanService {
         plan.setName(request.getName().trim());
         plan.setUpdatedAt(java.time.LocalDateTime.now());
         plan.setDescription(trim(request.getDescription()));
+        // An exercise archived after it was planned must not lock the whole plan.
+        var alreadyPlanned = plan.getDays().stream().flatMap(day -> day.getExercises().stream())
+                .map(value -> value.getExercise().getId()).collect(java.util.stream.Collectors.toSet());
         plan.getDays().clear();
-        replaceDays(plan, request.getDays());
+        replaceDays(plan, request.getDays(), alreadyPlanned);
         return workoutPlanMapper.toResponse(workoutPlanRepository.saveAndFlush(plan));
     }
 
@@ -86,14 +89,14 @@ public class WorkoutPlanService {
     @Transactional(readOnly = true)
     public WorkoutPlanResponse getPlanDetail(User user, String planId) {
         WorkoutPlan plan = workoutPlanRepository.findByIdAndUser(planId, user)
-                .orElseThrow(() -> new IllegalArgumentException("Workout plan not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giáo án"));
 
         return workoutPlanMapper.toResponse(plan);
     }
 
     public void deletePlan(User user, String planId) {
         WorkoutPlan plan = workoutPlanRepository.findByIdAndUser(planId, user)
-                .orElseThrow(() -> new IllegalArgumentException("Workout plan not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giáo án"));
 
         workoutPlanRepository.delete(plan);
     }
@@ -104,13 +107,13 @@ public class WorkoutPlanService {
             GenerateSessionFromPlanRequest request
     ) {
         WorkoutPlan plan = workoutPlanRepository.findByIdAndUser(planId, user)
-                .orElseThrow(() -> new IllegalArgumentException("Workout plan not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giáo án"));
 
         WorkoutPlanDay selectedDay = plan.getDays()
                 .stream()
                 .filter(day -> day.getId().equals(request.getDayId()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Workout plan day not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy ngày tập"));
 
         WorkoutSession session = WorkoutSession.builder()
                 .user(user)
@@ -150,7 +153,11 @@ public class WorkoutPlanService {
         return workoutMapper.toWorkoutSessionResponse(session);
     }
 
-    private void replaceDays(WorkoutPlan plan, List<CreateWorkoutPlanDayRequest> dayRequests) {
+    private void replaceDays(WorkoutPlan plan, List<CreateWorkoutPlanDayRequest> dayRequests,
+                             java.util.Set<String> alreadyPlanned) {
+        var exercises = exerciseRepository.findMapById(dayRequests.stream()
+                .flatMap(day -> day.getExercises().stream())
+                .map(CreateWorkoutPlanExerciseRequest::getExerciseId).toList());
         for (CreateWorkoutPlanDayRequest dayRequest : dayRequests) {
             WorkoutPlanDay day = WorkoutPlanDay.builder()
                     .plan(plan)
@@ -158,9 +165,9 @@ public class WorkoutPlanService {
                     .dayOrder(dayRequest.getDayOrder())
                     .build();
             for (CreateWorkoutPlanExerciseRequest exerciseRequest : dayRequest.getExercises()) {
-                Exercise exercise = exerciseRepository.findById(exerciseRequest.getExerciseId())
-                        .filter(value -> Boolean.TRUE.equals(value.getActive()))
-                        .filter(value -> "APPROVED".equals(value.getApprovalStatus()))
+                Exercise exercise = java.util.Optional.ofNullable(exercises.get(exerciseRequest.getExerciseId()))
+                        .filter(value -> alreadyPlanned.contains(value.getId())
+                                || Boolean.TRUE.equals(value.getActive()) && "APPROVED".equals(value.getApprovalStatus()))
                         .orElseThrow(() -> new IllegalArgumentException("Bài tập không tồn tại hoặc chưa được duyệt"));
                 day.getExercises().add(WorkoutPlanExercise.builder()
                         .day(day)

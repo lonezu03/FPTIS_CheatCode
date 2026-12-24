@@ -15,11 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import com.fittrack.common.dto.PageResponse;
 import com.fittrack.lunch.dto.LunchDtos.NotificationResponse;
 import com.fittrack.auth.service.ApplicationMailService;
 import com.fittrack.lunch.entity.LunchMenu;
+import com.fittrack.notification.email.NotificationEmailEvent;
 import com.fittrack.notification.push.PushNotificationEvent;
 
 import java.time.format.DateTimeFormatter;
@@ -77,7 +79,8 @@ public class LunchNotificationService {
             String referenceType,
             String referenceId
     ) {
-        userRepository.findByRoleIgnoreCase("ADMIN")
+        userRepository.findByRoleIgnoreCase("ADMIN").stream()
+                .filter(admin -> Boolean.TRUE.equals(admin.getActive()))
                 .forEach(admin -> create(admin, type, title, message, referenceType, referenceId));
     }
 
@@ -166,7 +169,7 @@ public class LunchNotificationService {
     }
 
     public DeliverySummary broadcastMenuAvailable(LunchMenu menu) {
-        List<User> recipients = userRepository.findByActiveTrue();
+        List<User> recipients = lunchMembers();
         String title = "Thực đơn trưa "
                 + menu.getMenuDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
                 + " đã mở";
@@ -220,18 +223,20 @@ public class LunchNotificationService {
 
     @Transactional
     public int broadcastMenuClosed(LunchMenu menu) {
-        List<User> recipients = userRepository.findByActiveTrue();
+        List<User> recipients = lunchMembers();
         String menuDate = menu.getMenuDate()
                 .format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         String title = "Đã chốt đặt cơm ngày " + menuDate;
         String message = "Menu " + menu.getVendorName()
                 + " đã chốt nhận đơn. Quản trị viên đang tổng hợp danh sách gửi quán.";
         int created = 0;
+        String keyPrefix = "LUNCH_MENU_CLOSED:" + menu.getId() + ":";
+        Set<String> alreadySent = notificationRepository.findDeduplicationKeys(
+                recipients.stream().map(recipient -> keyPrefix + recipient.getId()).toList());
 
         for (User recipient : recipients) {
-            String deduplicationKey = "LUNCH_MENU_CLOSED:"
-                    + menu.getId() + ":" + recipient.getId();
-            if (!notificationRepository.existsByDeduplicationKey(deduplicationKey)) {
+            String deduplicationKey = keyPrefix + recipient.getId();
+            if (!alreadySent.contains(deduplicationKey)) {
                 create(
                         recipient,
                         "LUNCH_MENU_CLOSED",
@@ -245,6 +250,13 @@ public class LunchNotificationService {
             }
         }
         return created;
+    }
+
+    /** Lunch is granted per account, so menu news must not reach people who cannot open the module. */
+    private List<User> lunchMembers() {
+        return userRepository.findByActiveTrue().stream()
+                .filter(user -> Boolean.TRUE.equals(user.getLunchEnabled()) || "ADMIN".equalsIgnoreCase(user.getRole()))
+                .toList();
     }
 
     private void create(
@@ -279,9 +291,9 @@ public class LunchNotificationService {
         notificationRepository.save(notification);
         publishPush(notification);
         if (Boolean.TRUE.equals(recipient.getEmailNotificationsEnabled())) {
-            mailService.sendNotificationEmail(
+            events.publishEvent(new NotificationEmailEvent(
                     recipient.getEmail(), recipient.getFullName(), title, message
-            );
+            ));
         }
     }
 

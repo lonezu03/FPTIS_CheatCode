@@ -19,18 +19,31 @@ public class LunchAccountService {
     private final LunchFundTransactionRepository transactionRepository;
     private final UserRepository userRepository;
 
-    @Transactional(readOnly = true)
-    public long netBalance(User user) {
-        return accountRepository.findByUser(user)
-                .map(this::netBalance)
-                .orElse(0L);
-    }
-
     public long netBalance(LunchFundAccount account) {
         return Math.subtractExact(
                 account.getBalance() == null ? 0L : account.getBalance(),
                 account.getDebt() == null ? 0L : account.getDebt()
         );
+    }
+
+    /** Money state of one member; a member without an account simply has zero in both. */
+    public record Balance(long net, long debt) {
+        public static final Balance ZERO = new Balance(0, 0);
+    }
+
+    @Transactional(readOnly = true)
+    public Balance balance(User user) {
+        return accountRepository.findByUser(user).map(this::balance).orElse(Balance.ZERO);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Balance> balancesByUser() {
+        return accountRepository.findAll().stream()
+                .collect(java.util.stream.Collectors.toMap(account -> account.getUser().getId(), this::balance));
+    }
+
+    private Balance balance(LunchFundAccount account) {
+        return new Balance(netBalance(account), account.getDebt() == null ? 0L : account.getDebt());
     }
 
     public long outstandingDebt(User user) {

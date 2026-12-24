@@ -4,6 +4,7 @@ import com.fittrack.lunch.dto.LunchDtos.*;
 import com.fittrack.lunch.entity.*;
 import com.fittrack.lunch.service.LunchTextFormatter;
 import com.fittrack.lunch.repository.LunchDishReviewRepository;
+import com.fittrack.lunch.repository.LunchOrderRepository.MenuOrderCount;
 import com.fittrack.user.entity.User;
 import com.fittrack.common.media.ImageReferences;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +40,39 @@ public class LunchMapper {
             LocalDateTime now,
             boolean canReplace
     ) {
-        Map<String, ReviewStats> reviewStats = reviewStatsFor(menu.getItems());
+        return toMenuResponse(menu, totalOrders, unpaidOrders, now, canReplace, reviewStatsFor(menu.getItems()));
+    }
+
+    /** Reads the ratings of all the menus in one query. {@code counts} holds a row only for menus with orders. */
+    public List<MenuResponse> toMenuResponses(
+            Collection<LunchMenu> menus,
+            Map<String, MenuOrderCount> counts,
+            LocalDateTime now,
+            boolean manage
+    ) {
+        Map<String, ReviewStats> reviewStats = reviewStatsFor(
+                menus.stream().flatMap(menu -> menu.getItems().stream()).toList());
+        return menus.stream().map(menu -> {
+            MenuOrderCount count = counts.get(menu.getId());
+            return toMenuResponse(
+                    menu,
+                    count == null ? 0 : count.getActive(),
+                    count == null ? 0 : count.getUnpaid(),
+                    now,
+                    manage && count == null && menu.getSummarizedAt() == null,
+                    reviewStats
+            );
+        }).toList();
+    }
+
+    private MenuResponse toMenuResponse(
+            LunchMenu menu,
+            long totalOrders,
+            long unpaidOrders,
+            LocalDateTime now,
+            boolean canReplace,
+            Map<String, ReviewStats> reviewStats
+    ) {
         List<MenuItemResponse> regularItems = menu.getItems().stream()
                 .filter(item -> item.getType() == LunchMenuItemType.REGULAR)
                 .sorted(Comparator.comparing(LunchMenuItem::getSortOrder))
@@ -90,13 +123,7 @@ public class LunchMapper {
     }
 
     public MenuItemResponse toMenuItemResponse(LunchMenuItem item) {
-        ReviewStats stats = stats(
-                reviewRepository.findByMenuItemAndOrder_StatusOrderByCreatedAtDesc(
-                        item,
-                        LunchOrderStatus.ACTIVE
-                )
-        );
-        return toMenuItemResponse(item, stats);
+        return toMenuItemResponse(item, reviewStatsFor(List.of(item)).getOrDefault(item.getId(), ReviewStats.EMPTY));
     }
 
     private MenuItemResponse toMenuItemResponse(
@@ -123,10 +150,32 @@ public class LunchMapper {
     }
 
     public OrderResponse toOrderResponse(LunchOrder order) {
-        List<LunchMenuItem> menuItems = order.getItems().stream()
+        return toOrderResponses(List.of(order)).getFirst();
+    }
+
+    /** Reads ratings and reviews of all the orders in two queries, however long the list is. */
+    public List<OrderResponse> toOrderResponses(List<LunchOrder> orders) {
+        if (orders.isEmpty()) {
+            return List.of();
+        }
+        Map<String, ReviewStats> reviewStats = reviewStatsFor(orders.stream()
+                .flatMap(order -> order.getItems().stream())
                 .map(LunchOrderItem::getMenuItem)
+                .toList());
+        Map<String, List<LunchDishReview>> reviews = reviewRepository.findByOrderInOrderByCreatedAtAsc(orders)
+                .stream()
+                .collect(java.util.stream.Collectors.groupingBy(review -> review.getOrder().getId()));
+        return orders.stream()
+                .map(order -> toOrderResponse(
+                        order, reviewStats, reviews.getOrDefault(order.getId(), List.of())))
                 .toList();
-        Map<String, ReviewStats> reviewStats = reviewStatsFor(menuItems);
+    }
+
+    private OrderResponse toOrderResponse(
+            LunchOrder order,
+            Map<String, ReviewStats> reviewStats,
+            List<LunchDishReview> orderReviews
+    ) {
         List<MenuItemResponse> items = order.getItems().stream()
                 .sorted(Comparator.comparing(LunchOrderItem::getSortOrder))
                 .map(item -> new MenuItemResponse(
@@ -153,8 +202,7 @@ public class LunchMapper {
                         ).count()
                 ))
                 .toList();
-        List<DishReviewResponse> reviews = reviewRepository.findByOrderOrderByCreatedAtAsc(order)
-                .stream()
+        List<DishReviewResponse> reviews = orderReviews.stream()
                 .map(this::toReviewResponse)
                 .toList();
 
@@ -231,26 +279,14 @@ public class LunchMapper {
             return Map.of();
         }
 
-        Map<String, List<LunchDishReview>> grouped = reviewRepository
-                .findForMenuItems(ids, LunchOrderStatus.ACTIVE)
-                .stream()
-                .collect(java.util.stream.Collectors.groupingBy(
-                        review -> review.getMenuItem().getId()
-                ));
         Map<String, ReviewStats> result = new HashMap<>();
-        grouped.forEach((id, reviews) -> result.put(id, stats(reviews)));
+        for (var rating : reviewRepository.rateMenuItems(ids, LunchOrderStatus.ACTIVE)) {
+            result.put(rating.getMenuItemId(), new ReviewStats(
+                    Math.round(rating.getAverage() * 10.0) / 10.0,
+                    rating.getReviews()
+            ));
+        }
         return result;
-    }
-
-    private ReviewStats stats(List<LunchDishReview> reviews) {
-        double average = reviews.stream()
-                .mapToInt(LunchDishReview::getRating)
-                .average()
-                .orElse(0.0);
-        return new ReviewStats(
-                Math.round(average * 10.0) / 10.0,
-                reviews.size()
-        );
     }
 
     private record ReviewStats(double average, long count) {

@@ -57,12 +57,20 @@ class LunchNotificationServiceTest {
                 .email("off@example.com")
                 .fullName("User Off")
                 .emailNotificationsEnabled(false)
+                .lunchEnabled(true)
+                .build();
+        User withoutLunch = User.builder()
+                .id("user-no-lunch")
+                .email("nolunch@example.com")
+                .emailNotificationsEnabled(true)
+                .lunchEnabled(false)
                 .build();
         User optedIn = User.builder()
                 .id("user-on")
                 .email("on@example.com")
                 .fullName("User On")
                 .emailNotificationsEnabled(true)
+                .lunchEnabled(true)
                 .build();
         LunchMenu menu = LunchMenu.builder()
                 .id("menu-1")
@@ -75,7 +83,7 @@ class LunchNotificationServiceTest {
                 .createdBy(optedIn)
                 .build();
 
-        when(userRepository.findByActiveTrue()).thenReturn(List.of(optedOut, optedIn));
+        when(userRepository.findByActiveTrue()).thenReturn(List.of(optedOut, withoutLunch, optedIn));
         when(mailService.sendLunchMenuEmail(
                 eq("on@example.com"), eq("User On"), anyString(), anyString()
         )).thenReturn(true);

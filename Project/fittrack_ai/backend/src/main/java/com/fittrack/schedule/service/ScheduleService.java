@@ -33,6 +33,13 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class ScheduleService {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    /** A reminder that could not go out in time is still useful only shortly after the start. */
+    private static final Duration LATE_REMINDER = Duration.ofHours(1);
+
+    private static final java.time.format.DateTimeFormatter REMINDER_TIME =
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm");
+    private static final java.time.format.DateTimeFormatter REMINDER_DAY =
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM");
 
     private final ScheduleRepository repository;
     private final TodoRepository todoRepository;
@@ -147,14 +154,16 @@ public class ScheduleService {
             expandEvent(item, now.minusDays(1), now.plusDays(8), occurrences);
             occurrences.stream()
                     .filter(entry -> !entry.startAt().minusMinutes(item.getReminderMinutes()).isAfter(now))
-                    .filter(entry -> entry.startAt().isAfter(now.minusDays(1)))
+                    .filter(entry -> entry.startAt().isAfter(now.minus(LATE_REMINDER)))
                     .filter(entry -> item.getLastRemindedAt() == null
                             || item.getLastRemindedAt().isBefore(entry.startAt().minusMinutes(item.getReminderMinutes())))
                     .findFirst()
                     .ifPresent(entry -> {
                         boolean created = notificationService.notifyUserOnce(
-                                item.getUser(), "SCHEDULE_REMINDER", "Sắp đến lịch: " + item.getTitle(),
-                                "Bắt đầu lúc " + entry.startAt().toLocalTime(), "SCHEDULE", item.getId(),
+                                item.getUser(), "SCHEDULE_REMINDER",
+                                (entry.startAt().isBefore(now) ? "Đã đến giờ: " : "Sắp đến lịch: ") + item.getTitle(),
+                                "Bắt đầu lúc " + entry.startAt().format(
+                                        entry.startAt().toLocalDate().equals(now.toLocalDate()) ? REMINDER_TIME : REMINDER_DAY), "SCHEDULE", item.getId(),
                                 "schedule-reminder:" + item.getId() + ":" + entry.startAt()
                         );
                         item.setLastRemindedAt(now);
@@ -237,33 +246,30 @@ public class ScheduleService {
             LocalDate date = item.getStartAt().toLocalDate().isBefore(from.toLocalDate())
                     ? from.toLocalDate() : item.getStartAt().toLocalDate();
             LocalDate lastDate = effectiveEnd.toLocalDate();
+            // "Every 2 weeks on Mon, Wed" counts calendar weeks, not blocks of 7 days from the first event.
+            LocalDate firstWeek = item.getStartAt().toLocalDate().with(DayOfWeek.MONDAY);
             while (!date.isAfter(lastDate)) {
-                long weeks = ChronoUnit.WEEKS.between(item.getStartAt().toLocalDate(), date);
+                long weeks = ChronoUnit.WEEKS.between(firstWeek, date);
                 if (weeks >= 0 && weeks % interval == 0 && days.contains(date.getDayOfWeek())) {
-                    addEventOccurrence(item, LocalDateTime.of(date, item.getStartAt().toLocalTime()), from, to, target);
+                    LocalDateTime occurrence = LocalDateTime.of(date, item.getStartAt().toLocalTime());
+                    if (occurrence.isBefore(effectiveEnd)) addEventOccurrence(item, occurrence, from, to, target);
                 }
                 date = date.plusDays(1);
             }
             return;
         }
-        LocalDateTime occurrence = item.getStartAt();
-        if (occurrence.isBefore(from) && item.getRepeatRule() == ScheduleItem.RepeatRule.DAILY) {
-            long periods = Math.max(0, ChronoUnit.DAYS.between(occurrence, from) / interval);
-            occurrence = occurrence.plusDays(periods * interval);
-        } else if (occurrence.isBefore(from) && item.getRepeatRule() == ScheduleItem.RepeatRule.WEEKLY) {
-            long periods = Math.max(0, ChronoUnit.WEEKS.between(occurrence, from) / interval);
-            occurrence = occurrence.plusWeeks(periods * interval);
-        }
-        int guard = 0;
-        while (occurrence.isBefore(effectiveEnd) && guard++ < 20_000) {
+        ChronoUnit unit = switch (item.getRepeatRule()) {
+            case WEEKLY -> ChronoUnit.WEEKS;
+            case MONTHLY -> ChronoUnit.MONTHS;
+            case YEARLY -> ChronoUnit.YEARS;
+            default -> ChronoUnit.DAYS;
+        };
+        // Always counted from the first event, so the 31st comes back after a shorter month.
+        long period = item.getStartAt().isBefore(from) ? unit.between(item.getStartAt(), from) / interval : 0;
+        LocalDateTime occurrence = item.getStartAt().plus(period * interval, unit);
+        while (occurrence.isBefore(effectiveEnd)) {
             addEventOccurrence(item, occurrence, from, to, target);
-            occurrence = switch (item.getRepeatRule()) {
-                case DAILY -> occurrence.plusDays(interval);
-                case WEEKLY -> occurrence.plusWeeks(interval);
-                case MONTHLY -> occurrence.plusMonths(interval);
-                case YEARLY -> occurrence.plusYears(interval);
-                case NONE -> effectiveEnd;
-            };
+            occurrence = item.getStartAt().plus(++period * interval, unit);
         }
     }
 
@@ -284,7 +290,7 @@ public class ScheduleService {
         Set<DayOfWeek> result = new HashSet<>();
         for (String raw : value.split(",")) {
             try { result.add(DayOfWeek.valueOf(raw.trim().toUpperCase(Locale.ROOT))); }
-            catch (IllegalArgumentException ignored) { /* Validation is handled when the event is displayed. */ }
+            catch (IllegalArgumentException ignored) { /* An unknown day is simply never matched. */ }
         }
         return result;
     }

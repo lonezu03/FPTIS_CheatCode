@@ -12,6 +12,7 @@ import {
   makeExercise,
   makeSet,
   moveItem,
+  personalRecordToasts,
   potentialRecords,
   removeLastSet,
   restAfterSet,
@@ -153,5 +154,23 @@ describe("bản nháp và định dạng", () => {
   it("định dạng đồng hồ mm:ss", () => {
     expect(formatClock(0)).toBe("00:00");
     expect(formatClock(125)).toBe("02:05");
+  });
+});
+
+describe("personalRecordToasts", () => {
+  const record = (exerciseId: string, type: "HEAVIEST_WEIGHT" | "ESTIMATED_1RM" = "HEAVIEST_WEIGHT") => ({
+    type, exerciseId, exerciseName: exerciseId.toUpperCase(), previousValue: null, newValue: 40, weight: 40, reps: 8, unit: "kg",
+  });
+
+  it("gộp mọi kỷ lục của một bài vào một thông báo", () => {
+    const toasts = personalRecordToasts([record("bench"), record("bench", "ESTIMATED_1RM")]);
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0].description).toBe("Mức tạ cao nhất: 40 kg · e1RM ước tính: 40 kg");
+  });
+
+  it("không hiện quá 3 thông báo dù nhiều bài cùng lập kỷ lục", () => {
+    const toasts = personalRecordToasts(["a", "b", "c", "d", "e"].map((id) => record(id)));
+    expect(toasts.map((toast) => toast.title)).toEqual(["🏆 PR mới · A", "🏆 PR mới · B", "🏆 PR mới ở 3 bài khác"]);
+    expect(toasts[2].description).toBe("C, D, E");
   });
 });

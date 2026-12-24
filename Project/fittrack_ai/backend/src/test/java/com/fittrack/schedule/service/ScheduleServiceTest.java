@@ -127,6 +127,61 @@ class ScheduleServiceTest {
     }
 
     @Test
+    void monthlyEventOnThe31stComesBackAfterShorterMonths() {
+        var result = expand(ScheduleItem.builder().startAt(LocalDateTime.of(2026, 1, 31, 8, 0))
+                .repeatRule(ScheduleItem.RepeatRule.MONTHLY), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 6, 1));
+        assertThat(result).containsExactly(LocalDate.of(2026, 1, 31), LocalDate.of(2026, 2, 28),
+                LocalDate.of(2026, 3, 31), LocalDate.of(2026, 4, 30), LocalDate.of(2026, 5, 31));
+    }
+
+    @Test
+    void everyTwoWeeksCountsCalendarWeeksAndStopsAtTheEndTime() {
+        // Wednesday 2/9: its Monday is in the week of 31/8, so the next Monday belongs to a skipped week.
+        var result = expand(ScheduleItem.builder().startAt(LocalDateTime.of(2026, 9, 2, 8, 0))
+                .repeatRule(ScheduleItem.RepeatRule.WEEKLY).repeatInterval(2).daysOfWeek("MONDAY,WEDNESDAY")
+                .repeatEndAt(LocalDateTime.of(2026, 9, 30, 7, 0)), LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 1));
+        assertThat(result).containsExactly(LocalDate.of(2026, 9, 2), LocalDate.of(2026, 9, 14),
+                LocalDate.of(2026, 9, 16), LocalDate.of(2026, 9, 28));
+    }
+
+    @Test
+    void doesNotAnnounceAnEventThatStartedHoursAgo() {
+        LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
+        ScheduleItem stale = reminder("stale", now.minusHours(5));
+        ScheduleItem late = reminder("late", now.minusMinutes(5));
+        ScheduleItem soon = reminder("soon", now.plusMinutes(5));
+        when(scheduleRepository.findReminderCandidates(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), eq(ScheduleItem.RepeatRule.NONE)))
+                .thenReturn(List.of(stale, late, soon));
+
+        service.dispatchDueRemindersNow();
+
+        var titles = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.verify(notificationService, org.mockito.Mockito.times(2)).notifyUserOnce(
+                org.mockito.ArgumentMatchers.any(), eq("SCHEDULE_REMINDER"), titles.capture(),
+                org.mockito.ArgumentMatchers.anyString(), eq("SCHEDULE"), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString());
+        assertThat(titles.getAllValues()).containsExactly("Đã đến giờ: late", "Sắp đến lịch: soon");
+    }
+
+    private static ScheduleItem reminder(String title, LocalDateTime start) {
+        return ScheduleItem.builder().id(title).user(new User()).title(title)
+                .category(ScheduleItem.ScheduleCategory.PERSONAL).startAt(start)
+                .repeatRule(ScheduleItem.RepeatRule.NONE).reminderMinutes(10).reminderEnabled(true).enabled(true).build();
+    }
+
+    private List<LocalDate> expand(ScheduleItem.ScheduleItemBuilder event, LocalDate from, LocalDate to) {
+        User user = new User();
+        user.setTodoEnabled(false);
+        when(scheduleRepository.findCalendarCandidates(eq(user), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), eq(ScheduleItem.RepeatRule.NONE)))
+                .thenReturn(List.of(event.id("event").user(user).title("Lịch")
+                        .category(ScheduleItem.ScheduleCategory.WORK).enabled(true).build()));
+        return service.getCalendar(user, from.atStartOfDay(), to.atStartOfDay()).stream()
+                .map(entry -> entry.startAt().toLocalDate()).toList();
+    }
+
+    @Test
     void calendarExpandsOldDailyEventOnlyInsideRequestedWindow() {
         User user = new User();
         user.setTodoEnabled(false);

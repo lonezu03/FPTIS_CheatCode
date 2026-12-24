@@ -13,7 +13,7 @@ import {
 import { getWorkoutPlans } from "@/api/workout-plan.api";
 import { completeTraining, getTrainingAppointment } from "@/api/training-program.api";
 import { CATALOG_STALE_MS } from "@/lib/query-times";
-import { formatNumber, personalRecordLabel, type WorkoutSessionPayload } from "./workout-utils";
+import { personalRecordToasts, type WorkoutSessionPayload } from "./workout-utils";
 
 export type HistoryFilters = { from: string; to: string; exerciseId: string };
 
@@ -74,11 +74,7 @@ export function useWorkoutMutations() {
     mutationFn: createWorkoutSession,
     onSuccess: (session) => {
       toast.success("Đã hoàn thành và lưu buổi tập");
-      for (const record of session.newPersonalRecords ?? []) {
-        toast.success(`🏆 PR mới · ${record.exerciseName}`, {
-          description: `${personalRecordLabel(record.type)}: ${formatNumber(record.newValue)} ${record.unit}`,
-        });
-      }
+      for (const { title, description } of personalRecordToasts(session.newPersonalRecords ?? [])) toast.success(title, { description });
       refreshWorkoutData();
     },
     onError: (error) => {

@@ -9,6 +9,9 @@ import java.util.*;
 public interface TrainingAppointmentRepository extends JpaRepository<TrainingAppointment,String> {
  List<TrainingAppointment> findByUserAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(User user, LocalDateTime from,LocalDateTime to);
  List<TrainingAppointment> findByUserAndCycleIdOrderByStartAtAsc(User user,String cycleId);
+ @Query("select a.cycleId as cycleId,a.weekNumber as week,count(a) as planned,count(a.completedSessionId) as completed from TrainingAppointment a where a.user=:user and a.cycleId in :ids group by a.cycleId,a.weekNumber")
+ List<CycleWeekCount> countByCycle(@Param("user") User user,@Param("ids") java.util.Collection<String> ids);
+ interface CycleWeekCount {String getCycleId();Integer getWeek();long getPlanned();long getCompleted();}
  Optional<TrainingAppointment> findByIdAndUser(String id,User user);
  @Lock(LockModeType.PESSIMISTIC_WRITE)
  @Query("select a from TrainingAppointment a where a.id=:id and a.user=:user")
