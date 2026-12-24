@@ -7,6 +7,8 @@ import {
   deleteHealthReminder,
   getHealthReminders,
   getHealthSummary,
+  updateHealthReminder,
+  type HealthReminder,
   type NutrientMetric,
 } from "@/api/health.api";
 import PageHeader from "@/components/PageHeader";
@@ -21,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { getApiErrorMessage } from "@/lib/format";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import FormField from "@/components/common/FormField";
 
 const dayOptions = [
@@ -34,6 +37,7 @@ const dayOptions = [
 ] as const;
 
 export default function HealthPage() {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [period, setPeriod] = useState(30);
   const [type, setType] = useState("WATER");
@@ -45,6 +49,8 @@ export default function HealthPage() {
   const summaryQuery = useQuery({
     queryKey: ["health-summary", period],
     queryFn: () => getHealthSummary(period),
+    // Keeps the page, and a half-written reminder, on screen while another period loads.
+    placeholderData: (previous) => previous,
   });
   const remindersQuery = useQuery({
     queryKey: ["health-reminders"],
@@ -58,6 +64,15 @@ export default function HealthPage() {
     },
     onError: (error) => toast.error(getApiErrorMessage(error, "Không thể tạo nhắc nhở")),
   });
+  const toggleMutation = useMutation({
+    mutationFn: ({ id, type, title, message, reminderTime, daysOfWeek, enabled }: HealthReminder) =>
+      updateHealthReminder({ id, type, title, message, reminderTime, daysOfWeek, enabled: !enabled }),
+    onSuccess: (saved) => {
+      toast.success(saved.enabled ? "Đã bật nhắc nhở" : "Đã tạm dừng nhắc nhở");
+      void queryClient.invalidateQueries({ queryKey: ["health-reminders"] });
+    },
+    onError: (error) => toast.error(getApiErrorMessage(error, "Không thể cập nhật nhắc nhở")),
+  });
   const deleteMutation = useMutation({
     mutationFn: deleteHealthReminder,
     onSuccess: () => {
@@ -66,6 +81,10 @@ export default function HealthPage() {
     },
     onError: (error) => toast.error(getApiErrorMessage(error, "Không thể xóa nhắc nhở")),
   });
+
+  const removeReminder = async (reminder: HealthReminder) => {
+    if (await confirm({ title: "Xóa nhắc nhở?", description: `“${reminder.title}” lúc ${reminder.reminderTime.slice(0, 5)} sẽ bị xóa. Nếu chỉ muốn nghỉ vài hôm, hãy chọn Tạm dừng.`, confirmText: "Xóa", destructive: true })) deleteMutation.mutate(reminder.id);
+  };
 
   if (summaryQuery.isLoading) return <PageLoading />;
   if (summaryQuery.isError || !summaryQuery.data) {
@@ -169,6 +188,7 @@ export default function HealthPage() {
                   key={value}
                   type="button"
                   size="sm"
+                  aria-pressed={days.includes(value)}
                   variant={days.includes(value) ? "default" : "outline"}
                   onClick={() => setDays((current) => current.includes(value) ? current.filter((day) => day !== value) : [...current, value])}
                 >
@@ -179,7 +199,7 @@ export default function HealthPage() {
             </div>
             <Button
               className="w-full"
-              disabled={createMutation.isPending || !title.trim() || days.length === 0}
+              disabled={createMutation.isPending || !title.trim() || !time || days.length === 0}
               onClick={() => createMutation.mutate({ type, title: title.trim(), message: message.trim(), reminderTime: time, daysOfWeek: days, enabled: true })}
             >
               {createMutation.isPending ? "Đang tạo..." : "Tạo nhắc nhở"}
@@ -200,14 +220,19 @@ export default function HealthPage() {
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {remindersQuery.data?.map((reminder) => (
-                <div key={reminder.id} className="flex items-start justify-between gap-3 rounded-2xl border p-4">
+                <div key={reminder.id} className={`flex items-start justify-between gap-3 rounded-2xl border p-4 ${reminder.enabled ? "" : "opacity-60"}`}>
                   <div>
                     <p className="font-semibold">{reminder.title}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{reminder.reminderTime.slice(0, 5)} · {reminder.daysOfWeek.length} ngày/tuần</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{reminder.reminderTime.slice(0, 5)} · {daysLabel(reminder.daysOfWeek)}{reminder.enabled ? "" : " · Đang tạm dừng"}</p>
                   </div>
-                  <Button size="icon" variant="ghost" aria-label="Xóa nhắc nhở" onClick={() => deleteMutation.mutate(reminder.id)}>
-                    <Trash2 className="size-4 text-red-600" />
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button size="sm" variant="outline" disabled={toggleMutation.isPending} aria-label={`${reminder.enabled ? "Tạm dừng" : "Bật lại"} ${reminder.title}`} onClick={() => toggleMutation.mutate(reminder)}>
+                      {reminder.enabled ? "Tạm dừng" : "Bật lại"}
+                    </Button>
+                    <Button size="icon" variant="ghost" aria-label={`Xóa nhắc nhở ${reminder.title}`} disabled={deleteMutation.isPending} onClick={() => void removeReminder(reminder)}>
+                      <Trash2 className="size-4 text-red-600" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -227,6 +252,11 @@ function Metric({ title, value, icon: Icon }: { title: string; value: string; ic
       </CardContent>
     </Card>
   );
+}
+
+function daysLabel(days: string[]) {
+  if (days.length === 7) return "Hằng ngày";
+  return dayOptions.filter(([value]) => days.includes(value)).map(([, label]) => label).join(", ");
 }
 
 function nutrientStatusLabel(status: NutrientMetric["status"]) {

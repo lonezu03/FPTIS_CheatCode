@@ -1,5 +1,35 @@
 # FitTrack Current Project State
 
+## Module review and speed pass (2026-12-24)
+
+Every database round trip from Render to Aiven costs about 150 ms (different
+regions), so the pass mostly turns per-row queries into batches or SQL sums.
+
+- **Images:** catalog/lunch images live in `stored_images` (Flyway V50), rows keep
+  only a reference; `/api/media/**` is cached by the Vercel CDN.
+- **Finance:** month boundaries no longer double count, overdue recurring bills are
+  listed, `due_day` (V51) keeps the 31st, archived wallets are excluded from the
+  total balance. The external reminder job also runs finance and pantry reminders.
+- **Schedule:** monthly/yearly repeats are counted from the first event (the 31st
+  returns), every-N-weeks uses calendar weeks, no reminder more than 1 h after the
+  start. Health reminders from an earlier day are skipped.
+- **Lunch:** `LunchMapper.toOrderResponses`/`toMenuResponses` read ratings and
+  reviews once per list; menu news goes only to active users with Lunch access.
+- **Notification e-mail:** `notification/email` sends after commit on a background
+  pool. Only `broadcastMenuAvailable` stays synchronous (it returns counts).
+- **Signed-in user:** never `save()` the authentication principal; it is detached and
+  can undo a newer admin change. Load it with `findByIdForUpdate` inside a
+  transaction (profile, AI consent, weekly coach, Health Connect do).
+- **Profile:** changing goal or activity level clears the coach's target overrides.
+- **Body metrics:** only what was measured is saved; the server checks ranges.
+- **Web:** `lib/image-file.ts` (`readImageFile`) is the only way to read a picked
+  image (shrinks to 1600 px / 1 MB). `lib/stale-build.ts` reloads once when a page
+  file disappeared after a deploy; `sw.js` never caches HTML as an asset and
+  `vercel.json` answers 404 for missing `/assets/*`.
+- **Workout:** PR toasts are grouped; plans with an archived exercise stay editable.
+- No API path changed. A wrong current password on change-password is now 400.
+- Not verified here: Flutter, push on a real device, admin pages on production.
+
 ## Six web improvements (2026-12-24)
 
 - **Todo search:** `GET /api/todos/page?q=` (title, accent- and case-insensitive,

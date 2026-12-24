@@ -8,7 +8,7 @@
  *  - Push payloads come from our backend; a click only opens paths of this site.
  *  - Only content-hashed /assets/* files are cached (cache-first, immutable).
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const ASSET_CACHE = `ancai-assets-${VERSION}`;
 const SHELL_CACHE = `ancai-shell-${VERSION}`;
 const SHELL_KEY = "/__ancai-shell__";
@@ -59,7 +59,9 @@ async function cacheFirstAsset(request) {
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok && response.type === "basic") {
+  // A file missing during a deploy can come back as the HTML shell; keeping it would break that page for good.
+  const html = (response.headers.get("content-type") || "").includes("text/html");
+  if (response.ok && response.type === "basic" && !html) {
     await cache.put(request, response.clone());
     trimAssets();
   }

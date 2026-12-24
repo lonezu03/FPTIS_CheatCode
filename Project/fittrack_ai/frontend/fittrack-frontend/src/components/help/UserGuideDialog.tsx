@@ -331,7 +331,7 @@ const guideModules: GuideModule[] = [
       {
         title: "Đọc xu hướng thay vì một con số",
         description:
-          "Chỉ số cơ thể và báo cáo tuần cần dữ liệu đều đặn. Dữ liệu thiếu sẽ được ghi là chưa đủ, không bị hiểu nhầm thành lượng tiêu thụ bằng 0. Nhật ký ăn của ngày đang xem và chỉ số cơ thể đều có nút Xuất CSV để lưu hoặc mở bằng Excel.",
+          "Chỉ số cơ thể và báo cáo tuần cần dữ liệu đều đặn. Chỉ cân nặng là bắt buộc, vòng nào không đo thì bỏ trống. Ảnh chụp bằng điện thoại được tự thu nhỏ khi tải lên. Dữ liệu thiếu sẽ được ghi là chưa đủ, không bị hiểu nhầm thành lượng tiêu thụ bằng 0. Nhật ký ăn của ngày đang xem và chỉ số cơ thể đều có nút Xuất CSV để lưu hoặc mở bằng Excel.",
         action: "Cập nhật chỉ số định kỳ, xem mức độ tin cậy trong báo cáo và xuất CSV khi cần.",
         visual: "health",
         focusLabel: "Xu hướng & độ tin cậy",

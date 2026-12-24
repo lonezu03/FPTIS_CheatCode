@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ConfirmProvider } from "@/components/common/ConfirmDialog";
 import { toLocalDateInput } from "@/lib/format";
 import BodyTrackingPage from "./BodyTrackingPage";
@@ -10,6 +10,8 @@ vi.mock("../api/body.api");
 vi.mock("../api/progress-photo.api", () => ({ getProgressPhotos: vi.fn().mockResolvedValue([]), createProgressPhoto: vi.fn(), deleteProgressPhoto: vi.fn() }));
 
 const saved = { id: "m1", weight: 65.5, waist: null, chest: null, arm: null, thigh: 52, recordDate: "2026-12-01", createdAt: "2026-12-01T07:00:00" };
+
+afterEach(cleanup);
 
 beforeEach(() => {
   vi.clearAllMocks();

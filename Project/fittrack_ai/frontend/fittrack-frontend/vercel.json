@@ -21,7 +21,7 @@
       "destination": "https://https-github-com-lonezu03-fptis.onrender.com/api/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
   ]

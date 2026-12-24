@@ -65,6 +65,11 @@ export async function createHealthReminder(payload: ReminderInput): Promise<Heal
   return response.data;
 }
 
+export async function updateHealthReminder({ id, ...payload }: ReminderInput & { id: string }): Promise<HealthReminder> {
+  const response = await api.put(`/reminders/${id}`, payload);
+  return response.data;
+}
+
 export async function deleteHealthReminder(id: string): Promise<void> {
   await api.delete(`/reminders/${id}`);
 }
