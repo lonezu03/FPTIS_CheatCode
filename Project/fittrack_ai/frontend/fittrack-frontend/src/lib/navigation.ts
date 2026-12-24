@@ -6,6 +6,7 @@ import {
   BookHeart,
   CalendarDays,
   CalendarHeart,
+  Pill,
   Carrot,
   ChefHat,
   CircleHelp,
@@ -157,6 +158,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { to: "/health", label: "Sức khỏe toàn diện", icon: HeartPulse, keywords: "suc khoe health diem suc khoe goi y nhac uong nuoc nhac nho", feature: "healthEnabled" },
       { to: "/body", label: "Chỉ số cơ thể", icon: Scale, feature: "healthEnabled", keywords: "can nang bmi vong eo so do weight body chi so co the anh tien do" },
+      { to: "/medicines", label: "Thuốc & vitamin", icon: Pill, feature: "healthEnabled", keywords: "thuoc vitamin uong thuoc nhac uong thuoc cu thuoc lieu het thuoc medicine pill supplement thuc pham chuc nang" },
       { to: "/personal-goals", label: "Mục tiêu sức khỏe", icon: Goal, feature: "healthEnabled", keywords: "giam can tang can muc tieu goal" },
       { to: "/recovery", label: "Giấc ngủ & phục hồi", icon: Moon, feature: "healthEnabled", keywords: "ngu giac ngu sleep phuc hoi recovery nghi ngoi" },
       { to: "/reports/weekly", label: "Báo cáo tuần", icon: FileBarChart, feature: "healthEnabled", keywords: "bao cao tuan weekly report tong ket tuan" },

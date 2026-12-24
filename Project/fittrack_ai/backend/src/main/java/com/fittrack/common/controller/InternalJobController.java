@@ -4,6 +4,7 @@ import com.fittrack.health.service.HealthReminderService;
 import com.fittrack.finance.service.FinanceService;
 import com.fittrack.importantdate.ImportantDateReminders;
 import com.fittrack.journal.service.JournalService;
+import com.fittrack.medicine.MedicineReminders;
 import com.fittrack.nutrition.pantry.PantryExpiryNotifications;
 import com.fittrack.schedule.service.ScheduleService;
 import com.fittrack.todo.service.TodoService;
@@ -38,6 +39,7 @@ public class InternalJobController {
     private final FinanceService financeService;
     private final PantryExpiryNotifications pantryNotifications;
     private final ImportantDateReminders importantDateReminders;
+    private final MedicineReminders medicineReminders;
     private final String jobSecret;
 
     public InternalJobController(
@@ -48,6 +50,7 @@ public class InternalJobController {
             FinanceService financeService,
             PantryExpiryNotifications pantryNotifications,
             ImportantDateReminders importantDateReminders,
+            MedicineReminders medicineReminders,
             @Value("${app.scheduler.job-secret:}") String jobSecret
     ) {
         this.reminderService = reminderService;
@@ -57,6 +60,7 @@ public class InternalJobController {
         this.financeService = financeService;
         this.pantryNotifications = pantryNotifications;
         this.importantDateReminders = importantDateReminders;
+        this.medicineReminders = medicineReminders;
         this.jobSecret = jobSecret;
     }
 
@@ -77,6 +81,7 @@ public class InternalJobController {
         jobs.put("finance", financeService::dispatchDueRemindersNow);
         jobs.put("pantry", pantryNotifications::remindIfMissed);
         jobs.put("importantDates", importantDateReminders::remindIfMissed);
+        jobs.put("medicines", medicineReminders::dispatchDueRemindersNow);
         int dispatched = 0;
         List<String> failed = new ArrayList<>();
         for (var job : jobs.entrySet()) {

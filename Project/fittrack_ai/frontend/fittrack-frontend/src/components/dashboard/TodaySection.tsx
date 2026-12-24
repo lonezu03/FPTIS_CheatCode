@@ -46,7 +46,7 @@ export default function TodaySection({ id, title, icon: Icon, iconClassName, met
           )}
         </div>
       </CardHeader>
-      <CardContent className="grid gap-2">
+      <CardContent className="grid grid-cols-1 gap-2">
         {state === "loading" && (
           <div className="grid gap-2" role="status" aria-label={`Đang tải ${title.toLowerCase()}`}>
             {Array.from({ length: skeletonRows }, (_, index) => <Skeleton key={index} className="h-11 w-full rounded-xl" />)}

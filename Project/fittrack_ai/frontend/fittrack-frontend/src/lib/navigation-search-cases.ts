@@ -83,6 +83,8 @@ export const searchCases: SearchCase[] = [
   { query: "suc khoe", expect: "/health", top: 1 },
   { query: "sức khoẻ", expect: "/health", top: 1 },
   { query: "nhac uong nuoc", expect: "/health", top: 1 },
+  { query: "uống thuốc", expect: "/medicines", top: 1 },
+  { query: "vitamin", expect: "/medicines", top: 1 },
   { query: "ngủ", expect: "/recovery", top: 1 },
   { query: "giac ngu", expect: "/recovery", top: 1 },
   { query: "sleep", expect: "/recovery", top: 1 },

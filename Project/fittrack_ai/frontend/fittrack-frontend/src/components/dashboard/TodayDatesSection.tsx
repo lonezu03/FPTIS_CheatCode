@@ -12,7 +12,7 @@ export default function TodayDatesSection() {
   if (soon.length === 0) return null;
   return (
     <TodaySection id="today-dates" title="Ngày cần nhớ" icon={CalendarHeart} iconClassName="bg-pink-100 text-pink-800" state="ready" link={{ to: "/important-dates", label: "Tất cả" }}>
-      <ul className="grid gap-1.5">
+      <ul className="grid grid-cols-1 gap-1.5">
         {soon.slice(0, 5).map((item) => {
           const { icon: Icon } = KINDS[item.kind];
           return (

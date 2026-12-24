@@ -42,7 +42,7 @@ export default function TodayMealsSection({ onLog }: { onLog: (mealType: MealTyp
       meta={diary && <span>{missing.length > 0 ? `Thiếu ${missing.length} bữa` : "Đủ 3 bữa"}</span>}>
       {diary && (
         <>
-          <ul className="grid gap-1.5">
+          <ul className="grid grid-cols-1 gap-1.5">
             {MAIN_MEAL_TYPES.map((type) => {
               const logged = hasMeal(meals, type);
               return (

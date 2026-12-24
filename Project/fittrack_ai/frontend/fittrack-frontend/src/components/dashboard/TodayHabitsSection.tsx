@@ -58,7 +58,7 @@ export default function TodayHabitsSection() {
       link={{ to: "/habits", label: "Tất cả" }}
       meta={scheduled.length > 0 && <span>Đã đánh dấu {marked}/{scheduled.length}</span>}
       empty={habits.length === 0 ? "Chưa có thói quen nào." : scheduled.length === 0 ? "Hôm nay là ngày nghỉ của các thói quen." : "Đã đánh dấu hết thói quen hôm nay."}>
-      <ul className="grid gap-1.5">
+      <ul className="grid grid-cols-1 gap-1.5">
         {pending.map(({ habit, day }) => {
           const busy = pendingId === habit.id;
           return (

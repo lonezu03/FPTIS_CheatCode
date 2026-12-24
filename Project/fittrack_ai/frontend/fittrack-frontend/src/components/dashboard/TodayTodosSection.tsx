@@ -43,7 +43,7 @@ export default function TodayTodosSection({ onAdd }: { onAdd: () => void }) {
       link={{ to: "/todos", label: "Tất cả" }}
       meta={query.data && <span>{overdueCount > 0 && <b className="text-red-600">{overdueCount} quá hạn · </b>}Xong {done}</span>}
       empty={<div className="grid justify-items-center gap-2"><p>{done > 0 ? `Đã xong ${done} việc hôm nay. Tuyệt!` : "Không có việc đến hạn hôm nay."}</p><Button size="sm" variant="outline" onClick={onAdd}><Plus className="size-3.5" />Thêm việc</Button></div>}>
-      <ul className="grid gap-1.5">
+      <ul className="grid grid-cols-1 gap-1.5">
         {open.slice(0, VISIBLE).map((todo) => {
           const overdue = isOverdue(todo, now);
           const busy = pendingId === todo.id;

@@ -106,6 +106,7 @@ public class FeatureAccessFilter extends OncePerRequestFilter {
                 || path.startsWith("/api/health-management")
                 || path.startsWith("/api/health-connect")
                 || path.startsWith("/api/progress-photos")
+                || path.startsWith("/api/medicines")
                 || path.startsWith("/api/reminders");
     }
 }

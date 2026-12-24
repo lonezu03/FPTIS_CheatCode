@@ -51,7 +51,7 @@ export default function TodayFinanceSection({ onAdd }: { onAdd: () => void }) {
         </div>
       </div>
       {dashboard.data && (budgets.length > 0 ? (
-        <ul className="grid gap-2" aria-label="Ngân sách tháng">
+        <ul className="grid grid-cols-1 gap-2" aria-label="Ngân sách tháng">
           {budgets.map((budget) => {
             const tone = budgetTone(budget.percent);
             return (

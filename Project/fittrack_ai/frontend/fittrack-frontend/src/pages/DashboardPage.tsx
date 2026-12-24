@@ -12,6 +12,7 @@ import MacroProgressCard from "../components/MacroProgressCard";
 import DailyQuoteCard from "../components/quotes/DailyQuoteCard";
 import SectionBoundary from "@/components/dashboard/SectionBoundary";
 import TodayDatesSection from "@/components/dashboard/TodayDatesSection";
+import TodayMedicinesSection from "@/components/dashboard/TodayMedicinesSection";
 import TodayFinanceSection from "@/components/dashboard/TodayFinanceSection";
 import TodayHabitsSection from "@/components/dashboard/TodayHabitsSection";
 import TodayMealsSection from "@/components/dashboard/TodayMealsSection";
@@ -103,6 +104,8 @@ export default function DashboardPage() {
       )}
 
       {can.quote && <SectionBoundary title="Câu nói hôm nay"><DailyQuoteCard /></SectionBoundary>}
+
+      {can.health && <SectionBoundary title="Thuốc hôm nay"><TodayMedicinesSection /></SectionBoundary>}
 
       {can.schedule && <SectionBoundary title="Ngày cần nhớ"><TodayDatesSection /></SectionBoundary>}
 

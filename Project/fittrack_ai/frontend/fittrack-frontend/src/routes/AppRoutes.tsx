@@ -27,6 +27,7 @@ const AdminNotificationPlaybooksPage = lazy(() => import("../pages/AdminNotifica
 const TodoPage = lazy(() => import("../pages/TodoPage"));
 const SchedulePage = lazy(() => import("../pages/SchedulePage"));
 const ImportantDatesPage = lazy(() => import("../pages/ImportantDatesPage"));
+const MedicinesPage = lazy(() => import("../pages/MedicinesPage"));
 const QuotesPage = lazy(() => import("../pages/QuotesPage"));
 const FinancePage = lazy(() => import("../pages/FinancePage"));
 const JournalPage = lazy(() => import("../pages/JournalPage"));
@@ -81,6 +82,7 @@ export default function AppRoutes() {
                 <Route path="/body" element={<BodyTrackingPage />} />
                 <Route path="/reports/weekly" element={<WeeklyReportPage />} />
                 <Route path="/health" element={<HealthPage />} />
+                <Route path="/medicines" element={<MedicinesPage />} />
                 <Route path="/meal-planning" element={<MealPlanningPage />} />
                 <Route path="/pantry" element={<PantryPage />} />
                 <Route element={<FeatureRoute feature="financeEnabled" />}><Route path="/purchase-prices" element={<PurchasePricesPage />} /></Route>

@@ -338,6 +338,15 @@ const guideModules: GuideModule[] = [
         route: "/nutrition",
       },
       {
+        title: "Uống thuốc đúng giờ",
+        description:
+          "Lưu thuốc hoặc vitamin kèm giờ uống, ngày trong tuần và số còn lại. Đến giờ bạn được nhắc; mỗi lần ghi Đã uống, số còn lại tự trừ và trang báo khi sắp hết. Thuốc chỉ dùng khi cần thì chọn Khi cần, không có nhắc.",
+        action: "Mở Thuốc & vitamin, nhấn Thêm thuốc, rồi ghi Đã uống hoặc Bỏ qua cho từng cữ.",
+        visual: "health",
+        focusLabel: "Cữ thuốc hôm nay",
+        route: "/medicines",
+      },
+      {
         title: "Đọc xu hướng thay vì một con số",
         description:
           "Chỉ số cơ thể và báo cáo tuần cần dữ liệu đều đặn. Chỉ cân nặng là bắt buộc, vòng nào không đo thì bỏ trống. Ảnh chụp bằng điện thoại được tự thu nhỏ khi tải lên. Dữ liệu thiếu sẽ được ghi là chưa đủ, không bị hiểu nhầm thành lượng tiêu thụ bằng 0. Nhật ký ăn của ngày đang xem và chỉ số cơ thể đều có nút Xuất CSV để lưu hoặc mở bằng Excel.",

@@ -28,6 +28,10 @@ vi.mock('@/api/nutrition.api', () => ({
   searchNutritionFoods: vi.fn().mockResolvedValue({ content: [] }), createMealLog: vi.fn(),
 }));
 vi.mock('@/api/personaltracking.api', () => ({ personalTrackingApi: { list: vi.fn(), checkin: vi.fn() } }));
+vi.mock('@/api/medicine.api', () => ({ recordMedicineDose: vi.fn(), getMedicineDoses: vi.fn().mockResolvedValue([
+  { medicineId: 'm1', name: 'Vitamin D3', amount: 1, unit: 'viên', date: '2026-12-24', time: '08:00', status: null, late: true },
+  { medicineId: 'm2', name: 'Omega 3', amount: 1, unit: 'viên', date: '2026-12-24', time: '08:00', status: 'TAKEN', late: false },
+]) }));
 vi.mock('@/api/important-date.api', () => ({ getImportantDates: vi.fn().mockResolvedValue([
   { id: 'd1', title: 'Sinh nhật mẹ', kind: 'BIRTHDAY', calendar: 'SOLAR', repeatRule: 'YEARLY', day: 1, month: 1, year: null, remindDays: [], note: null, nextDate: '2027-01-01', daysLeft: 3, years: null },
   { id: 'd2', title: 'Hạn hộ chiếu', kind: 'DOCUMENT', calendar: 'SOLAR', repeatRule: 'NONE', day: 1, month: 6, year: 2027, remindDays: [], note: null, nextDate: '2027-06-01', daysLeft: 150, years: null },
@@ -86,6 +90,14 @@ describe('DashboardPage – Hôm nay', () => {
       expect(await screen.findByRole('region', { name })).toBeInTheDocument();
     }
     expect(await screen.findByRole('link', { name: /Bắt đầu/ })).toHaveAttribute('href', '/workouts?appointment=a1');
+  });
+
+  it('lists only the doses still open today', async () => {
+    show({ healthEnabled: true });
+    const section = await screen.findByRole('region', { name: 'Thuốc hôm nay' });
+    expect(within(section).getByText('Vitamin D3')).toBeInTheDocument();
+    expect(within(section).getByText('1/2 cữ')).toBeInTheDocument();
+    expect(within(section).queryByText('Omega 3')).not.toBeInTheDocument();
   });
 
   it('shows dates of the next week only', async () => {

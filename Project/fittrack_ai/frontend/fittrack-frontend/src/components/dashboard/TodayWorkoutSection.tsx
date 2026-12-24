@@ -33,7 +33,7 @@ function PlannedWorkouts() {
       link={{ to: "/workout-plans", label: "Giáo án" }}
       meta={items.length > 0 && <span>Xong {done}/{items.length}</span>}
       empty={<div className="grid justify-items-center gap-2"><p>Hôm nay không có lịch tập.</p><Button asChild size="sm" variant="outline"><Link to="/workouts?action=new"><Play className="size-3.5" />Tập tự do</Link></Button></div>}>
-      <ul className="grid gap-1.5">
+      <ul className="grid grid-cols-1 gap-1.5">
         {items.map((item) => (
           <li key={item.id} className="flex min-h-12 items-center gap-2 rounded-xl border px-3 py-1.5">
             <div className="min-w-0 flex-1">

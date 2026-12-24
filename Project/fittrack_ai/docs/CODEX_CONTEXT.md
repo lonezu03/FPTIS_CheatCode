@@ -1,5 +1,19 @@
 # FitTrack Current Project State
 
+## Medicines module (2026-12-24, night)
+
+- `com.fittrack.medicine`, Flyway V53, `/api/medicines`, web `/medicines`, permission =
+  health. A medicine has times ("HH:mm") and weekdays, or no times = "when needed".
+- A dose has a row in `medicine_doses` only once it is recorded (TAKEN or SKIPPED).
+  `stock_used` keeps what that dose took from the stock, so undo gives back exactly that.
+- `schedule_since` moves when times, days or start date change. Doses before it never
+  count as missed, in the list and in the 30-day figure.
+- Reminders every minute through `next_run_at` (`MedicineReminders`, external job
+  "medicines"), type `MEDICINE_REMINDER`, push category HEALTH. Recorded doses are skipped.
+- The app never advises on doses; keep the "ask a doctor or pharmacist" line.
+- Dates and times sent to the server come from `lib/vietnam-time.ts`.
+- Mobile has no screen for this yet.
+
 ## Important dates module and admin pass (2026-12-24, evening)
 
 - **Important dates** (`com.fittrack.importantdate`, Flyway V52, `/api/important-dates`,
