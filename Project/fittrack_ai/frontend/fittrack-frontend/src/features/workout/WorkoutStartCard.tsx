@@ -28,7 +28,7 @@ export default function WorkoutStartCard({
     <Card className="overflow-hidden border-emerald-200 bg-gradient-to-br from-emerald-950 to-emerald-800 text-white">
       <CardContent className="grid gap-6 p-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">Workout mode</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">Chế độ tập</p>
           <h2 className="text-2xl font-bold">Hôm nay bạn muốn tập gì?</h2>
           <p className="mt-2 max-w-xl text-sm text-emerald-100/80">
             Mỗi buổi có nhiều bài, mỗi bài có nhiều set. Đồng hồ nghỉ sẽ tự chạy sau khi hoàn thành set.

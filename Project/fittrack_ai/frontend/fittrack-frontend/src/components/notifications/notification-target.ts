@@ -14,6 +14,7 @@ export function notificationTarget(notification: LunchNotification, user: AuthUs
   if (reference === 'JOURNAL' || notification.type === 'JOURNAL_REMINDER') {
     return canUseFeature(user, 'journalEnabled') ? '/journal' : '/dashboard';
   }
+  if (reference === 'SHARED_EXPENSE') return canUseFeature(user, 'financeEnabled') ? '/finance/shared' : '/dashboard';
   if (reference === 'FINANCE' || notification.type.startsWith('FINANCE_')) {
     return canUseFeature(user, 'financeEnabled') ? '/finance' : '/dashboard';
   }

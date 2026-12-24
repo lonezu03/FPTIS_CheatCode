@@ -61,7 +61,7 @@ export function FinanceOnboarding({ onCreateAccount }: { onCreateAccount: () => 
 export function FinanceSummary({ data }: { data: FinanceDashboard }) {
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Metric
           title="Thu nhập"
           value={data.income}

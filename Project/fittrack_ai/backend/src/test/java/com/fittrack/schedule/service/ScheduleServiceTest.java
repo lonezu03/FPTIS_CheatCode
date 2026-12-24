@@ -145,6 +145,22 @@ class ScheduleServiceTest {
     }
 
     @Test
+    void overnightEventIsStillShownWhileItIsRunningTheNextDay() {
+        var once = expand(ScheduleItem.builder().startAt(LocalDateTime.of(2026, 9, 1, 22, 0))
+                .endAt(LocalDateTime.of(2026, 9, 2, 6, 0))
+                .repeatRule(ScheduleItem.RepeatRule.NONE), LocalDate.of(2026, 9, 2), LocalDate.of(2026, 9, 3));
+        assertThat(once).containsExactly(LocalDate.of(2026, 9, 1));
+        var weekly = expand(ScheduleItem.builder().startAt(LocalDateTime.of(2026, 9, 1, 22, 0))
+                .endAt(LocalDateTime.of(2026, 9, 2, 6, 0)).repeatRule(ScheduleItem.RepeatRule.WEEKLY)
+                .repeatInterval(1).daysOfWeek("TUESDAY"), LocalDate.of(2026, 9, 9), LocalDate.of(2026, 9, 10));
+        assertThat(weekly).containsExactly(LocalDate.of(2026, 9, 8));
+        var daily = expand(ScheduleItem.builder().startAt(LocalDateTime.of(2026, 9, 1, 22, 0))
+                .endAt(LocalDateTime.of(2026, 9, 2, 0, 0))
+                .repeatRule(ScheduleItem.RepeatRule.DAILY), LocalDate.of(2026, 9, 2), LocalDate.of(2026, 9, 3));
+        assertThat(daily).as("ends exactly at midnight").containsExactly(LocalDate.of(2026, 9, 2));
+    }
+
+    @Test
     void doesNotAnnounceAnEventThatStartedHoursAgo() {
         LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
         ScheduleItem stale = reminder("stale", now.minusHours(5));

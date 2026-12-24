@@ -5,6 +5,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { CATALOG_STALE_MS } from "@/lib/query-times";
 import { clearSessionDraft, readSessionDraft, writeSessionDraft } from "@/lib/sessionDraft";
 import axios from "axios";
+import { Plus } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -56,6 +57,17 @@ type PlanDayDraft = {
   exercises: PlanExerciseDraft[];
 };
 
+const firstDay = (exerciseId: string): PlanDayDraft => ({
+  name: "Ngày 1",
+  dayOrder: 1,
+  exercises: [{ exerciseId, exerciseOrder: 1, targetSets: 3, targetReps: 10, targetWeight: 0, targetRir: 2 }],
+});
+
+const showEditor = (focusName = false) => window.setTimeout(() => {
+  document.getElementById("workout-plan-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (focusName) document.getElementById("plan-name")?.focus({ preventScroll: true });
+}, 0);
+
 export default function WorkoutPlansPage() {
   const owner = useAuthStore(state => state.user?.userId ?? "");
   return <WorkoutPlanWorkspace key={owner} owner={owner} />;
@@ -68,25 +80,11 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
   const navigate = useNavigate();
 
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
-  const [name, setName] = useState("Giáo án tăng cơ tại phòng gym");
-  const [description, setDescription] = useState("Giáo án với máy tập, Smith machine, tạ đòn và tạ đơn");
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
 
-  const [draftDays, setDraftDays] = useState<PlanDayDraft[]>([
-    {
-      name: "Ngày tập đẩy",
-      dayOrder: 1,
-      exercises: [
-        {
-          exerciseId: "",
-          exerciseOrder: 1,
-          targetSets: 3,
-          targetReps: 10,
-          targetWeight: 9,
-          targetRir: 2,
-        },
-      ],
-    },
-  ]);
+  const [draftDays, setDraftDays] = useState<PlanDayDraft[]>(() => [firstDay("")]);
+  const [editorOpen, setEditorOpen] = useState(false);
 
   const exercisesQuery = useQuery({
     queryKey: ["exercises"],
@@ -269,6 +267,14 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
     );
   };
 
+  /** The rep range follows the target until the user sets a different range. */
+  const updateTargetReps = (dayIndex: number, exerciseIndex: number, reps: number) => {
+    const { targetReps, minReps, maxReps } = draftDays[dayIndex].exercises[exerciseIndex];
+    updateDayExercise(dayIndex, exerciseIndex, "targetReps", reps);
+    if (minReps === targetReps) updateDayExercise(dayIndex, exerciseIndex, "minReps", reps);
+    if (maxReps === targetReps) updateDayExercise(dayIndex, exerciseIndex, "maxReps", reps);
+  };
+
   const planPayload = (): WorkoutPlanPayload => ({
       version: fingerprint ? (JSON.parse(fingerprint) as WorkoutPlan).version : undefined,
       name,
@@ -292,16 +298,24 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
       })),
   });
 
+  const closeEditor = async () => {
+    if (dirty && !(await confirm({ title: "Bỏ thay đổi đang nhập?", description: "Phần đang nhập chưa lưu sẽ mất.", confirmText: "Bỏ thay đổi", cancelText: "Ở lại", destructive: true }))) return;
+    resetEditor();
+  };
+
   const handleSave = () => {
+    if (!name.trim()) { toast.error("Vui lòng nhập tên giáo án"); document.getElementById("plan-name")?.focus(); return; }
+    if (draftDays.some(day => !day.name.trim())) { toast.error("Vui lòng nhập tên cho từng ngày tập"); return; }
     saveMutation.mutate({ id: editingPlanId, payload: planPayload() });
   };
 
   const resetEditor = () => {
     clearSessionDraft(owner, "workout-plan"); setDirty(false); setRecoverable(null); setFingerprint(null);
     setEditingPlanId(null);
-    setName("Giáo án tăng cơ tại phòng gym");
-    setDescription("Giáo án với máy tập, Smith machine, tạ đòn và tạ đơn");
-    setDraftDays([{ name: "Ngày tập đẩy", dayOrder: 1, exercises: [{ exerciseId: defaultExerciseId, exerciseOrder: 1, targetSets: 3, targetReps: 10, targetWeight: 0, targetRir: 2 }] }]);
+    setName("");
+    setDescription("");
+    setDraftDays([firstDay(defaultExerciseId)]);
+    setEditorOpen(false);
   };
 
   const startEditing = async (plan: WorkoutPlan) => {
@@ -327,7 +341,8 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
         groupKey:exercise.groupKey,groupType:exercise.groupType,groupRounds:exercise.groupRounds,betweenExerciseRestSeconds:exercise.betweenExerciseRestSeconds,betweenRoundRestSeconds:exercise.betweenRoundRestSeconds,
       })),
     })));
-    window.setTimeout(() => document.getElementById("workout-plan-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+    setEditorOpen(true);
+    showEditor();
     return true;
   };
 
@@ -341,9 +356,10 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader
-        title="Giáo án"
-      />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageHeader title="Giáo án" />
+        {!editorOpen && <Button onClick={() => { setEditorOpen(true); showEditor(true); }}><Plus className="size-4" />Tạo giáo án</Button>}
+      </div>
       <details className="rounded-2xl border bg-card p-4"><summary className="cursor-pointer font-semibold">Chu kỳ 4–12 tuần và lịch tập giáo án</summary><div className="mt-4"><TrainingPrograms plans={plans} /></div></details>
 
       {recoverable && <Card><CardContent className="space-y-3 p-4"><p>Có bản nháp giáo án chưa lưu trong tab này.</p><div className="flex flex-wrap gap-2"><Button onClick={async () => {
@@ -354,10 +370,10 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
             const current = await getWorkoutPlanDetail(recoverable.editingPlanId);
             if (JSON.stringify(current) !== recoverable.fingerprint) { toast.error("Giáo án đã thay đổi. Hãy bỏ nháp và mở lại bản mới để tránh ghi đè."); return; }
           }
-          setEditingPlanId(recoverable.editingPlanId); setFingerprint(recoverable.fingerprint); setName(recoverable.name); setDescription(recoverable.description); setDraftDays(recoverable.draftDays); setRecoverable(null); setDirty(true);
+          setEditingPlanId(recoverable.editingPlanId); setFingerprint(recoverable.fingerprint); setName(recoverable.name); setDescription(recoverable.description); setDraftDays(recoverable.draftDays); setEditorOpen(true); setRecoverable(null); setDirty(true);
         } catch { toast.error("Không thể khôi phục bản nháp. Hãy mở lại giáo án."); }
       }}>Khôi phục nháp</Button><Button variant="outline" onClick={() => { clearSessionDraft(owner, "workout-plan"); setRecoverable(null); }}>Bỏ nháp</Button></div></CardContent></Card>}
-      <Card id="workout-plan-editor" onChange={() => setDirty(true)}>
+      {editorOpen && <Card id="workout-plan-editor" onChange={() => setDirty(true)}>
         <CardHeader>
             <CardTitle>{editingPlanId ? "Chỉnh sửa giáo án" : "Tạo giáo án"}</CardTitle>
         </CardHeader>
@@ -377,7 +393,7 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
               <div key={dayIndex} className="space-y-4 rounded-2xl border bg-slate-50 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-semibold">Ngày {dayIndex + 1}</h3>
-                  <div className="flex flex-wrap gap-1"><Button variant="outline" size="sm" onClick={() => reorder(dayIndex, null, -1)} disabled={dayIndex === 0}>↑</Button><Button variant="outline" size="sm" onClick={() => reorder(dayIndex, null, 1)} disabled={dayIndex === draftDays.length - 1}>↓</Button><Button variant="outline" size="sm" onClick={() => { setDirty(true); setDraftDays(prev => [...prev, { ...structuredClone(day), name: `${day.name} (bản sao)`, dayOrder: prev.length + 1 }]); }}>Nhân bản ngày</Button></div>
+                  <div className="flex flex-wrap gap-1"><Button variant="outline" size="sm" onClick={() => reorder(dayIndex, null, -1)} disabled={dayIndex === 0} aria-label={`Đưa ngày ${dayIndex + 1} lên`}>↑</Button><Button variant="outline" size="sm" onClick={() => reorder(dayIndex, null, 1)} disabled={dayIndex === draftDays.length - 1}>↓</Button><Button variant="outline" size="sm" onClick={() => { setDirty(true); setDraftDays(prev => [...prev, { ...structuredClone(day), name: `${day.name} (bản sao)`, dayOrder: prev.length + 1 }]); }}>Nhân bản ngày</Button></div>
 
                   <Button
                     variant="destructive"
@@ -447,9 +463,6 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
                         )}
                       />
                       <div className="flex gap-2 md:col-span-12"><Button variant="outline" size="sm" disabled={exerciseIndex === 0} onClick={() => reorder(dayIndex, exerciseIndex, -1)}>↑ Lên</Button><Button variant="outline" size="sm" disabled={exerciseIndex === day.exercises.length - 1} onClick={() => reorder(dayIndex, exerciseIndex, 1)}>↓ Xuống</Button></div>
-                      {([['minReps', 'Số lần tối thiểu'], ['maxReps', 'Số lần tối đa'], ['restSeconds', 'Nghỉ giữa hiệp (giây)']] as const).map(([field, label]) => <FormField key={field} label={label} className="md:col-span-4"><Input type="number" min={field === 'restSeconds' ? 0 : 1} max={field === 'restSeconds' ? 1800 : 100} value={exercise[field] ?? (field === 'restSeconds' ? 90 : exercise.targetReps)} onChange={event => updateDayExercise(dayIndex, exerciseIndex, field, Number(event.target.value))} /></FormField>)}
-                      <div className="md:col-span-12"><WorkoutGroupFields value={exercise} onChange={group => setDraftDays(days => days.map((day, di) => di !== dayIndex ? day : {...day, exercises:day.exercises.map((item, ei) => ei===exerciseIndex ? {...item,...group} : item)}))}/></div>
-                      <FormField label="Ghi chú riêng cho bài trong giáo án" className="md:col-span-12"><Input maxLength={1000} value={exercise.coachingNote ?? ''} onChange={event => updateDayExercise(dayIndex, exerciseIndex, 'coachingNote', event.target.value)} /></FormField>
 
                       <FormField label="Số hiệp" htmlFor={`plan-sets-${dayIndex}-${exerciseIndex}`} hint="Số lượt thực hiện." className="md:col-span-2" required>
                         <Input
@@ -472,7 +485,7 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
                           max={100}
                           value={exercise.targetReps}
                           onChange={(event) =>
-                            updateDayExercise(dayIndex, exerciseIndex, "targetReps", Number(event.target.value))
+                            updateTargetReps(dayIndex, exerciseIndex, Number(event.target.value))
                           }
                         />
                       </FormField>
@@ -503,6 +516,12 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
                         />
                       </FormField>
 
+                      <details className="rounded-xl border p-3 md:col-span-12"><summary className="cursor-pointer text-sm font-semibold">Nâng cao: khoảng lần lặp, nghỉ, nhóm bài, ghi chú</summary><div className="mt-3 grid gap-3 md:grid-cols-12">
+                      {([['minReps', 'Số lần tối thiểu'], ['maxReps', 'Số lần tối đa'], ['restSeconds', 'Nghỉ giữa hiệp (giây)']] as const).map(([field, label]) => <FormField key={field} label={label} className="md:col-span-4"><Input type="number" min={field === 'restSeconds' ? 0 : 1} max={field === 'restSeconds' ? 1800 : 100} value={exercise[field] ?? (field === 'restSeconds' ? 90 : exercise.targetReps)} onChange={event => updateDayExercise(dayIndex, exerciseIndex, field, Number(event.target.value))} /></FormField>)}
+                      <div className="md:col-span-12"><WorkoutGroupFields value={exercise} onChange={group => setDraftDays(days => days.map((day, di) => di !== dayIndex ? day : {...day, exercises:day.exercises.map((item, ei) => ei===exerciseIndex ? {...item,...group} : item)}))}/></div>
+                      <FormField label="Ghi chú riêng cho bài trong giáo án" className="md:col-span-12"><Input maxLength={1000} value={exercise.coachingNote ?? ''} onChange={event => updateDayExercise(dayIndex, exerciseIndex, 'coachingNote', event.target.value)} /></FormField>
+                      </div></details>
+
                       <Button
                         variant="destructive"
                         size="sm"
@@ -527,14 +546,14 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
             <Button onClick={handleSave} disabled={saveMutation.isPending || exercises.length === 0}>
               {saveMutation.isPending ? "Đang lưu..." : editingPlanId ? "Lưu thay đổi" : "Tạo giáo án"}
             </Button>
-            {editingPlanId && <Button variant="ghost" onClick={resetEditor} disabled={saveMutation.isPending}>Hủy chỉnh sửa</Button>}
+            <Button variant="ghost" onClick={() => void closeEditor()} disabled={saveMutation.isPending}>{editingPlanId ? "Hủy chỉnh sửa" : "Đóng"}</Button>
           </div>
         </CardContent>
-      </Card>
+      </Card>}
 
-      {bulkDay !== null && <Card><CardContent className="space-y-3 p-4"><p className="font-semibold">Chọn nhiều bài cho ngày {bulkDay + 1}</p><Input placeholder="Tìm tên, nhóm cơ, dụng cụ" aria-label="Tìm bài tập để thêm" value={bulkSearch} onChange={event => setBulkSearch(event.target.value)} /><div className="max-h-72 space-y-2 overflow-y-auto">{exercises.filter(item => `${item.name} ${item.muscleGroup} ${item.equipment}`.toLocaleLowerCase().includes(bulkSearch.toLocaleLowerCase())).map(item => <label className="flex items-center gap-2" key={item.id}><input type="checkbox" checked={bulkSelected.includes(item.id)} onChange={event => setBulkSelected(prev => event.target.checked ? [...prev, item.id] : prev.filter(id => id !== item.id))} />{item.name} · {item.muscleGroup}</label>)}</div><Button disabled={!bulkSelected.length} onClick={() => { setDirty(true); setDraftDays(prev => prev.map((day, index) => index !== bulkDay ? day : { ...day, exercises: [...day.exercises, ...bulkSelected.map(id => ({ exerciseId: id, exerciseOrder: 1, targetSets: 3, targetReps: 10, targetWeight: 0, targetRir: 2 }))] })); setBulkDay(null); }}>Thêm {bulkSelected.length} bài</Button><Button variant="outline" onClick={() => setBulkDay(null)}>Hủy</Button></CardContent></Card>}
+      {editorOpen && bulkDay !== null && <Card><CardContent className="space-y-3 p-4"><p className="font-semibold">Chọn nhiều bài cho ngày {bulkDay + 1}</p><Input placeholder="Tìm tên, nhóm cơ, dụng cụ" aria-label="Tìm bài tập để thêm" value={bulkSearch} onChange={event => setBulkSearch(event.target.value)} /><div className="max-h-72 space-y-2 overflow-y-auto">{exercises.filter(item => `${item.name} ${item.muscleGroup} ${item.equipment}`.toLocaleLowerCase().includes(bulkSearch.toLocaleLowerCase())).map(item => <label className="flex items-center gap-2" key={item.id}><input type="checkbox" checked={bulkSelected.includes(item.id)} onChange={event => setBulkSelected(prev => event.target.checked ? [...prev, item.id] : prev.filter(id => id !== item.id))} />{item.name} · {item.muscleGroup}</label>)}</div><Button disabled={!bulkSelected.length} onClick={() => { setDirty(true); setDraftDays(prev => prev.map((day, index) => index !== bulkDay ? day : { ...day, exercises: [...day.exercises, ...bulkSelected.map(id => ({ exerciseId: id, exerciseOrder: 1, targetSets: 3, targetReps: 10, targetWeight: 0, targetRir: 2 }))] })); setBulkDay(null); }}>Thêm {bulkSelected.length} bài</Button><Button variant="outline" onClick={() => setBulkDay(null)}>Hủy</Button></CardContent></Card>}
       {plans.length === 0 ? (
-        <EmptyState kind="workout" title="Chưa có giáo án" description="Tạo giáo án dùng lại để bắt đầu buổi tập nhanh hơn." actionLabel="Tạo giáo án đầu tiên" onAction={() => { document.getElementById("workout-plan-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }); document.getElementById("plan-name")?.focus({ preventScroll: true }); }} />
+        <EmptyState kind="workout" title="Chưa có giáo án" description="Tạo giáo án dùng lại để bắt đầu buổi tập nhanh hơn." actionLabel="Tạo giáo án đầu tiên" onAction={() => { setEditorOpen(true); showEditor(true); }} />
       ) : (
         <div className="space-y-4">
           <div className="grid gap-4 md:gap-6 lg:grid-cols-2">

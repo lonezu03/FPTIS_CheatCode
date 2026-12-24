@@ -1,6 +1,8 @@
 import { imageFileMessage, readImageFile } from "@/lib/image-file";
 import { type ChangeEvent, useState } from "react";
 import axios from "axios";
+import { Plus } from "lucide-react";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -36,10 +38,10 @@ import { useAuthStore } from "@/store/auth.store";
 
 type FoodDraft = {
   name: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
+  calories: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
   fiber: number | null;
   sugar: number | null;
   sodium: number | null;
@@ -58,10 +60,10 @@ type FoodDraft = {
 
 const emptyDraft: FoodDraft = {
   name: "",
-  calories: 0,
-  protein: 0,
-  carbs: 0,
-  fat: 0,
+  calories: null,
+  protein: null,
+  carbs: null,
+  fat: null,
   fiber: null,
   sugar: null,
   sodium: null,
@@ -89,6 +91,7 @@ const sourceLabels: Record<FoodSourceType, string> = {
 
 export default function FoodsPage() {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const isAdmin = useAuthStore((state) => state.user?.role === "ADMIN");
 
   const [searchParams] = useSearchParams();
@@ -96,27 +99,16 @@ export default function FoodsPage() {
   const [searchKeyword, setSearchKeyword] = useState(() => searchParams.get("q") ?? "");
   const [includeInactive, setIncludeInactive] = useState(isAdmin);
 
-  const [draft, setDraft] = useState<FoodDraft>({
-    name: "Greek Yogurt",
-    calories: 59,
-    protein: 10,
-    carbs: 3.6,
-    fat: 0.4,
-    fiber: 0,
-    sugar: 3.2,
-    sodium: 36,
-    potassium: 141,
-    calcium: 110,
-    iron: 0.1,
-    vitaminC: 0,
-    water: 85,
-    unit: "100g",
-    servingSizeGrams: 100,
-    dataSourceType: "PRODUCT_LABEL",
-    dataSourceName: "Nhãn sản phẩm",
-    verified: false,
-    imageUrl: "",
-  });
+  const [draft, setDraft] = useState<FoodDraft>(emptyDraft);
+  const [createOpen, setCreateOpen] = useState(false);
+  const openCreate = () => {
+    setCreateOpen(true);
+    window.setTimeout(() => {
+      const field = document.getElementById("food-name");
+      field?.scrollIntoView({ behavior: "smooth", block: "center" });
+      field?.focus({ preventScroll: true });
+    }, 0);
+  };
 
   const [editingFood, setEditingFood] = useState<Food | null>(null);
   const [detailFood, setDetailFood] = useState<Food | null>(null);
@@ -149,6 +141,7 @@ export default function FoodsPage() {
     onSuccess: () => {
       toast.success(isAdmin ? "Đã tạo thực phẩm" : "Đã gửi thực phẩm để admin duyệt");
       setDraft(emptyDraft);
+      setCreateOpen(false);
       queryClient.invalidateQueries({ queryKey: ["foods-management"] });
       queryClient.invalidateQueries({ queryKey: ["foods"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-today"] });
@@ -242,14 +235,23 @@ export default function FoodsPage() {
     },
   });
 
+  const archive = async (food: Food) => {
+    if (await confirm({ title: "Lưu trữ thực phẩm?", description: `"${food.name}" sẽ không còn trong danh sách chọn món. Nhật ký đã ghi được giữ nguyên.`, confirmText: "Lưu trữ" })) archiveMutation.mutate(food.id);
+  };
+
   const handleCreate = () => {
     if (!draft.name.trim()) {
       toast.error("Vui lòng nhập tên thực phẩm");
       return;
     }
+    const { calories, protein, carbs, fat } = draft;
+    if (calories == null || protein == null || carbs == null || fat == null) {
+      toast.error("Nhập đủ năng lượng, đạm, tinh bột và chất béo. Không có thì nhập 0.");
+      return;
+    }
 
     createMutation.mutate({
-      ...draft,
+      ...draft, calories, protein, carbs, fat,
       dataSourceName: draft.dataSourceName.trim() || null,
       verified: isAdmin ? draft.verified : false,
       imageUrl: draft.imageUrl.trim() || null,
@@ -262,9 +264,12 @@ export default function FoodsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Kho thực phẩm" />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageHeader title="Kho thực phẩm" />
+        {!createOpen && <Button onClick={openCreate}><Plus className="size-4" />{isAdmin ? "Tạo thực phẩm" : "Đề xuất thực phẩm"}</Button>}
+      </div>
 
-      {(
+      {createOpen && (
         <Card>
           <CardHeader>
             <CardTitle>{isAdmin ? "Tạo thực phẩm" : "Đề xuất thực phẩm mới"}</CardTitle>
@@ -289,16 +294,16 @@ export default function FoodsPage() {
               <Input id="food-source-name" value={draft.dataSourceName} onChange={(event) => setDraft({ ...draft, dataSourceName: event.target.value })} placeholder="Nguồn tham khảo" />
             </FormField>
             <FormField label="Năng lượng" htmlFor="food-calories" unit="kcal" hint="Tổng năng lượng trong một khẩu phần." required>
-              <Input id="food-calories" type="number" min={0} value={draft.calories} onChange={(event) => setDraft({ ...draft, calories: Number(event.target.value) })} />
+              <Input id="food-calories" type="number" min={0} value={draft.calories ?? ""} onChange={(event) => setDraft({ ...draft, calories: event.target.value === "" ? null : Number(event.target.value) })} />
             </FormField>
             <FormField label="Chất đạm" htmlFor="food-protein" unit="g" required>
-              <Input id="food-protein" type="number" min={0} step="any" value={draft.protein} onChange={(event) => setDraft({ ...draft, protein: Number(event.target.value) })} />
+              <Input id="food-protein" type="number" min={0} step="any" value={draft.protein ?? ""} onChange={(event) => setDraft({ ...draft, protein: event.target.value === "" ? null : Number(event.target.value) })} />
             </FormField>
             <FormField label="Tinh bột" htmlFor="food-carbs" unit="g" required>
-              <Input id="food-carbs" type="number" min={0} step="any" value={draft.carbs} onChange={(event) => setDraft({ ...draft, carbs: Number(event.target.value) })} />
+              <Input id="food-carbs" type="number" min={0} step="any" value={draft.carbs ?? ""} onChange={(event) => setDraft({ ...draft, carbs: event.target.value === "" ? null : Number(event.target.value) })} />
             </FormField>
             <FormField label="Chất béo" htmlFor="food-fat" unit="g" required>
-              <Input id="food-fat" type="number" min={0} step="any" value={draft.fat} onChange={(event) => setDraft({ ...draft, fat: Number(event.target.value) })} />
+              <Input id="food-fat" type="number" min={0} step="any" value={draft.fat ?? ""} onChange={(event) => setDraft({ ...draft, fat: event.target.value === "" ? null : Number(event.target.value) })} />
             </FormField>
 
             <div className="md:col-span-3">
@@ -343,9 +348,9 @@ export default function FoodsPage() {
               />
             </div>
 
-            <Button className="md:col-span-3" onClick={handleCreate} disabled={createMutation.isPending}>
+            <div className="flex gap-2 md:col-span-3"><Button variant="outline" onClick={() => setCreateOpen(false)} disabled={createMutation.isPending}>Đóng</Button><Button className="flex-1" onClick={handleCreate} disabled={createMutation.isPending}>
               {createMutation.isPending ? "Đang gửi..." : isAdmin ? "Tạo thực phẩm" : "Gửi admin duyệt"}
-            </Button>
+            </Button></div>
           </CardContent>
         </Card>
       )}
@@ -359,11 +364,12 @@ export default function FoodsPage() {
 
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <div className="flex flex-1 gap-2">
+            <form className="flex flex-1 gap-2" onSubmit={(event) => { event.preventDefault(); foodPager.resetPage(); setSearchKeyword(keyword); }}>
               <Input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Tìm thực phẩm..." aria-label="Tìm thực phẩm" />
 
-              <Button onClick={() => { foodPager.resetPage(); setSearchKeyword(keyword); }}>Tìm kiếm</Button>
-            </div>
+              <Button type="submit">Tìm kiếm</Button>
+              {searchKeyword && <Button type="button" variant="ghost" onClick={() => { foodPager.resetPage(); setKeyword(""); setSearchKeyword(""); }}>Xóa lọc</Button>}
+            </form>
 
             {isAdmin && (
               <label className="flex items-center gap-2 text-sm">
@@ -380,7 +386,7 @@ export default function FoodsPage() {
           {foodsQuery.isLoading ? (
             <TableLoading rows={6} rowClassName="h-16" />
           ) : foods.length === 0 ? (
-            <EmptyState kind="food" title="Không tìm thấy thực phẩm" description="Hãy thêm thực phẩm hoặc thử từ khóa khác." actionLabel={searchKeyword ? undefined : isAdmin ? "Tạo thực phẩm đầu tiên" : "Đề xuất thực phẩm"} onAction={() => { const field = document.getElementById("food-name"); field?.scrollIntoView({ behavior: "smooth", block: "center" }); field?.focus({ preventScroll: true }); }} />
+            <EmptyState kind="food" title="Không tìm thấy thực phẩm" description="Hãy thêm thực phẩm hoặc thử từ khóa khác." actionLabel={searchKeyword ? undefined : isAdmin ? "Tạo thực phẩm đầu tiên" : "Đề xuất thực phẩm"} onAction={openCreate} />
           ) : (
             <div className="w-full overflow-x-auto">
               <Table>
@@ -468,7 +474,7 @@ export default function FoodsPage() {
                             <Button
                               variant="destructive"
                               size="sm"
-                              onClick={() => archiveMutation.mutate(food.id)}
+                              onClick={() => void archive(food)}
                               disabled={archiveMutation.isPending}
                             >
                               Lưu trữ

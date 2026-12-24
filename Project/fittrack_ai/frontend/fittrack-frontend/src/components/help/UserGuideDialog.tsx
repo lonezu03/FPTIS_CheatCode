@@ -224,7 +224,7 @@ const guideModules: GuideModule[] = [
         title: "Duy trì thói quen hằng ngày",
         description:
           "Thói quen dành cho việc nhỏ lặp lại mỗi ngày như uống nước, đọc sách. Bảng nhiệt và chuỗi ngày liên tiếp cho thấy bạn giữ nhịp đều đến đâu.",
-        action: "Mở tab Thói quen, tạo thói quen rồi đánh dấu mỗi ngày đã làm.",
+        action: "Mở tab Thói quen, tạo thói quen rồi đánh dấu mỗi ngày đã làm. Ghi nhầm thì mở lịch sử của thói quen và nhấn Xóa ở ngày đó.",
         visual: "todo",
         focusLabel: "Chuỗi ngày",
         route: "/habits",
@@ -287,7 +287,7 @@ const guideModules: GuideModule[] = [
         title: "Tạo giáo án theo từng ngày",
         description:
           "Mỗi ngày tập có danh sách bài, số hiệp, lần lặp, mức tạ và RIR. Ảnh cùng ghi chú kỹ thuật giúp bạn kiểm tra đúng bài trước khi lưu.",
-        action: "Thêm ngày, chọn bài và đặt mục tiêu cho từng bài.",
+        action: "Nhấn Tạo giáo án, thêm ngày, chọn bài và đặt mục tiêu cho từng bài.",
         visual: "fitness",
         focusLabel: "Mục tiêu bài tập",
         route: "/workout-plans",

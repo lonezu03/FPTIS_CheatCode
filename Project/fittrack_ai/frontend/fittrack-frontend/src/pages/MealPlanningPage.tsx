@@ -1,3 +1,4 @@
+import PageNav from '@/components/common/PageNav';
 import { useRef, useState, type FormEvent } from 'react';
 import { useConfirm } from '@/components/common/ConfirmDialog';
 import axios from 'axios';
@@ -82,7 +83,7 @@ export default function MealPlanningPage() {
       </div>}
     </article>)}</div>
     {meals.data?.totalElements === 0 && <EmptyState kind="food" title="Chưa có bữa dự kiến trong tuần." description="Thêm thực phẩm hoặc lấy từ bữa ăn/công thức đã lưu." actionLabel="Thêm bữa đầu tiên" actionDisabled={busy} onAction={() => start()} />}
-    <div className="flex gap-3 items-center"><Button variant="outline" disabled={!page || meals.isFetching} onClick={() => setPage(p => p - 1)}>Trước</Button><span>Trang {page + 1}/{Math.max(1, meals.data?.totalPages ?? 1)}</span><Button variant="outline" disabled={meals.isFetching || !meals.data || meals.data.last} onClick={() => setPage(p => p + 1)}>Sau</Button></div>
+    <PageNav page={page} pages={meals.data?.totalPages ?? 0} busy={meals.isFetching} onChange={setPage} />
     <section className="space-y-3 rounded-2xl border bg-card p-4"><h2 className="text-xl font-semibold">Danh sách mua thực phẩm</h2>
       {groceries.isError ? <ErrorState title="Không tải được danh sách mua" message={message(groceries.error)} onRetry={() => void groceries.refetch()} retrying={groceries.isFetching} /> : <>
         <Button variant="outline" disabled={busy || groceries.isPending} onClick={() => run(() => regenerateGroceries(week, version))}>Tạo lại từ thực đơn cả tuần</Button>

@@ -27,6 +27,7 @@ public class SharedExpenseService {
  private final SharedAuditRepository audits;
  private final UserRepository users;
  private final ObjectMapper json;
+ private final com.fittrack.lunch.service.LunchNotificationService notifications;
  private static final BigDecimal MAX=new BigDecimal("1000000000000");
 
  @Transactional(readOnly=true) public PageResponse<GroupView> list(User actor,int page,int size){var u=authorized(actor,false);var found=groups.mine(u.getId(),paging(page,size));var status=new HashMap<String,String>();if(!found.isEmpty())members.findByUserIdAndGroupIdIn(u.getId(),found.map(SharedGroup::getId).getContent()).forEach(m->status.put(m.getGroupId(),m.getStatus()));return PageResponse.from(found.map(g->groupView(g,status.getOrDefault(g.getId(),"NONE"))));}
@@ -55,6 +56,7 @@ public class SharedExpenseService {
     var m=members.findByGroupIdAndUserId(id,u.getId()).orElseThrow(()->error(404,"Không tìm thấy lời mời"));
     if(!"INVITED".equals(m.getStatus()))throw error(409,"Lời mời không còn chờ xử lý");
     if("ACCEPT".equals(action)){open(g);m.setStatus("ACTIVE");if(m.getAcceptedAt()==null)m.setAcceptedAt(now());}else m.setStatus(m.getAcceptedAt()==null?"DECLINED":"REMOVED");
+    tell(g.getOwnerId(),g,"ACCEPT".equals(action)?"Lời mời đã được chấp nhận":"Lời mời đã bị từ chối",display(u)+("ACCEPT".equals(action)?" đã tham gia nhóm ":" đã từ chối tham gia nhóm ")+g.getName()+".");
    }else{
     owner(u,g);open(g);var email=text(r.email(),254,true).toLowerCase(Locale.ROOT);
     var target=("REMOVE".equals(action)?users.findById(email).or(()->users.findByEmail(email)):users.findByEmail(email)).orElseThrow(()->error(400,"Tài khoản không khả dụng"));
@@ -66,6 +68,7 @@ public class SharedExpenseService {
      if(m==null){m=new SharedMember();m.setGroupId(id);m.setUserId(target.getId());}
      // Removed members already consented to historical access; reinvitation does not erase that consent.
      m.setStatus("INVITED");m.setDisplayName(display(target));m.setInvitedAt(now());members.save(m);
+     tell(target.getId(),g,"Lời mời vào nhóm chi tiêu",display(u)+" mời bạn tham gia nhóm "+g.getName()+". Chấp nhận để xem khoản chi và công nợ.");
     }else if("REMOVE".equals(action)){
      if(m==null||!Set.of("ACTIVE","INVITED").contains(m.getStatus()))throw error(404,"Không có thành viên đang tham gia/lời mời");
      m.setStatus(m.getAcceptedAt()==null?"DECLINED":"REMOVED");
@@ -97,7 +100,8 @@ public class SharedExpenseService {
    party(groupId,r.debtorId());party(groupId,r.creditorId());
    if(Objects.equals(r.debtorId(),r.creditorId())||(!u.getId().equals(r.debtorId())&&!u.getId().equals(r.creditorId())))throw error(403,"Bạn phải là một trong hai bên đối soát");
    var amount=money(r.amount());checkDebt(groupId,r.debtorId(),r.creditorId(),amount);
-   var s=new SharedSettlement();s.setGroupId(groupId);s.setInitiatorId(u.getId());s.setDebtorId(r.debtorId());s.setCreditorId(r.creditorId());s.setAmount(amount);s.setNote(text(r.note(),1000,false));s.setStatus("PENDING");s.setCreatedAt(now());settlements.saveAndFlush(s);bump(g);return new Receipt(s.getId(),"REQUEST_SETTLEMENT");
+   var s=new SharedSettlement();s.setGroupId(groupId);s.setInitiatorId(u.getId());s.setDebtorId(r.debtorId());s.setCreditorId(r.creditorId());s.setAmount(amount);s.setNote(text(r.note(),1000,false));s.setStatus("PENDING");s.setCreatedAt(now());settlements.saveAndFlush(s);bump(g);
+   tell(u.getId().equals(r.debtorId())?r.creditorId():r.debtorId(),g,"Có đối soát cần xác nhận",display(u)+" gửi yêu cầu đối soát "+vnd(amount)+" trong nhóm "+g.getName()+".");return new Receipt(s.getId(),"REQUEST_SETTLEMENT");
   });
  }
  public Receipt resolveSettlement(User actor,String groupId,String id,boolean confirm,Mutation r){
@@ -106,10 +110,14 @@ public class SharedExpenseService {
    if(s.getInitiatorId().equals(u.getId())||(!u.getId().equals(s.getDebtorId())&&!u.getId().equals(s.getCreditorId())))throw error(403,"Chỉ bên còn lại được xác nhận hoặc từ chối");
    version(s.getVersion(),r.version());if(!"PENDING".equals(s.getStatus()))throw error(409,"Đối soát đã được xử lý");
    if(confirm)checkDebt(groupId,s.getDebtorId(),s.getCreditorId(),s.getAmount());
-   s.setStatus(confirm?"CONFIRMED":"REJECTED");s.setResolvedAt(now());bump(g);return new Receipt(id,s.getStatus());
+   s.setStatus(confirm?"CONFIRMED":"REJECTED");s.setResolvedAt(now());bump(g);
+   tell(s.getInitiatorId(),g,confirm?"Đối soát đã được xác nhận":"Đối soát bị từ chối",display(u)+(confirm?" đã xác nhận ":" đã từ chối ")+"đối soát "+vnd(s.getAmount())+" trong nhóm "+g.getName()+".");return new Receipt(id,s.getStatus());
   });
  }
 
+ /** In-app news for the other side. It runs once: a repeated operation returns its stored receipt before reaching here. */
+ private void tell(String userId,SharedGroup g,String title,String message){users.findById(userId).filter(this::eligible).ifPresent(target->notifications.notifyUser(target,"SHARED_EXPENSE",title,message,"SHARED_EXPENSE",g.getId()));}
+ private static String vnd(BigDecimal amount){return String.format(Locale.forLanguageTag("vi-VN"),"%,d ₫",amount.longValue());}
  private Receipt operation(User u,String operationId,String action,String scope,Object request,java.util.function.Supplier<Receipt> mutation){
   if(operationId==null||!operationId.matches("[A-Za-z0-9_-]{8,80}"))throw error(400,"Mã thao tác không hợp lệ");
   String digest=digest(action+":"+scope+":"+encode(request));var prior=audits.findByActorIdAndOperationId(u.getId(),operationId);

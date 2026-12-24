@@ -68,9 +68,11 @@ public class AuthController {
             HttpServletRequest servletRequest,
             HttpServletResponse servletResponse
     ) {
+        // Every page load refreshes once and a whole office can share one address, so this only stops floods.
+        // Refresh tokens are long random values: guessing them is not what this limit protects against.
         rateLimitService.check(
                 "refresh", clientAddress(servletRequest), "session",
-                30, Duration.ofMinutes(5)
+                300, Duration.ofMinutes(5)
         );
         String rawToken = cookieService.readRefreshToken(servletRequest);
         if ((rawToken == null || rawToken.isBlank()) && request != null) {

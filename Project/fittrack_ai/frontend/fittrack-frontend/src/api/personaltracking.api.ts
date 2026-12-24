@@ -10,5 +10,6 @@ export const personalTrackingApi={
  save:async(path:string,value:Partial<TrackingEntry>)=>(await (value.id?api.patch<TrackingEntry>(`${path}/${value.id}`,value):api.post<TrackingEntry>(path,value))).data,
  archive:async(path:string,value:TrackingEntry)=>api.delete(`${path}/${value.id}`,{params:{version:value.version}}),
  history:async(path:string,id:string,from:string,to:string)=>(await api.get<TrackingCheckin[]>(`${path}/${id}/checkins`,{params:{from,to}})).data,
+ removeCheckin:async(path:string,id:string,day:string)=>{await api.delete(`${path}/${id}/checkins/${day}`);},
  checkin:async(path:string,id:string,day:string,value:Partial<TrackingCheckin>)=>(await api.put<TrackingCheckin>(`${path}/${id}/checkins/${day}`,value)).data,
 };

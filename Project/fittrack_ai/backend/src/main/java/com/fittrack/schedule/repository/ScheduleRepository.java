@@ -17,7 +17,7 @@ public interface ScheduleRepository extends JpaRepository<ScheduleItem, String> 
     @Query("""
             select s from ScheduleItem s
             where s.user = :user and s.enabled = true and s.startAt < :to
-              and ((s.repeatRule = :none and s.startAt >= :from)
+              and ((s.repeatRule = :none and (s.startAt >= :from or s.endAt > :from))
                 or (s.repeatRule <> :none and (s.repeatEndAt is null or s.repeatEndAt >= :from)))
             order by s.startAt asc
             """)

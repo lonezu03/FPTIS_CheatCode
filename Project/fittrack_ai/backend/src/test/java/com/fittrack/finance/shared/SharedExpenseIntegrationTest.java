@@ -48,6 +48,20 @@ class SharedExpenseIntegrationTest {
   assertEquals(2,service.detail(invited,id).members().size());
   invited.setFinanceEnabled(false);users.save(invited);assertThrows(ResponseStatusException.class,()->service.detail(invited,id));
  }
+ @Autowired com.fittrack.lunch.service.LunchNotificationService notifications;
+ private List<String> news(User u){return notifications.getMine(u).notifications().stream().filter(n->"SHARED_EXPENSE".equals(n.type())).map(n->n.title()).toList();}
+ @Test void otherSideIsToldOnceAboutInvitationsAndSettlements(){
+  var a=user("USER");var b=user("USER");var id=group(a);
+  var invite=new MemberRequest(op(),version(a,id),b.getEmail(),"INVITE");service.member(a,id,invite);service.member(a,id,invite);
+  assertEquals(List.of("Lời mời vào nhóm chi tiêu"),news(b));assertTrue(news(a).isEmpty());
+  var i=service.invitations(b,0,15).content().getFirst();service.member(b,id,new MemberRequest(op(),i.version(),null,"ACCEPT"));
+  assertEquals(List.of("Lời mời đã được chấp nhận"),news(a));
+  service.saveExpense(a,id,null,expense(a,b,id,100));
+  var s=service.requestSettlement(b,id,new SettlementRequest(op(),version(b,id),b.getId(),a.getId(),BigDecimal.valueOf(50),null));
+  assertTrue(news(a).contains("Có đối soát cần xác nhận"));
+  var row=service.settlements(a,id,0,15).content().getFirst();service.resolveSettlement(a,id,s.id(),true,new Mutation(op(),row.version(),null));
+  assertTrue(news(b).contains("Đối soát đã được xác nhận"));
+ }
  @Test void splitPreservesEveryDongWithStableRemainderAndRejectsWrongCustomTotal(){
   var result=SharedExpenseService.equalSplit(BigDecimal.valueOf(100),List.of("c","a","b"));
   assertEquals(List.of(new Split("a",BigDecimal.valueOf(34)),new Split("b",BigDecimal.valueOf(33)),new Split("c",BigDecimal.valueOf(33))),result);

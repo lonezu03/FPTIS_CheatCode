@@ -58,10 +58,11 @@ export default function ProfilePage() {
     updateMutation.mutate({ ...profile, gender: profile.gender ?? "MALE", goal: profile.goal ?? "LEAN_BULK", activityLevel: profile.activityLevel ?? "MODERATE" });
   };
 
+  const kcal = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value).toLocaleString("vi-VN")} kcal`;
   const metrics = [
-    { title: "BMR", value: profile.bmr, icon: Calculator },
-    { title: "TDEE", value: profile.tdee, icon: Flame },
-    { title: "Mục tiêu năng lượng", value: profile.targetCalories, icon: Target },
+    { title: "BMR", value: kcal(profile.bmr), icon: Calculator },
+    { title: "TDEE", value: kcal(profile.tdee), icon: Flame },
+    { title: "Mục tiêu năng lượng", value: kcal(profile.targetCalories), icon: Target },
     { title: "Mục tiêu chất đạm", value: `${profile.targetProtein}g`, icon: Beef },
   ];
 
@@ -69,7 +70,7 @@ export default function ProfilePage() {
     <div className="space-y-4 md:space-y-6">
       <PageHeader title="Hồ sơ cá nhân" />
 
-      <div className="grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-4">
         {metrics.map((item) => {
           const Icon = item.icon;
 

@@ -40,6 +40,9 @@ class ScheduleCalendarQueryIntegrationTest {
         schedules.save(schedule(owner, "old", from.minusYears(2), ScheduleItem.RepeatRule.NONE));
         schedules.save(schedule(owner, "recurring", from.minusYears(2), ScheduleItem.RepeatRule.DAILY));
         schedules.save(schedule(other, "other", from.plusDays(1), ScheduleItem.RepeatRule.NONE));
+        ScheduleItem overnight = schedule(owner, "overnight", from.minusHours(2), ScheduleItem.RepeatRule.NONE);
+        overnight.setEndAt(from.plusHours(6));
+        schedules.save(overnight);
         schedules.flush();
 
         todos.save(todo(owner, "carry", from.minusMonths(2), Todo.TodoStatus.OPEN, null));
@@ -49,7 +52,7 @@ class ScheduleCalendarQueryIntegrationTest {
         todos.flush();
 
         assertThat(schedules.findCalendarCandidates(owner, from, to, ScheduleItem.RepeatRule.NONE))
-                .extracting(ScheduleItem::getTitle).containsExactly("recurring");
+                .extracting(ScheduleItem::getTitle).containsExactly("recurring", "overnight");
         assertThat(todos.findCalendarCandidates(owner, from, to, from, true,
                 List.of(Todo.TodoStatus.OPEN, Todo.TodoStatus.IN_PROGRESS), Todo.TodoStatus.DONE))
                 .extracting(Todo::getTitle).containsExactlyInAnyOrder("carry", "done-in-window");

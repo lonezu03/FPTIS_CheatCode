@@ -263,7 +263,7 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1600px] px-4 py-5 outline-none sm:px-6 sm:py-7 lg:px-8 lg:py-8">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-24 outline-none sm:px-6 sm:py-7 lg:px-8 lg:py-8">
           {/* On desktop the nav panel already lists sibling pages; tabs help on small screens. */}
           {active && <div className="lg:hidden"><ModuleTabs group={active.group} /></div>}
           <AppErrorBoundary key={location.pathname} contained><Outlet /></AppErrorBoundary>

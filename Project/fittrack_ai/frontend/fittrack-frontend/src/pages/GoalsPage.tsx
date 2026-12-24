@@ -113,14 +113,14 @@ export default function GoalsPage() {
               ) : result.isError ? (
                 <ErrorState title="Không tải được mục tiêu" message={getApiErrorMessage(result.error, "Vui lòng thử lại.")} onRetry={() => void result.refetch()} retrying={result.isFetching} />
               ) : !result.data?.goals.length ? (
-                <p className="text-sm text-muted-foreground">Chưa có mục tiêu. <Link to={source.to} className="font-medium text-emerald-700 underline underline-offset-4">Tạo mục tiêu đầu tiên</Link></p>
+                <p className="text-sm text-muted-foreground">Chưa có mục tiêu. <Link to={source.to} className="inline-flex min-h-10 items-center font-medium text-emerald-700 underline underline-offset-4">Tạo mục tiêu đầu tiên</Link></p>
               ) : (
                 <ul className="grid gap-3 lg:grid-cols-2">
                   {result.data.goals.map((goal) => <GoalItem key={goal.id} goal={goal} />)}
                 </ul>
               )}
               {result.data && result.data.total > result.data.goals.length && (
-                <p className="mt-3 text-sm text-muted-foreground">Đang hiện {result.data.goals.length}/{result.data.total} mục tiêu. <Link to={source.to} className="font-medium text-emerald-700 underline underline-offset-4">Xem tất cả</Link></p>
+                <p className="mt-3 text-sm text-muted-foreground">Đang hiện {result.data.goals.length}/{result.data.total} mục tiêu. <Link to={source.to} className="inline-flex min-h-10 items-center font-medium text-emerald-700 underline underline-offset-4">Xem tất cả</Link></p>
               )}
             </CardContent>
           </Card>

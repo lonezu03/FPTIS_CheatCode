@@ -240,11 +240,14 @@ public class ScheduleService {
         }
         LocalDateTime effectiveEnd = item.getRepeatEndAt() == null || item.getRepeatEndAt().isAfter(to)
                 ? to : item.getRepeatEndAt().plusNanos(1);
+        // An occurrence that began before the window still counts while it is running.
+        LocalDateTime scanFrom = item.getEndAt() == null
+                ? from : from.minus(Duration.between(item.getStartAt(), item.getEndAt()));
         int interval = item.getRepeatInterval() == null ? 1 : item.getRepeatInterval();
         if (item.getRepeatRule() == ScheduleItem.RepeatRule.WEEKLY && !parseDays(item.getDaysOfWeek()).isEmpty()) {
             Set<DayOfWeek> days = parseDays(item.getDaysOfWeek());
-            LocalDate date = item.getStartAt().toLocalDate().isBefore(from.toLocalDate())
-                    ? from.toLocalDate() : item.getStartAt().toLocalDate();
+            LocalDate date = item.getStartAt().toLocalDate().isBefore(scanFrom.toLocalDate())
+                    ? scanFrom.toLocalDate() : item.getStartAt().toLocalDate();
             LocalDate lastDate = effectiveEnd.toLocalDate();
             // "Every 2 weeks on Mon, Wed" counts calendar weeks, not blocks of 7 days from the first event.
             LocalDate firstWeek = item.getStartAt().toLocalDate().with(DayOfWeek.MONDAY);
@@ -265,7 +268,7 @@ public class ScheduleService {
             default -> ChronoUnit.DAYS;
         };
         // Always counted from the first event, so the 31st comes back after a shorter month.
-        long period = item.getStartAt().isBefore(from) ? unit.between(item.getStartAt(), from) / interval : 0;
+        long period = item.getStartAt().isBefore(scanFrom) ? unit.between(item.getStartAt(), scanFrom) / interval : 0;
         LocalDateTime occurrence = item.getStartAt().plus(period * interval, unit);
         while (occurrence.isBefore(effectiveEnd)) {
             addEventOccurrence(item, occurrence, from, to, target);
@@ -275,8 +278,9 @@ public class ScheduleService {
 
     private void addEventOccurrence(ScheduleItem item, LocalDateTime occurrence, LocalDateTime from,
                                     LocalDateTime to, List<CalendarEntryResponse> target) {
-        if (occurrence.isBefore(from) || !occurrence.isBefore(to)) return;
         Duration duration = item.getEndAt() == null ? null : Duration.between(item.getStartAt(), item.getEndAt());
+        boolean over = occurrence.isBefore(from) && (duration == null || !occurrence.plus(duration).isAfter(from));
+        if (over || occurrence.isBefore(item.getStartAt()) || !occurrence.isBefore(to)) return;
         target.add(new CalendarEntryResponse(
                 "EVENT:" + item.getId() + ":" + occurrence, "EVENT", item.getId(), item.getTitle(),
                 item.getDescription(), item.getCategory().name(), occurrence,

@@ -1,5 +1,24 @@
 # FitTrack Current Project State
 
+## Function and mobile UX pass (2026-12-24)
+
+- **Forms on demand:** Foods, Exercises and Workout plans show the list first; the
+  form opens from the header button, starts empty (no sample values) and closes after
+  saving. Food energy and macros must be typed, 0 included. In the plan editor the rep
+  range, rest, grouping and note sit under "Nâng cao"; an unchanged rep range follows
+  the target reps.
+- **`components/common/PageNav`** is the 0-based previous/next control for small
+  lists; it renders nothing for a single page. Tables keep `DataPagination`.
+- **Schedule:** events that cross midnight are returned while they are running
+  (`ScheduleRepository`, `expandEvent`) and shown on each day (`lib/schedule-days.ts`).
+- **Tracking:** `DELETE .../{id}/checkins/{date}` undoes a check-in (habits and goals).
+- **Shared expenses:** invitation, answer, settlement request and its result create a
+  `SHARED_EXPENSE` notification for the other side, opening `/finance/shared`.
+- **Session refresh limit** is 300 per 5 min per address (was 30): every page load
+  refreshes once, so an office behind one address was locked out.
+- **Mobile:** stat cards use two columns, tabs and links are at least 40 px high, the
+  page ends with room for the assistant button.
+
 ## Module review and speed pass (2026-12-24)
 
 Every database round trip from Render to Aiven costs about 150 ms (different

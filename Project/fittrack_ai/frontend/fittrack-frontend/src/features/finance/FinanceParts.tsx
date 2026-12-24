@@ -29,9 +29,9 @@ export function Metric({ title, value, detail, icon: Icon, tone }: {
 }) {
   return (
     <Card className="border-0 shadow-sm">
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 break-words"><p className="text-sm text-muted-foreground">{title}</p><p className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">{money.format(value)}</p>{detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}</div>
+      <CardContent className="px-4 sm:p-5">
+        <div className="flex flex-col-reverse items-start justify-between gap-2 sm:flex-row sm:gap-3">
+          <div className="min-w-0 break-words"><p className="text-sm text-muted-foreground">{title}</p><p className="mt-1 text-lg font-bold tracking-tight sm:text-2xl">{money.format(value)}</p>{detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}</div>
           <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon className="size-5" /></span>
         </div>
       </CardContent>

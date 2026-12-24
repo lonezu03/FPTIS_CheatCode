@@ -205,7 +205,7 @@ export default function NutritionPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <DiaryMacro title="Năng lượng" consumed={diary.consumed.calories} target={diary.targets.calories} remaining={diary.remaining.calories} unit="kcal" />
         <DiaryMacro title="Chất đạm" consumed={diary.consumed.protein} target={diary.targets.protein} remaining={diary.remaining.protein} unit="g" />
         <DiaryMacro title="Tinh bột" consumed={diary.consumed.carbs} target={diary.targets.carbs} remaining={diary.remaining.carbs} unit="g" />
@@ -308,13 +308,15 @@ export default function NutritionPage() {
 
 function DiaryMacro({ title, consumed, target, remaining, unit, neutralOverage = false }: { title: string; consumed: number; target: number; remaining: number; unit: string; neutralOverage?: boolean }) {
   const percent = Math.min(100, consumed * 100 / Math.max(1, target));
+  // Tenths of a kcal only add noise; grams keep one decimal.
+  const shown = (value: number) => unit === "kcal" ? Math.round(value).toLocaleString("vi-VN") : round(value).toLocaleString("vi-VN");
   return (
-    <Card><CardContent className="p-5">
+    <Card><CardContent className="px-4 sm:p-5">
       <p className="text-sm font-semibold text-muted-foreground">{title}</p>
-      <p className="mt-2 text-2xl font-black">{round(consumed)} <span className="text-sm font-medium">/ {round(target)} {unit}</span></p>
+      <p className="mt-2 text-2xl font-black">{shown(consumed)} <span className="text-sm font-medium">/ {shown(target)} {unit}</span></p>
       <div className="my-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-emerald-500" style={{ width: `${percent}%` }} /></div>
       <p className={`text-xs ${remaining < 0 && !neutralOverage ? "text-red-600" : "text-muted-foreground"}`}>
-        {remaining >= 0 ? `Còn ${round(remaining)} ${unit}` : `+${round(Math.abs(remaining))} ${unit} so với mục tiêu`}
+        {remaining >= 0 ? `Còn ${shown(remaining)} ${unit}` : `+${shown(Math.abs(remaining))} ${unit} so với mục tiêu`}
       </p>
     </CardContent></Card>
   );

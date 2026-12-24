@@ -141,7 +141,7 @@ function ProgressOverview({ health, fitness, today }: { health: boolean; fitness
     <section className="space-y-4" aria-labelledby="progress-title">
       <div className="flex items-center justify-between gap-3">
         <h2 id="progress-title" className="text-lg font-semibold">Tiến độ</h2>
-        {health && <Link className="text-sm font-semibold text-emerald-700 hover:text-emerald-800" to="/reports/weekly">Báo cáo tuần <ArrowRight className="ml-1 inline size-4" /></Link>}
+        {health && <Link className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-700 hover:text-emerald-800" to="/reports/weekly">Báo cáo tuần <ArrowRight className="ml-1 inline size-4" /></Link>}
       </div>
       {health && (today.isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((index) => <Skeleton key={index} className="h-28 rounded-2xl" />)}</div>

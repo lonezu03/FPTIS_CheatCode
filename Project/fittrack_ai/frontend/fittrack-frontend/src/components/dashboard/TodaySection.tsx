@@ -40,7 +40,7 @@ export default function TodaySection({ id, title, icon: Icon, iconClassName, met
         <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
           {meta}
           {link && (
-            <Link to={link.to} className="inline-flex items-center gap-0.5 font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-300">
+            <Link to={link.to} className="inline-flex min-h-10 items-center gap-0.5 font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-300">
               {link.label}<ArrowRight className="size-3.5" />
             </Link>
           )}

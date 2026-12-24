@@ -108,7 +108,7 @@ export default function HealthPage() {
         </select>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Metric title={summary.provisionalScore ? "Điểm sức khỏe tạm thời" : "Điểm sức khỏe"} value={`${summary.overallScore}/100`} icon={HeartPulse} />
         <Metric title="BMI" value={summary.bmi ? `${summary.bmi} · ${summary.bmiCategory}` : "Chưa đủ dữ liệu"} icon={Activity} />
         <Metric title="Vận động" value={`${summary.workoutSessions} buổi · ${summary.workoutMinutes} phút`} icon={Activity} />
@@ -246,7 +246,7 @@ export default function HealthPage() {
 function Metric({ title, value, icon: Icon }: { title: string; value: string; icon: typeof Activity }) {
   return (
     <Card>
-      <CardContent className="flex items-center gap-4 p-5">
+      <CardContent className="flex flex-col items-start gap-2 px-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
         <span className="grid size-11 place-items-center rounded-2xl bg-emerald-100 text-emerald-800"><Icon /></span>
         <div><p className="text-xs text-muted-foreground">{title}</p><p className="mt-1 font-semibold">{value}</p></div>
       </CardContent>

@@ -21,5 +21,6 @@ public class TrackingController {
  @PatchMapping("/{id}") public Response edit(@AuthenticationPrincipal User u,HttpServletRequest req,@PathVariable String id,@RequestBody Request r){return service.save(u,kind(req),id,r);}
  @DeleteMapping("/{id}") public void delete(@AuthenticationPrincipal User u,HttpServletRequest req,@PathVariable String id,@RequestParam Long version){service.archive(u,kind(req),id,version);}
  @GetMapping("/{id}/checkins") public List<CheckinResponse> history(@AuthenticationPrincipal User u,HttpServletRequest req,@PathVariable String id,@RequestParam LocalDate from,@RequestParam LocalDate to){return service.history(u,kind(req),id,from,to);}
+ @DeleteMapping("/{id}/checkins/{date}") public void removeCheckin(@AuthenticationPrincipal User u,HttpServletRequest req,@PathVariable String id,@PathVariable LocalDate date){service.removeCheckin(u,kind(req),id,date);}
  @PutMapping("/{id}/checkins/{date}") public CheckinResponse checkin(@AuthenticationPrincipal User u,HttpServletRequest req,@PathVariable String id,@PathVariable LocalDate date,@RequestBody CheckinRequest r){return service.checkin(u,kind(req),id,date,r);}
 }

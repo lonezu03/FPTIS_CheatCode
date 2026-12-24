@@ -57,7 +57,7 @@ export default function LunchTodayTab({
         />
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <LunchMetric
           label={today.walletBalance < 0 ? "Số dư ròng (đang nợ)" : "Số dư quỹ của bạn"}
           value={formatCurrency(today.walletBalance)}

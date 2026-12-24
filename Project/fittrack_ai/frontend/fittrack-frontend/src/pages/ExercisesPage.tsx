@@ -2,6 +2,7 @@ import { imageFileMessage, readImageFile } from "@/lib/image-file";
 import { type ChangeEvent, useEffect, useState } from "react";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import axios from "axios";
+import { Plus } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -76,13 +77,16 @@ function ExercisesWorkspace() {
   const facets = useQuery({ queryKey: ['exercise-catalog-facets'], queryFn: getExerciseCatalogFacets });
   useEffect(() => { if (ownerId) { try { localStorage.setItem(storageKey, JSON.stringify({ keyword: searchKeyword, includeInactive })); } catch { /* Optional browser preference. */ } } }, [ownerId, storageKey, searchKeyword, includeInactive]);
 
-  const [draft, setDraft] = useState<ExerciseDraft>({
-    name: "Đẩy ngực với tạ đơn",
-    muscleGroup: "Ngực",
-    equipment: "Tạ đơn",
-    description: "Đẩy tạ đơn khi nằm trên ghế hoặc sàn.",
-    imageUrl: "",
-  });
+  const [draft, setDraft] = useState<ExerciseDraft>(emptyDraft);
+  const [createOpen, setCreateOpen] = useState(false);
+  const openCreate = () => {
+    setCreateOpen(true);
+    window.setTimeout(() => {
+      const field = document.getElementById("exercise-name");
+      field?.scrollIntoView({ behavior: "smooth", block: "center" });
+      field?.focus({ preventScroll: true });
+    }, 0);
+  };
 
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
   const [detailExercise, setDetailExercise] = useState<Exercise | null>(null);
@@ -114,6 +118,7 @@ function ExercisesWorkspace() {
     onSuccess: () => {
       toast.success(isAdmin ? "Đã tạo bài tập" : "Đã gửi bài tập để admin duyệt");
       setDraft(emptyDraft);
+      setCreateOpen(false);
       queryClient.invalidateQueries({ queryKey: ["exercises-management"] });
       queryClient.invalidateQueries({ queryKey: ["exercises"] });
     },
@@ -189,6 +194,10 @@ function ExercisesWorkspace() {
       toast.error("Vui lòng nhập tên bài tập");
       return;
     }
+    if (!draft.muscleGroup.trim()) {
+      toast.error("Vui lòng nhập nhóm cơ chính");
+      return;
+    }
 
     createMutation.mutate({
       ...draft,
@@ -215,12 +224,15 @@ function ExercisesWorkspace() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Kho bài tập" />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageHeader title="Kho bài tập" />
+        {!createOpen && <Button onClick={openCreate}><Plus className="size-4" />{isAdmin ? "Tạo bài tập" : "Đề xuất bài tập"}</Button>}
+      </div>
       {isAdmin && <><Button variant="outline" onClick={() => setImportOpen(true)}>Nhập hàng loạt</Button><CatalogImportDialog kind="EXERCISE" open={importOpen} onOpenChange={setImportOpen} onImported={() => { setImportOpen(false); void queryClient.invalidateQueries({ queryKey: ['exercises-management'] }); void queryClient.invalidateQueries({ queryKey: ['exercises'] }); void queryClient.invalidateQueries({ queryKey: ['exercise-catalog-facets'] }); }} /></>}
       <datalist id="catalog-muscles">{(facets.data?.muscleGroups ?? []).map(value => <option key={value} value={value} />)}</datalist>
       <datalist id="catalog-equipment">{(facets.data?.equipment ?? []).map(value => <option key={value} value={value} />)}</datalist>
 
-      {(
+      {createOpen && (
         <Card>
           <CardHeader>
             <CardTitle>{isAdmin ? "Tạo bài tập" : "Đề xuất bài tập mới"}</CardTitle>
@@ -248,9 +260,9 @@ function ExercisesWorkspace() {
               />
             </div>
 
-            <Button className="md:col-span-2" onClick={handleCreate} disabled={createMutation.isPending}>
+            <div className="flex gap-2 md:col-span-2"><Button variant="outline" onClick={() => setCreateOpen(false)} disabled={createMutation.isPending}>Đóng</Button><Button className="flex-1" onClick={handleCreate} disabled={createMutation.isPending}>
               {createMutation.isPending ? "Đang gửi..." : isAdmin ? "Tạo bài tập" : "Gửi admin duyệt"}
-            </Button>
+            </Button></div>
           </CardContent>
         </Card>
       )}
@@ -263,11 +275,11 @@ function ExercisesWorkspace() {
         <CardContent className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2"><FormField label="Lọc nhóm cơ"><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={muscleFilter} onChange={event => { setMuscleFilter(event.target.value); exercisePager.resetPage(); }}><option value="">Tất cả nhóm cơ</option>{(facets.data?.muscleGroups ?? []).map(value => <option key={value} value={value}>{value}</option>)}</select></FormField><FormField label="Lọc dụng cụ"><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={equipmentFilter} onChange={event => { setEquipmentFilter(event.target.value); exercisePager.resetPage(); }}><option value="">Tất cả dụng cụ</option>{(facets.data?.equipment ?? []).map(value => <option key={value} value={value}>{value}</option>)}</select></FormField></div>
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <div className="flex min-w-0 flex-1 gap-2">
+            <form className="flex min-w-0 flex-1 gap-2" onSubmit={(event) => { event.preventDefault(); exercisePager.resetPage(); setSearchKeyword(keyword); }}>
               <Input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Tìm bài tập..." aria-label="Tìm bài tập" />
 
-              <Button onClick={() => { exercisePager.resetPage(); setSearchKeyword(keyword); }}>Tìm kiếm</Button>
-            </div>
+              <Button type="submit">Tìm kiếm</Button>
+            </form>
 
             {isAdmin && (
               <label className="flex items-center gap-2 text-sm">
@@ -285,7 +297,7 @@ function ExercisesWorkspace() {
           {exercisesQuery.isLoading ? (
             <TableLoading rows={6} rowClassName="h-16" />
           ) : exercises.length === 0 ? (
-            <EmptyState kind="workout" title="Không tìm thấy bài tập" description="Hãy thêm bài tập hoặc thử từ khóa khác." actionLabel={searchKeyword || muscleFilter || equipmentFilter ? undefined : isAdmin ? "Tạo bài tập đầu tiên" : "Đề xuất bài tập"} onAction={() => { const field = document.getElementById("exercise-name"); field?.scrollIntoView({ behavior: "smooth", block: "center" }); field?.focus({ preventScroll: true }); }} />
+            <EmptyState kind="workout" title="Không tìm thấy bài tập" description="Hãy thêm bài tập hoặc thử từ khóa khác." actionLabel={searchKeyword || muscleFilter || equipmentFilter ? undefined : isAdmin ? "Tạo bài tập đầu tiên" : "Đề xuất bài tập"} onAction={openCreate} />
           ) : (
             <div className="w-full overflow-x-auto">
               <Table>

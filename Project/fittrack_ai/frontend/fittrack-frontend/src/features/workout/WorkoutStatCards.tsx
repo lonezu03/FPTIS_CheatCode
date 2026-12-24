@@ -12,17 +12,17 @@ const tones = {
 };
 
 function StatCard({ icon: Icon, label, value, tone = "slate" }: { icon: typeof Activity; label: string; value: string; tone?: keyof typeof tones }) {
-  return <Card><CardContent className="flex items-center gap-3 p-4"><div className={`rounded-xl p-2.5 ${tones[tone]}`}><Icon className="h-5 w-5" /></div><div><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="text-xl font-bold">{value}</p></div></CardContent></Card>;
+  return <Card><CardContent className="flex flex-col items-start gap-2 px-4 sm:flex-row sm:items-center sm:gap-3 sm:p-4"><div className={`rounded-xl p-2.5 ${tones[tone]}`}><Icon className="h-5 w-5" /></div><div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="text-lg font-bold break-words sm:text-xl">{value}</p></div></CardContent></Card>;
 }
 
 /** Bốn chỉ số tổng hợp của trang lịch sử đang xem. */
 export default function WorkoutStatCards({ sessions }: { sessions: WorkoutSession[] }) {
   const { totalSets, totalVolume, totalMinutes } = summarizeSessions(sessions);
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <StatCard icon={Activity} label="Buổi gần đây" value={sessions.length.toString()} tone="emerald" />
-      <StatCard icon={Dumbbell} label="Tổng set" value={totalSets.toString()} />
-      <StatCard icon={TrendingUp} label="Tổng volume" value={`${Math.round(totalVolume).toLocaleString("vi-VN")} kg`} tone="amber" />
+      <StatCard icon={Dumbbell} label="Tổng hiệp" value={totalSets.toString()} />
+      <StatCard icon={TrendingUp} label="Tổng khối lượng" value={`${Math.round(totalVolume).toLocaleString("vi-VN")} kg`} tone="amber" />
       <StatCard icon={Timer} label="Thời lượng" value={`${totalMinutes} phút`} tone="sky" />
     </div>
   );

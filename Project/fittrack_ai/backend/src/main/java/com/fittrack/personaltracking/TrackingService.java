@@ -93,6 +93,8 @@ public class TrackingService {
   }else if(!validNumber(r.value()))throw bad("Nhập giá trị đo hợp lệ; dữ liệu thiếu không phải số 0");
   var c=checkins.findByEntryIdAndDay(id,day).orElseGet(TrackingCheckin::new);c.setEntryId(id);c.setDay(day);c.setStatus("HABIT".equals(kind)?r.status():"RECORDED");c.setValue(r.value());c.setNote(r.note());c.setEvidence(r.evidence());return response(checkins.save(c));
  }
+ /** Undoes a check-in made by mistake; the day goes back to "not recorded". */
+ public void removeCheckin(User u,String kind,String id,LocalDate day){var e=owned(u,kind,id,true);if(e.isArchived())throw bad("Mục đã lưu trữ");checkins.findByEntryIdAndDay(id,day).ifPresent(checkins::delete);}
  private TrackingEntry owned(User u,String kind,String id,boolean lock){return (lock?entries.lock(id,u.getId(),kind):entries.findByIdAndOwnerIdAndKind(id,u.getId(),kind)).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy mục của bạn"));}
  /** Latest recorded value per goal, so lists can show progress without loading every history. */
  private Map<String,TrackingCheckin> latest(String kind,List<String> ids){return !kind.endsWith("GOAL")||ids.isEmpty()?Map.of():checkins.findLatest(ids).stream().collect(Collectors.toMap(TrackingCheckin::getEntryId,c->c));}
