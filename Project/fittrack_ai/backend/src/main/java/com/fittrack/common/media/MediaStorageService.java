@@ -17,6 +17,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Set;
@@ -28,6 +29,7 @@ public class MediaStorageService {
 
     private final ImageValidator validator;
     private final ObjectMapper objectMapper;
+    private final StoredImageRepository storedImages;
     private final HttpClient httpClient;
     private final String provider;
     private final String cloudName;
@@ -38,6 +40,7 @@ public class MediaStorageService {
     public MediaStorageService(
             ImageValidator validator,
             ObjectMapper objectMapper,
+            StoredImageRepository storedImages,
             @Value("${app.media.provider:database}") String provider,
             @Value("${app.media.cloudinary.cloud-name:}") String cloudName,
             @Value("${app.media.cloudinary.api-key:}") String apiKey,
@@ -46,6 +49,7 @@ public class MediaStorageService {
     ) {
         this.validator = validator;
         this.objectMapper = objectMapper;
+        this.storedImages = storedImages;
         this.provider = provider.trim().toLowerCase();
         this.cloudName = cloudName.trim();
         this.apiKey = apiKey.trim();
@@ -74,6 +78,36 @@ public class MediaStorageService {
                     : image.dataUri();
         }
         return validateExternalUrl(trimmed);
+    }
+
+    /**
+     * Same rules as {@link #store}, for images of shared catalogs (foods, exercises, dishes).
+     * Bytes kept in the database go to their own table, because these rows are loaded in bulk.
+     */
+    public String storeCatalog(
+            String currentValue,
+            String requestedValue,
+            String currentMediaPath,
+            String folder,
+            String objectId
+    ) {
+        String value = store(currentValue, requestedValue, currentMediaPath, folder, objectId);
+        if (value == null || !value.startsWith("data:image/")) return value;
+        String id = ImageReferences.STORED_PREFIX + sha256(value);
+        if (!storedImages.existsById(id)) {
+            storedImages.save(new StoredImage(id, value, LocalDateTime.now()));
+        }
+        return id;
+    }
+
+    public String storeNewCatalog(String requestedValue, String folder, String objectId) {
+        return storeCatalog(null, requestedValue, "", folder, objectId);
+    }
+
+    /** The data URI behind an embedded reference, or the value itself. */
+    public String resolve(String storedValue) {
+        if (storedValue == null || !storedValue.startsWith(ImageReferences.STORED_PREFIX)) return storedValue;
+        return storedImages.findById(storedValue).map(StoredImage::getDataUri).orElse(null);
     }
 
     public String storeNew(String requestedValue, String folder, String objectId) {
@@ -175,11 +209,19 @@ public class MediaStorageService {
     }
 
     private String sha1(String value) {
+        return digest("SHA-1", value);
+    }
+
+    private String sha256(String value) {
+        return digest("SHA-256", value);
+    }
+
+    private String digest(String algorithm, String value) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1")
+            return HexFormat.of().formatHex(MessageDigest.getInstance(algorithm)
                     .digest(value.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-1 is unavailable", exception);
+            throw new IllegalStateException(algorithm + " is unavailable", exception);
         }
     }
 

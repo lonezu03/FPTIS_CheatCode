@@ -73,7 +73,7 @@ public class FoodService {
                 .dataSourceType(sourceType(request.getDataSourceType()))
                 .dataSourceName(request.getDataSourceName())
                 .verified(Boolean.TRUE.equals(request.getVerified()))
-                .imageUrl(mediaStorageService.storeNew(
+                .imageUrl(mediaStorageService.storeNewCatalog(
                         request.getImageUrl(), "foods", UUID.randomUUID().toString()
                 ))
                 .custom(true)
@@ -123,7 +123,7 @@ public class FoodService {
                 .dataSourceType(sourceType(request.getDataSourceType()))
                 .dataSourceName(request.getDataSourceName())
                 .verified(false)
-                .imageUrl(mediaStorageService.storeNew(
+                .imageUrl(mediaStorageService.storeNewCatalog(
                         request.getImageUrl(), "foods", UUID.randomUUID().toString()
                 ))
                 .custom(true)
@@ -217,7 +217,7 @@ public class FoodService {
         if (request.getVerified() != null) {
             food.setVerified(request.getVerified());
         }
-        food.setImageUrl(mediaStorageService.store(
+        food.setImageUrl(mediaStorageService.storeCatalog(
                 food.getImageUrl(),
                 request.getImageUrl(),
                 ImageReferences.foodPath(food.getId()),

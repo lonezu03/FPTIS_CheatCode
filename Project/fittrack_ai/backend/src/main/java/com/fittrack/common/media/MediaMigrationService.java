@@ -83,13 +83,13 @@ public class MediaMigrationService {
             String objectId,
             Consumer<String> save
     ) {
-        if (storedValue == null || !storedValue.startsWith("data:image/")) return;
+        if (!ImageReferences.isEmbedded(storedValue)) return;
         if (counter.migrated >= counter.limit) {
             counter.remaining++;
             return;
         }
         try {
-            save.accept(mediaStorageService.storeNew(storedValue, folder, objectId));
+            save.accept(mediaStorageService.storeNew(mediaStorageService.resolve(storedValue), folder, objectId));
             counter.migrated++;
         } catch (RuntimeException exception) {
             counter.remaining++;

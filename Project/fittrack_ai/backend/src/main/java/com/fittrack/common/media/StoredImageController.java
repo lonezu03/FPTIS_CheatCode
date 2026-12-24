@@ -1,10 +1,7 @@
 package com.fittrack.common.media;
 
 import com.fittrack.lunch.entity.LunchPaymentSettings;
-import com.fittrack.lunch.repository.LunchMenuItemRepository;
 import com.fittrack.lunch.repository.LunchPaymentSettingsRepository;
-import com.fittrack.nutrition.repository.FoodRepository;
-import com.fittrack.workout.repository.ExerciseRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -12,12 +9,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.springframework.http.HttpStatus.NOT_FOUND;
@@ -35,31 +34,23 @@ public class StoredImageController {
             "image/avif"
     );
 
-    private final LunchMenuItemRepository lunchMenuItemRepository;
+    private final StoredImageRepository storedImages;
     private final LunchPaymentSettingsRepository paymentSettingsRepository;
-    private final FoodRepository foodRepository;
-    private final ExerciseRepository exerciseRepository;
     private final MediaStorageService mediaStorageService;
 
     @GetMapping("/lunch-items/{id}")
-    public ResponseEntity<byte[]> lunchItem(@PathVariable String id) {
-        return imageResponse(lunchMenuItemRepository.findById(id)
-                .map(item -> item.getImageUrl())
-                .orElse(null));
+    public ResponseEntity<byte[]> lunchItem(@PathVariable String id, @RequestParam(required = false) String v) {
+        return catalogImage(storedImages.findLunchItemImage(id), v);
     }
 
     @GetMapping("/foods/{id}")
-    public ResponseEntity<byte[]> food(@PathVariable String id) {
-        return imageResponse(foodRepository.findById(id)
-                .map(food -> food.getImageUrl())
-                .orElse(null));
+    public ResponseEntity<byte[]> food(@PathVariable String id, @RequestParam(required = false) String v) {
+        return catalogImage(storedImages.findFoodImage(id), v);
     }
 
     @GetMapping("/exercises/{id}")
-    public ResponseEntity<byte[]> exercise(@PathVariable String id) {
-        return imageResponse(exerciseRepository.findById(id)
-                .map(exercise -> exercise.getImageUrl())
-                .orElse(null));
+    public ResponseEntity<byte[]> exercise(@PathVariable String id, @RequestParam(required = false) String v) {
+        return catalogImage(storedImages.findExerciseImage(id), v);
     }
 
     @GetMapping("/payment-qr")
@@ -77,6 +68,23 @@ public class StoredImageController {
                     .body(image.bytes());
         }
         return imageResponse(storedValue);
+    }
+
+    /**
+     * Catalog images are public. When the version in the URL is the current one the content can
+     * never change, so the CDN in front of the API may keep it and spare the database.
+     */
+    private ResponseEntity<byte[]> catalogImage(Optional<StoredImageRepository.ImageRow> row, String version) {
+        String reference = row.map(StoredImageRepository.ImageRow::getReference).orElse(null);
+        String content = row.map(StoredImageRepository.ImageRow::getDataUri).orElse(null);
+        ResponseEntity<byte[]> response = imageResponse(content == null ? reference : content);
+        if (!ImageReferences.isEmbedded(reference) || !ImageReferences.version(reference).equals(version)) {
+            return response;
+        }
+        return ResponseEntity.status(response.getStatusCode())
+                .headers(response.getHeaders())
+                .header("CDN-Cache-Control", "public, max-age=31536000")
+                .body(response.getBody());
     }
 
     private ResponseEntity<byte[]> imageResponse(String storedValue) {

@@ -355,7 +355,7 @@ public class LunchAdminService {
         if (request.name() != null && !request.name().isBlank()) {
             item.setName(request.name().trim());
         }
-        item.setImageUrl(mediaStorageService.store(
+        item.setImageUrl(mediaStorageService.storeCatalog(
                 item.getImageUrl(),
                 request.imageUrl(),
                 ImageReferences.lunchItemPath(item.getId()),

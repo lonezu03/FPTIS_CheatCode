@@ -2,6 +2,8 @@ package com.fittrack.common.media;
 
 public final class ImageReferences {
 
+    /** Prefix of a reference to a row of stored_images, e.g. {@code stored:<sha256>}. */
+    public static final String STORED_PREFIX = "stored:";
     private static final String MEDIA_ROOT = "/api/media";
     private static final java.util.Set<String> ALLOWED_DATA_PREFIXES = java.util.Set.of(
             "data:image/png;base64,",
@@ -34,10 +36,23 @@ public final class ImageReferences {
         if (storedValue == null || storedValue.isBlank()) {
             return null;
         }
-        if (!storedValue.startsWith("data:image/")) {
+        if (!isEmbedded(storedValue)) {
             return storedValue;
         }
-        return mediaPath + "?v=" + Integer.toUnsignedString(storedValue.hashCode(), 36);
+        return mediaPath + "?v=" + version(storedValue);
+    }
+
+    /** True when the bytes live in our own database instead of on an external host. */
+    public static boolean isEmbedded(String storedValue) {
+        return storedValue != null
+                && (storedValue.startsWith("data:image/") || storedValue.startsWith(STORED_PREFIX));
+    }
+
+    /** Changes whenever the image changes, so a versioned URL may be cached for a long time. */
+    public static String version(String storedValue) {
+        return storedValue.startsWith(STORED_PREFIX)
+                ? storedValue.substring(STORED_PREFIX.length()).substring(0, 16)
+                : Integer.toUnsignedString(storedValue.hashCode(), 36);
     }
 
     public static String protectedResponseUrl(String storedValue, String mediaPath) {

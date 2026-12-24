@@ -62,7 +62,7 @@ public class ExerciseService {
                 .muscleGroup(com.fittrack.common.catalog.CatalogText.muscle(request.getMuscleGroup()))
                 .equipment(com.fittrack.common.catalog.CatalogText.equipment(request.getEquipment()))
                 .description(request.getDescription())
-                .imageUrl(mediaStorageService.storeNew(
+                .imageUrl(mediaStorageService.storeNewCatalog(
                         request.getImageUrl(), "exercises", UUID.randomUUID().toString()
                 ))
                 .custom(true)
@@ -104,7 +104,7 @@ public class ExerciseService {
                 .muscleGroup(com.fittrack.common.catalog.CatalogText.muscle(request.getMuscleGroup()))
                 .equipment(com.fittrack.common.catalog.CatalogText.equipment(request.getEquipment()))
                 .description(request.getDescription())
-                .imageUrl(mediaStorageService.storeNew(
+                .imageUrl(mediaStorageService.storeNewCatalog(
                         request.getImageUrl(), "exercises", UUID.randomUUID().toString()
                 ))
                 .custom(true)
@@ -173,7 +173,7 @@ public class ExerciseService {
         exercise.setMuscleGroup(com.fittrack.common.catalog.CatalogText.muscle(request.getMuscleGroup()));
         exercise.setEquipment(com.fittrack.common.catalog.CatalogText.equipment(request.getEquipment()));
         exercise.setDescription(request.getDescription());
-        exercise.setImageUrl(mediaStorageService.store(
+        exercise.setImageUrl(mediaStorageService.storeCatalog(
                 exercise.getImageUrl(),
                 request.getImageUrl(),
                 ImageReferences.exercisePath(exercise.getId()),
