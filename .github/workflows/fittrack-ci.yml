@@ -35,6 +35,9 @@ jobs:
         run: ./mvnw --batch-mode verify
       - name: Require PostgreSQL/Testcontainers release gates
         run: python scripts/verify_postgres_test_reports.py
+      - name: Show failed tests
+        if: failure()
+        run: python scripts/annotate_test_failures.py
       - name: Upload backend test reports
         if: always()
         uses: actions/upload-artifact@v4
