@@ -19,6 +19,7 @@ export function notificationTarget(notification: LunchNotification, user: AuthUs
   if (reference === 'FINANCE' || notification.type.startsWith('FINANCE_')) {
     return canUseFeature(user, 'financeEnabled') ? '/finance' : '/dashboard';
   }
+  if (reference === 'TRAINING') return canUseFeature(user, 'fitnessEnabled') ? `/workouts${id ? `?appointment=${id}` : ''}` : '/dashboard';
   if (reference === 'MEDICINE') return canUseFeature(user, 'healthEnabled') ? '/medicines' : '/dashboard';
   if (notification.type.startsWith('HEALTH_')) {
     return canUseFeature(user, 'healthEnabled') ? '/health' : '/dashboard';

@@ -79,7 +79,7 @@ function ScheduleWorkspace() {
   const deepLinkId = params.get('event');
   const detailQuery = useQuery({ queryKey: ['schedule-detail', deepLinkId], queryFn: () => getScheduleItem(deepLinkId!), enabled: Boolean(deepLinkId), retry: false });
   const [editorOpen, setEditorOpen] = useState(false);
-  const revealEditor = () => { setEditorOpen(true); requestAnimationFrame(() => { editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); editorRef.current?.querySelector('input')?.focus({ preventScroll: true }); }); };
+  const revealEditor = () => { setEditorOpen(true); requestAnimationFrame(() => { editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); editorRef.current?.querySelector('input')?.focus({ preventScroll: true }); }); };
   const clearSavedDraft = () => { try { localStorage.removeItem(storageKey + ':draft'); } catch { /* Browser storage can be disabled. */ } setSavedDraft(null); };
   useEffect(() => { try { localStorage.setItem(storageKey + ':view', view); } catch { /* Optional preference. */ } }, [storageKey, view]);
   useEffect(() => {

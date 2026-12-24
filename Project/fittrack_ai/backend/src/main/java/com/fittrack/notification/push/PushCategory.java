@@ -9,7 +9,7 @@ public enum PushCategory {
 
     public static PushCategory of(String type) {
         if (type.startsWith("TODO_")) return TODO;
-        if (type.startsWith("SCHEDULE_") || type.startsWith("IMPORTANT_DATE_")) return SCHEDULE;
+        if (type.startsWith("SCHEDULE_") || type.startsWith("IMPORTANT_DATE_") || type.startsWith("TRAINING_")) return SCHEDULE;
         if (type.startsWith("HEALTH_") || type.startsWith("PANTRY_") || type.startsWith("MEDICINE_")) return HEALTH;
         if (type.startsWith("FINANCE_")) return FINANCE;
         if (type.startsWith("JOURNAL_")) return JOURNAL;
@@ -23,6 +23,7 @@ public enum PushCategory {
         if (type.startsWith("PANTRY_")) return "/pantry";
         if (type.startsWith("IMPORTANT_DATE_")) return "/important-dates";
         if (type.startsWith("MEDICINE_")) return "/medicines";
+        if (type.startsWith("TRAINING_")) return id.isEmpty() ? "/workouts" : "/workouts?appointment=" + id;
         if (type.equals("PAYMENT_REQUEST")) return "/admin/lunch?tab=payments";
         if (type.startsWith("PAYMENT_")) return "/lunch?tab=payment";
         if (type.equals("MODULE_ACCESS_REQUEST")) return "/admin/users";

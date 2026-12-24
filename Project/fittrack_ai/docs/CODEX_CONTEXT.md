@@ -2,6 +2,12 @@
 
 ## Reports, notifications and sign-in (2026-12-24, night)
 
+- Planned workouts are reminded once within the hour before (`TrainingReminders`, external
+  job "training", type `TRAINING_REMINDER`); moving the workout allows a new reminder.
+- `/training-comparison` opens with the last four weeks against the four before; an empty
+  period is never shown as a drop.
+- Shared expenses suggest the transfers that clear every balance (`lib/settle-up.ts`); the
+  button only fills the settlement form, the other side still confirms.
 - `components/charts/IntakeChart` (energy or protein per day against the target, one axis)
   replaces the unlabelled weekly charts and the triple-axis dashboard chart. Days that were
   not logged completely are left empty.

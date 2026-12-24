@@ -12,6 +12,8 @@ public interface TrainingAppointmentRepository extends JpaRepository<TrainingApp
  @Query("select a.cycleId as cycleId,a.weekNumber as week,count(a) as planned,count(a.completedSessionId) as completed from TrainingAppointment a where a.user=:user and a.cycleId in :ids group by a.cycleId,a.weekNumber")
  List<CycleWeekCount> countByCycle(@Param("user") User user,@Param("ids") java.util.Collection<String> ids);
  interface CycleWeekCount {String getCycleId();Integer getWeek();long getPlanned();long getCompleted();}
+ @Query("select a from TrainingAppointment a join fetch a.user where a.completedSessionId is null and a.startAt>:from and a.startAt<=:to")
+ List<TrainingAppointment> findOpenBetween(@Param("from") LocalDateTime from,@Param("to") LocalDateTime to);
  Optional<TrainingAppointment> findByIdAndUser(String id,User user);
  @Lock(LockModeType.PESSIMISTIC_WRITE)
  @Query("select a from TrainingAppointment a where a.id=:id and a.user=:user")
