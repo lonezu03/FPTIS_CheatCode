@@ -120,6 +120,8 @@ public class NutritionConvenienceService {
         collection.setUpdatedAt(LocalDateTime.now());
         collection.getItems().clear();
         int order = 1;
+        // One query for the whole list; requireFood() below then reads from the session.
+        foodRepository.findAllById(request.items().stream().map(CollectionItemRequest::foodId).distinct().toList());
         for (CollectionItemRequest value : request.items()) {
             Food food = requireFood(value.foodId());
             String unit = value.servingUnit().trim().toUpperCase();
@@ -189,10 +191,12 @@ public class NutritionConvenienceService {
     }
 
     private Food requireFood(String id) {
-        return foodRepository.findById(id)
-                .filter(food -> Boolean.TRUE.equals(food.getActive()))
-                .filter(food -> "APPROVED".equals(food.getApprovalStatus()))
+        Food food = foodRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thực phẩm khả dụng"));
+        if (!Boolean.TRUE.equals(food.getActive()) || !"APPROVED".equals(food.getApprovalStatus())) {
+            throw new IllegalArgumentException("“" + food.getName() + "” đã ẩn hoặc chưa được duyệt, hãy chọn món khác");
+        }
+        return food;
     }
 
     private double factor(Food food, double amount, String unit) {

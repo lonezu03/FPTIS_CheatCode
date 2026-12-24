@@ -171,25 +171,26 @@ public class DashboardService {
                         WorkoutSessionRepository.DailySessions::getSessions
                 ));
 
-        Map<LocalDate, BodyMeasurement> measurementByDate = measurements.stream()
-                .collect(Collectors.toMap(
-                        BodyMeasurement::getRecordDate,
-                        measurement -> measurement,
-                        (first, latest) -> latest
-                ));
+        // Kept apart because one entry may hold only the weight and another of the same day only the waist.
+        Map<LocalDate, Double> weightByDate = new HashMap<>();
+        Map<LocalDate, Double> waistByDate = new HashMap<>();
+        for (BodyMeasurement measurement : measurements) {
+            if (measurement.getWeight() != null) weightByDate.put(measurement.getRecordDate(), measurement.getWeight());
+            if (measurement.getWaist() != null) waistByDate.put(measurement.getRecordDate(), measurement.getWaist());
+        }
         java.util.Set<LocalDate> dates = new java.util.TreeSet<>();
-        dates.addAll(measurementByDate.keySet());
+        dates.addAll(weightByDate.keySet());
+        dates.addAll(waistByDate.keySet());
         dates.addAll(caloriesByDate.keySet());
         dates.addAll(proteinByDate.keySet());
         dates.addAll(workoutCountByDate.keySet());
 
         List<ProgressPointResponse> points = new ArrayList<>();
         for (LocalDate date : dates) {
-            BodyMeasurement measurement = measurementByDate.get(date);
             points.add(ProgressPointResponse.builder()
                     .date(date)
-                    .weight(measurement == null ? null : measurement.getWeight())
-                    .waist(measurement == null ? null : measurement.getWaist())
+                    .weight(weightByDate.get(date))
+                    .waist(waistByDate.get(date))
                     .calories(caloriesByDate.getOrDefault(date, 0.0))
                     .protein(proteinByDate.getOrDefault(date, 0.0))
                     .workoutCount(workoutCountByDate.getOrDefault(date, 0L).intValue())

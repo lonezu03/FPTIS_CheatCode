@@ -97,7 +97,9 @@ public class HealthReminderService {
                 }
             }
             LocalDateTime scheduledFor = reminder.getNextRunAt();
-            boolean created = notificationService.notifyUserOnce(
+            // The server can sleep for hours. Late the same day is still useful, yesterday's reminder is not.
+            boolean created = !scheduledFor.toLocalDate().isBefore(now.toLocalDate())
+                    && notificationService.notifyUserOnce(
                     reminder.getUser(),
                     "HEALTH_REMINDER",
                     reminder.getTitle(),
@@ -109,8 +111,10 @@ public class HealthReminderService {
                     reminder.getId(),
                     "health-reminder:" + reminder.getId() + ':' + scheduledFor
             );
-            reminder.setLastTriggeredDate(scheduledFor.toLocalDate());
-            reminder.setLastTriggeredAt(localNow);
+            if (created) {
+                reminder.setLastTriggeredDate(scheduledFor.toLocalDate());
+                reminder.setLastTriggeredAt(localNow);
+            }
             reminder.setNextRunAt(calculateNextRun(reminder, localNow));
             if (created) {
                 dispatched++;

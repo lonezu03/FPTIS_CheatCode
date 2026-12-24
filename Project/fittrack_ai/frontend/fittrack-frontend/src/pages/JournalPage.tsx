@@ -1,3 +1,4 @@
+import { imageFileMessage, readImageFile } from "@/lib/image-file";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import { useSearchParams } from "react-router-dom";
@@ -131,9 +132,9 @@ function EntryDialog({open,entry,settings,resumeDraft,promptGuide,onClose,onSave
  const files=async(list:FileList|null)=>{
    if(!list)return;
    try {
-     const out=await Promise.all([...list].slice(0,4-images.length).map(f=>new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(f)})));
+     const out=await Promise.all([...list].slice(0,4-images.length).map(readImageFile));
      setImages(x=>[...x,...out].slice(0,4));
-   }catch{toast.error("Không thể đọc ảnh, hãy chọn lại")}
+   }catch(error){toast.error(imageFileMessage(error))}
  };
  const askFollowUp=async()=>{setAsking(true);try{setFollowUp((await journal.getJournalFollowUp(body)).question)}catch{toast.error("Hãy bật Đồng ý AI trong Hồ sơ")}finally{setAsking(false)}};
  const submit=async(event:FormEvent)=>{

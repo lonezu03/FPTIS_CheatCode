@@ -116,11 +116,18 @@ public class MealPlanningService {
     public int importWeek(User user,LocalDate week,List<TemplateMeal> template) {
         monday(week); if(template==null||template.size()>140) throw new IllegalArgumentException("Tối đa 140 bữa trong mẫu tuần");
         if(weekMeals(user,week).size()+template.size()>140) throw new IllegalArgumentException("Tuần đích vượt 140 bữa");
+        lockOwner(user);
+        // Loads every food at once; validateFood then finds them in the session instead of asking the database per item.
+        foods.findAllById(template.stream().filter(m->m.items()!=null).flatMap(m->m.items().stream()).map(ItemRequest::foodId).filter(Objects::nonNull).distinct().toList());
+        List<PlannedMeal> created=new ArrayList<>();
         for(TemplateMeal meal:template) {
             if(meal.dayOffset()<0||meal.dayOffset()>6) throw new IllegalArgumentException("Ngày trong tuần không hợp lệ");
-            create(user,new MealRequest(null,week.plusDays(meal.dayOffset()),meal.mealType(),meal.name(),null,null,null,meal.items()));
+            PlannedMeal value=new PlannedMeal(); value.setUser(user);
+            apply(value,user,new MealRequest(null,week.plusDays(meal.dayOffset()),meal.mealType(),meal.name(),null,null,null,meal.items()));
+            created.add(value);
         }
-        return template.size();
+        meals.saveAllAndFlush(created);
+        return created.size();
     }
 
     @Transactional(readOnly=true)
@@ -207,8 +214,9 @@ public class MealPlanningService {
     private Food validateFood(String id,Double amount,String unit) {
         if(amount==null||!Double.isFinite(amount)||amount<=0||amount>100000||!Set.of("SERVING","GRAM","ML").contains(unit==null?"":unit))
             throw new IllegalArgumentException("Số lượng hoặc đơn vị thực phẩm không hợp lệ");
-        Food f=foods.findById(id).filter(v->Boolean.TRUE.equals(v.getActive())&&"APPROVED".equals(v.getApprovalStatus()))
-                .orElseThrow(()->new IllegalArgumentException("Thực phẩm đã ẩn/chưa duyệt, vui lòng chọn lại: "+id));
+        Food f=foods.findById(id).orElseThrow(()->new IllegalArgumentException("Một thực phẩm không còn trong kho, vui lòng chọn lại"));
+        if(!Boolean.TRUE.equals(f.getActive())||!"APPROVED".equals(f.getApprovalStatus()))
+            throw new IllegalArgumentException("“"+f.getName()+"” đã ẩn hoặc chưa được duyệt, vui lòng chọn thực phẩm khác");
         if(!"SERVING".equals(unit)) {
             boolean liquid=f.getUnit()!=null&&f.getUnit().toLowerCase(Locale.ROOT).matches(".*(?:ml|lít|litre|liter).*");
             if(("ML".equals(unit)!=liquid)||f.getServingSizeGrams()==null||f.getServingSizeGrams()<=0)

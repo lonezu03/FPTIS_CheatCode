@@ -11,6 +11,7 @@ interface SharedGroupRepository extends JpaRepository<SharedGroup,String> {
 interface SharedMemberRepository extends JpaRepository<SharedMember,String> {
  Optional<SharedMember> findByGroupIdAndUserId(String groupId,String userId);
  List<SharedMember> findByGroupIdOrderByInvitedAtAsc(String groupId);
+ List<SharedMember> findByUserIdAndGroupIdIn(String userId,Collection<String> groupIds);
  Page<SharedMember> findByUserIdAndStatusOrderByInvitedAtDesc(String userId,String status,Pageable pageable);
 }
 interface SharedExpenseRepository extends JpaRepository<SharedExpense,String> {

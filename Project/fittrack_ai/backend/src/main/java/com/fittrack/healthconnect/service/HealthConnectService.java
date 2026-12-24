@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -31,6 +32,9 @@ public class HealthConnectService {
 
     @Transactional
     public SyncBatchResponse sync(User user, SyncBatchRequest request) {
+        Set<String> known = new HashSet<>(repository.findKnownExternalIds(
+                user, "HEALTH_CONNECT", request.records().stream().map(SyncRecordRequest::externalId).toList()));
+        SyncRecordRequest latestWeight = null;
         int imported = 0;
         int duplicates = 0;
         int rejected = 0;
@@ -42,9 +46,7 @@ public class HealthConnectService {
                 rejected++;
                 continue;
             }
-            if (repository.existsByUserAndProviderAndExternalId(
-                    user, "HEALTH_CONNECT", item.externalId()
-            )) {
+            if (!known.add(item.externalId())) {
                 duplicates++;
                 continue;
             }
@@ -65,11 +67,16 @@ public class HealthConnectService {
                         .weight(item.value())
                         .recordDate(item.startAt().toLocalDate())
                         .build());
-                user.setWeight(item.value());
+                if (latestWeight == null || item.startAt().isAfter(latestWeight.startAt())) latestWeight = item;
             }
             imported++;
         }
-        if (imported > 0) userRepository.save(user);
+        // Batches are not sorted and may backfill old days: only the newest weight belongs in the profile.
+        if (latestWeight != null
+                && !bodyRepository.existsByUserAndRecordDateAfter(user, latestWeight.startAt().toLocalDate())) {
+            double weight = latestWeight.value();
+            userRepository.findByIdForUpdate(user.getId()).ifPresent(account -> account.setWeight(weight));
+        }
         return new SyncBatchResponse(imported, duplicates, rejected);
     }
 

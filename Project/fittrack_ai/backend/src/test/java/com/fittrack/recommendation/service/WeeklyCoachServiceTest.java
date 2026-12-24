@@ -58,6 +58,7 @@ class WeeklyCoachServiceTest {
                 .currentProtein(130.0).proposedProtein(135.0)
                 .confidencePercent(100.0).completeDays(7).workoutDays(3)
                 .rationale("Điều chỉnh có kiểm soát").build();
+        when(userRepository.findByIdForUpdate("user-1")).thenReturn(Optional.of(user));
         when(repository.findByIdAndUser("check-1", user)).thenReturn(Optional.of(checkIn));
         when(repository.save(checkIn)).thenReturn(checkIn);
 
@@ -66,7 +67,6 @@ class WeeklyCoachServiceTest {
         assertThat(result.status()).isEqualTo("ACCEPTED");
         assertThat(user.getCalorieTargetOverride()).isEqualTo(1950.0);
         assertThat(user.getProteinTargetOverride()).isEqualTo(135.0);
-        verify(userRepository).save(user);
         verify(repository).save(checkIn);
     }
 }

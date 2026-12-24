@@ -15,6 +15,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import com.fittrack.common.exception.ResourceNotFoundException;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @RestController
@@ -31,14 +33,16 @@ public class AssistantController {
     }
 
     @PutMapping("/privacy")
+    @Transactional
     public PrivacyResponse updatePrivacy(
             Authentication authentication,
             @RequestBody UpdatePrivacyRequest request
     ) {
-        User user = (User) authentication.getPrincipal();
+        User user = userRepository.findByIdForUpdate(((User) authentication.getPrincipal()).getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản"));
         user.setAssistantConsent(request.consented());
         user.setAssistantConsentAt(request.consented() ? LocalDateTime.now() : null);
-        return privacyResponse(userRepository.save(user));
+        return privacyResponse(user);
     }
 
     @DeleteMapping("/history")

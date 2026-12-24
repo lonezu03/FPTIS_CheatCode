@@ -1,3 +1,4 @@
+import { imageFileMessage, readImageFile } from "@/lib/image-file";
 import { type ChangeEvent, useState } from "react";
 import axios from "axios";
 import { useSearchParams } from "react-router-dom";
@@ -85,7 +86,6 @@ const sourceLabels: Record<FoodSourceType, string> = {
   ESTIMATED: "Ước tính",
 };
 
-const MAX_IMAGE_FILE_SIZE = 1024 * 1024;
 
 export default function FoodsPage() {
   const queryClient = useQueryClient();
@@ -591,31 +591,14 @@ function FoodImageField({ value, onChange, onPreview }: FoodImageFieldProps) {
       return;
     }
 
-    if (!["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"].includes(file.type)) {
-      toast.error("Chỉ hỗ trợ PNG, JPEG, WebP, GIF hoặc AVIF");
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_FILE_SIZE) {
-      toast.error("Ảnh phải có dung lượng tối đa 1 MB");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        onChange(reader.result);
-      }
-    };
-    reader.onerror = () => toast.error("Không thể đọc ảnh này");
-    reader.readAsDataURL(file);
+    readImageFile(file).then(onChange, (error) => toast.error(imageFileMessage(error)));
   };
 
   return (
     <div className="space-y-3 rounded-xl border bg-slate-50/60 p-3">
       <div>
         <p className="text-sm font-medium">Hình ảnh thực phẩm</p>
-        <p className="text-xs text-muted-foreground">Dán URL hoặc tải ảnh tối đa 1 MB.</p>
+        <p className="text-xs text-muted-foreground">Dán URL hoặc tải ảnh lên; ảnh lớn được tự thu nhỏ.</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

@@ -90,7 +90,7 @@ public class AssistantContextService {
                             .toList()
             );
             if (historyIntent) {
-                context.put("recentWorkoutSessions", workoutService.getMySessions(user).stream().limit(10).toList());
+                context.put("recentWorkoutSessions", workoutService.getMySessionsPage(user, 0, 10).content());
             }
         }
         if (nutritionIntent) {
@@ -102,7 +102,7 @@ public class AssistantContextService {
                             .toList()
             );
             if (historyIntent) {
-                context.put("recentMealLogs", nutritionService.getMyMealLogs(user).stream().limit(10).toList());
+                context.put("recentMealLogs", nutritionService.getMyMealLogsPage(user, null, 0, 10).content());
             }
         }
 

@@ -55,6 +55,10 @@ public class CatalogImportService {
         var mappedHeaders=headers.stream().filter(h->!"__IGNORE__".equals(h)).toList();
         if(new HashSet<>(mappedHeaders).size()!=mappedHeaders.size())throw new IllegalArgumentException("Không ánh xạ nhiều cột vào cùng một trường");
         List<String> unknown=mappedHeaders.stream().filter(h->!cols.contains(h)).toList();if(!unknown.isEmpty())throw new IllegalArgumentException("Cột chưa được ánh xạ: "+String.join(", ",unknown)+". Hãy ánh xạ hoặc chọn bỏ qua rõ ràng.");
+        // Loaded together so find() below hits the session, not the database, for every row.
+        int idColumn=headers.indexOf("id");
+        List<String> ids=idColumn<0?List.of():table.stream().skip(1).filter(r->r.size()>idColumn).map(r->r.get(idColumn).trim()).filter(v->!v.isBlank()).distinct().toList();
+        if("FOOD".equals(kind))foods.findAllById(ids);else exercises.findAllById(ids);
         List<Row> rows=new ArrayList<>();Set<String> seen=new HashSet<>();Set<String> seenIds=new HashSet<>();
         var index=duplicateIndex(kind);var existingKeys=index.keys();var existingBarcodes=index.barcodes();
         for(int i=1;i<table.size();i++){

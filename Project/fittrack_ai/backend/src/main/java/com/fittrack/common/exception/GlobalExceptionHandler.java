@@ -84,7 +84,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex) {
-        return buildError(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        return buildError(HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không đúng");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

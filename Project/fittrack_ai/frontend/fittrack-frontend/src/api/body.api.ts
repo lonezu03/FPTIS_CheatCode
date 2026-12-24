@@ -4,10 +4,10 @@ import type { PageResponse } from "./pagination";
 export type BodyMeasurement = {
   id: string;
   weight: number;
-  waist: number;
-  chest: number;
-  arm: number;
-  thigh: number;
+  waist: number | null;
+  chest: number | null;
+  arm: number | null;
+  thigh: number | null;
   recordDate: string;
   createdAt: string;
 };
@@ -30,10 +30,10 @@ export const getBodyMeasurementsPage = async (
 
 export const createBodyMeasurement = async (payload: {
   weight: number;
-  waist: number;
-  chest: number;
-  arm: number;
-  thigh: number;
+  waist: number | null;
+  chest: number | null;
+  arm: number | null;
+  thigh: number | null;
   recordDate: string;
 }): Promise<BodyMeasurement> => {
   const response = await api.post("/body-measurements", payload);
@@ -49,10 +49,10 @@ export const updateBodyMeasurement = async (
   id: string,
   payload: {
     weight: number;
-    waist: number;
-    chest: number;
-    arm: number;
-    thigh: number;
+    waist: number | null;
+    chest: number | null;
+    arm: number | null;
+    thigh: number | null;
     recordDate: string;
   }
 ): Promise<BodyMeasurement> => {

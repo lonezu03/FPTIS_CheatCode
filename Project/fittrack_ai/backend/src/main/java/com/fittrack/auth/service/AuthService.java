@@ -125,7 +125,8 @@ public class AuthService {
                 .orElseThrow(() -> new BadCredentialsException("Tài khoản không còn khả dụng"));
 
         if (!passwordEncoder.matches(request.currentPassword(), managedUser.getPassword())) {
-            throw new BadCredentialsException("Mật khẩu hiện tại không chính xác");
+            // Not a 401: the clients answer 401 by refreshing the session and sending the request again.
+            throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác");
         }
         if (passwordEncoder.matches(request.newPassword(), managedUser.getPassword())) {
             throw new IllegalArgumentException("Mật khẩu mới phải khác mật khẩu hiện tại");

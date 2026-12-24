@@ -29,7 +29,7 @@ public class SharedExpenseService {
  private final ObjectMapper json;
  private static final BigDecimal MAX=new BigDecimal("1000000000000");
 
- @Transactional(readOnly=true) public PageResponse<GroupView> list(User actor,int page,int size){var u=authorized(actor,false);return PageResponse.from(groups.mine(u.getId(),paging(page,size)).map(g->groupView(g,u)));}
+ @Transactional(readOnly=true) public PageResponse<GroupView> list(User actor,int page,int size){var u=authorized(actor,false);var found=groups.mine(u.getId(),paging(page,size));var status=new HashMap<String,String>();if(!found.isEmpty())members.findByUserIdAndGroupIdIn(u.getId(),found.map(SharedGroup::getId).getContent()).forEach(m->status.put(m.getGroupId(),m.getStatus()));return PageResponse.from(found.map(g->groupView(g,status.getOrDefault(g.getId(),"NONE"))));}
  @Transactional(readOnly=true) public PageResponse<Invitation> invitations(User actor,int page,int size){var u=authorized(actor,false);return PageResponse.from(members.findByUserIdAndStatusOrderByInvitedAtDesc(u.getId(),"INVITED",paging(page,size)).map(m->{var g=groups.findById(m.getGroupId()).orElseThrow();return new Invitation(g.getId(),g.getName(),name(g.getOwnerId()),m.getInvitedAt(),g.getVersion());}));}
  @Transactional(readOnly=true) public GroupDetail detail(User actor,String id){var u=authorized(actor,false);var g=readable(u,id);var balances=balances(id);return new GroupDetail(groupView(g,u),members.findByGroupIdOrderByInvitedAtAsc(id).stream().filter(m->!"INVITED".equals(m.getStatus())||m.getAcceptedAt()!=null||u.getId().equals(g.getOwnerId())).map(m->new MemberView(m.getUserId(),m.getDisplayName(),m.getStatus(),m.getAcceptedAt(),balances.getOrDefault(m.getUserId(),BigDecimal.ZERO))).toList(),"Thành viên đã chấp nhận, kể cả đã rời nhóm, được xem toàn bộ lịch sử và công nợ nhóm. Lời mời chưa chấp nhận không có quyền xem. Số dư dương: được nhận; âm: cần trả. Đối soát theo số dư ròng, không chuyển tiền thật.");}
  @Transactional(readOnly=true) public PageResponse<ExpenseView> expenses(User actor,String id,int page,int size){readable(authorized(actor,false),id);return PageResponse.from(expenses.findByGroupIdOrderBySpentOnDescCreatedAtDesc(id,paging(page,size)).map(this::expenseView));}
@@ -80,7 +80,7 @@ public class SharedExpenseService {
    var g=locked(groupId);active(u,g);open(g);SharedExpense e;
    if(expenseId==null){version(g.getVersion(),r.version());e=new SharedExpense();e.setGroupId(groupId);e.setCreatorId(u.getId());e.setCreatedAt(now());}
    else{e=expense(groupId,expenseId);if(!e.getCreatorId().equals(u.getId()))throw error(403,"Chỉ người tạo được sửa khoản chi");version(e.getVersion(),r.version());if(e.isVoided())throw error(409,"Khoản chi đã hủy");unsettledExpense(e);}
-   activeParticipant(groupId,r.payerId());var split=split(groupId,r);
+   if(r.payerId()==null)throw error(400,"Chọn người trả tiền");activeParticipants(groupId,List.of(r.payerId()));var split=split(groupId,r);
    e.setTitle(text(r.title(),180,true));e.setNote(text(r.note(),1000,false));e.setPayerId(r.payerId());e.setAmount(money(r.amount()));
    if(r.spentOn()==null)throw error(400,"Chọn ngày chi tiêu");e.setSpentOn(r.spentOn());e.setSplits(encode(split));expenses.saveAndFlush(e);bump(g);return new Receipt(e.getId(),expenseId==null?"CREATE_EXPENSE":"EDIT_EXPENSE");
   });
@@ -128,7 +128,7 @@ public class SharedExpenseService {
  private List<Split> validatedSplit(String id,ExpenseRequest r){
   var amount=money(r.amount());if(r.splits()==null||r.splits().isEmpty()||r.splits().size()>100)throw error(400,"Chọn từ 1 đến 100 người tham gia");
   if(r.splits().stream().anyMatch(s->s==null||s.userId()==null||s.userId().isBlank()))throw error(400,"Người tham gia không hợp lệ");
-  var ids=r.splits().stream().map(Split::userId).toList();if(new HashSet<>(ids).size()!=ids.size())throw error(400,"Không lặp người tham gia");ids.forEach(user->activeParticipant(id,user));
+  var ids=r.splits().stream().map(Split::userId).toList();if(new HashSet<>(ids).size()!=ids.size())throw error(400,"Không lặp người tham gia");activeParticipants(id,ids);
   if("EQUAL".equals(r.splitMode()))return equalSplit(amount,ids);
   if(!"CUSTOM".equals(r.splitMode()))throw error(400,"Chọn chia đều hoặc nhập số tiền");
   var sum=BigDecimal.ZERO;for(var s:r.splits()){if(s.amount()==null||s.amount().signum()<0||s.amount().stripTrailingZeros().scale()>0||s.amount().compareTo(MAX)>0)throw error(400,"Phần chia phải là số đồng nguyên không âm");sum=sum.add(s.amount());}
@@ -147,7 +147,12 @@ public class SharedExpenseService {
  private SharedGroup readable(User u,String id){var g=groups.findById(id).orElseThrow(()->error(404,"Không tìm thấy nhóm"));readMember(u,g);return g;}
  private void readMember(User u,SharedGroup g){var m=members.findByGroupIdAndUserId(g.getId(),u.getId()).orElseThrow(()->error(404,"Không tìm thấy nhóm của bạn"));if(m.getAcceptedAt()==null||!Set.of("ACTIVE","REMOVED","INVITED").contains(m.getStatus()))throw error(403,"Chưa chấp nhận lời mời nhóm");}
  private void active(User u,SharedGroup g){if(!members.findByGroupIdAndUserId(g.getId(),u.getId()).map(m->"ACTIVE".equals(m.getStatus())).orElse(false))throw error(403,"Cần là thành viên đang tham gia");}
- private void activeParticipant(String id,String user){var m=members.findByGroupIdAndUserId(id,user).orElseThrow(()->error(400,"Người tham gia không thuộc nhóm"));if(!"ACTIVE".equals(m.getStatus())||!users.findById(user).map(this::eligible).orElse(false))throw error(400,"Người tham gia phải đang hoạt động, đã chấp nhận và có quyền Tài chính");}
+ private void activeParticipants(String id,List<String> ids){
+  var membership=new HashMap<String,SharedMember>();members.findByGroupIdOrderByInvitedAtAsc(id).forEach(m->membership.put(m.getUserId(),m));
+  if(!membership.keySet().containsAll(ids))throw error(400,"Người tham gia không thuộc nhóm");
+  var eligible=new HashSet<String>();users.findAllById(ids).stream().filter(this::eligible).forEach(x->eligible.add(x.getId()));
+  if(!eligible.containsAll(ids)||ids.stream().anyMatch(x->!"ACTIVE".equals(membership.get(x).getStatus())))throw error(400,"Người tham gia phải đang hoạt động, đã chấp nhận và có quyền Tài chính");
+ }
  private void party(String groupId,String userId){var m=members.findByGroupIdAndUserId(groupId,userId).orElseThrow(()->error(400,"Không phải thành viên"));if(m.getAcceptedAt()==null||!users.findById(userId).map(this::eligible).orElse(false))throw error(400,"Bên đối soát không khả dụng");}
  private SharedGroup locked(String id){return groups.lock(id).orElseThrow(()->error(404,"Không tìm thấy nhóm"));}
  private SharedExpense expense(String groupId,String id){return expenses.findById(id).filter(e->groupId.equals(e.getGroupId())).orElseThrow(()->error(404,"Không có khoản chi trong nhóm"));}
@@ -155,7 +160,8 @@ public class SharedExpenseService {
  private void open(SharedGroup g){if(g.isArchived())throw error(409,"Nhóm đã lưu trữ; chỉ xem lịch sử và đối soát công nợ");}
  private void version(Long actual,Long expected){if(expected==null||!expected.equals(actual))throw error(409,"Dữ liệu đã thay đổi. Tải lại trước khi thao tác.");}
  private void bump(SharedGroup g){g.setRevision(g.getRevision()+1);groups.saveAndFlush(g);}
- private GroupView groupView(SharedGroup g,User u){return new GroupView(g.getId(),g.getOwnerId(),g.getName(),g.getDescription(),g.isArchived(),g.getVersion(),members.findByGroupIdAndUserId(g.getId(),u.getId()).map(SharedMember::getStatus).orElse("NONE"));}
+ private GroupView groupView(SharedGroup g,User u){return groupView(g,members.findByGroupIdAndUserId(g.getId(),u.getId()).map(SharedMember::getStatus).orElse("NONE"));}
+ private GroupView groupView(SharedGroup g,String status){return new GroupView(g.getId(),g.getOwnerId(),g.getName(),g.getDescription(),g.isArchived(),g.getVersion(),status);}
  private ExpenseView expenseView(SharedExpense e){return new ExpenseView(e.getId(),e.getCreatorId(),e.getPayerId(),e.getTitle(),e.getAmount(),e.getSpentOn(),e.getNote(),decodeSplits(e.getSplits()),e.isVoided(),e.getVersion());}
  private SettlementView settlementView(SharedSettlement s){return new SettlementView(s.getId(),s.getInitiatorId(),s.getDebtorId(),s.getCreditorId(),s.getAmount(),s.getStatus(),s.getNote(),s.getCreatedAt(),s.getVersion());}
  private List<Split> decodeSplits(String value){return Arrays.asList(json.readValue(value,Split[].class));}

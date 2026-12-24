@@ -18,9 +18,9 @@ export type UserProfile = {
   assistantConsent: boolean;
   emailNotificationsEnabled: boolean;
   gender: string;
-  age: number;
-  height: number;
-  weight: number;
+  age: number | null;
+  height: number | null;
+  weight: number | null;
   goal: string;
   activityLevel: string;
   bmr: number;

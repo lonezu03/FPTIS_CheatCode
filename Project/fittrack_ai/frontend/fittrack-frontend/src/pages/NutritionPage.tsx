@@ -1,3 +1,4 @@
+import { imageFileMessage, readImageFile } from "@/lib/image-file";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import { useSearchParams } from "react-router-dom";
@@ -391,16 +392,14 @@ function MealEditor({ open, mealType, date, log, draftItems, onClose, onSaved }:
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const handlePhoto = async (file?: File) => {
     if (!file || photoReading.current || photoMutation.isPending) return;
-    if (!["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"].includes(file.type)) { toast.error("Chỉ hỗ trợ ảnh PNG, JPEG, WebP, GIF hoặc AVIF."); return; }
-    if (file.size === 0 || file.size > 1_500_000) { toast.error("Ảnh phải có dung lượng tối đa 1,5 MB."); return; }
     photoReading.current = true;
     setPhotoPreview(null);
     setPhotoAnalysis(null);
     setPhotoMatches([]);
     try {
-      const dataUri = await fileToDataUri(file);
+      const dataUri = await readImageFile(file);
       setPhotoPreview(dataUri);
-    } catch { toast.error("Không thể đọc ảnh. Vui lòng chọn ảnh khác."); }
+    } catch (error) { toast.error(imageFileMessage(error)); }
     finally { photoReading.current = false; }
   };
   const applyPhotoMatches = () => {
@@ -552,4 +551,3 @@ function shiftDate(value: string, days: number) { const date = new Date(`${value
 function unitLabel(unit?: ServingUnit | null) { return unit === "GRAM" ? "g" : unit === "ML" ? "ml" : "khẩu phần"; }
 function round(value: number) { return Math.round(value * 10) / 10; }
 function showMutationError(fallback: string) { return (error: unknown) => { const message = axios.isAxiosError(error) ? error.response?.data?.message : error instanceof Error && error.message !== "EMPTY" ? error.message : undefined; toast.error(message || fallback); }; }
-function fileToDataUri(file: File): Promise<string> { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(file); }); }

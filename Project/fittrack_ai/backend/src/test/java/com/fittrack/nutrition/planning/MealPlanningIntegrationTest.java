@@ -110,8 +110,9 @@ class MealPlanningIntegrationTest {
         assertNull(target.content().getFirst().loggedMealId());assertNull(target.content().getFirst().notes());
         assertTrue(diary.findByUserAndLogDate(u,copy.toWeek()).isEmpty());
         assertThrows(ConflictException.class,()->service.copyWeek(u,new CopyWeekRequest(week(),week().plusWeeks(2),"operation-copy")));
-        f.setActive(false);foods.save(f);
-        assertThrows(IllegalArgumentException.class,()->service.importWeek(user(),week(),template));
+        f.setActive(false);foods.save(f);User target2=user();
+        assertTrue(assertThrows(IllegalArgumentException.class,()->service.importWeek(target2,week(),template)).getMessage().contains("Cá"));
+        assertEquals(0,service.summary(target2,week()).plannedMealCount());
     }
 
     @Test void collectionsReuseTheirServingScaleAndCreateIndependentSnapshot() {

@@ -1,3 +1,4 @@
+import { imageFileMessage, readImageFile } from "@/lib/image-file";
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -42,8 +43,6 @@ import {
   type TransactionForm,
 } from "./finance-utils";
 
-const RECEIPT_TYPES = ["image/png", "image/jpeg", "image/webp", "image/avif", "image/gif"];
-const RECEIPT_MAX_BYTES = 1_500_000;
 
 /**
  * Create or edit a transaction; new entries keep a local draft and can be prefilled from a receipt photo.
@@ -105,16 +104,12 @@ export default function TransactionDialog({
   });
   const onReceiptSelected = (file?: File) => {
     if (!file || readingReceipt.current || receiptMutation.isPending) return;
-    if (!RECEIPT_TYPES.includes(file.type)) { toast.error("Chỉ hỗ trợ ảnh PNG, JPEG, WebP, AVIF hoặc GIF."); return; }
-    if (file.size === 0 || file.size > RECEIPT_MAX_BYTES) { toast.error("Ảnh không được rỗng và có dung lượng tối đa 1,5 MB."); return; }
     readingReceipt.current = true;
     setReceiptPreview(null);
     setReceiptWarning(null);
-    const reader = new FileReader();
-    reader.onload = () => { if (typeof reader.result === "string") { setReceiptPreview(reader.result); setReceiptWarning(null); } };
-    reader.onerror = () => toast.error("Không thể đọc file ảnh.");
-    reader.onloadend = () => { readingReceipt.current = false; };
-    reader.readAsDataURL(file);
+    readImageFile(file)
+      .then(setReceiptPreview, (error) => toast.error(imageFileMessage(error)))
+      .finally(() => { readingReceipt.current = false; });
   };
   const mutation = useMutation({
     mutationFn: () => {

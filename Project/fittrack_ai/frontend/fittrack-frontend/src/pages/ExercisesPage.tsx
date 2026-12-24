@@ -1,3 +1,4 @@
+import { imageFileMessage, readImageFile } from "@/lib/image-file";
 import { type ChangeEvent, useEffect, useState } from "react";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import axios from "axios";
@@ -50,7 +51,6 @@ const emptyDraft: ExerciseDraft = {
   imageUrl: "",
 };
 
-const MAX_IMAGE_FILE_SIZE = 1024 * 1024;
 
 export default function ExercisesPage() {
   const ownerId = useAuthStore(state => state.user?.userId);
@@ -492,31 +492,14 @@ function ExerciseImageField({ value, onChange, onPreview }: ExerciseImageFieldPr
       return;
     }
 
-    if (!["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"].includes(file.type)) {
-      toast.error("Chỉ hỗ trợ PNG, JPEG, WebP, GIF hoặc AVIF");
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_FILE_SIZE) {
-      toast.error("Image must be 1 MB or smaller");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        onChange(reader.result);
-      }
-    };
-    reader.onerror = () => toast.error("Cannot read this image");
-    reader.readAsDataURL(file);
+    readImageFile(file).then(onChange, (error) => toast.error(imageFileMessage(error)));
   };
 
   return (
     <div className="space-y-3 rounded-xl border bg-slate-50/60 p-3">
       <div>
-        <p className="text-sm font-medium">Exercise image</p>
-        <p className="text-xs text-muted-foreground">Paste an image URL or upload an image up to 1 MB.</p>
+        <p className="text-sm font-medium">Hình ảnh bài tập</p>
+        <p className="text-xs text-muted-foreground">Dán URL hoặc tải ảnh lên; ảnh lớn được tự thu nhỏ.</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -524,7 +507,7 @@ function ExerciseImageField({ value, onChange, onPreview }: ExerciseImageFieldPr
           type="url"
           value={isUploadedFile ? "" : value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder={isUploadedFile ? "Image selected from your device" : "https://example.com/exercise.jpg"}
+          placeholder={isUploadedFile ? "Đã chọn ảnh từ thiết bị" : "https://example.com/exercise.jpg"}
           aria-label="Đường dẫn ảnh bài tập"
         />
         <Input type="file" aria-label="Tải ảnh bài tập lên" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={handleFileChange} />
@@ -536,16 +519,16 @@ function ExerciseImageField({ value, onChange, onPreview }: ExerciseImageFieldPr
             type="button"
             className="overflow-hidden rounded-lg border bg-card transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             onClick={onPreview}
-            aria-label="Preview exercise image"
+            aria-label="Xem trước ảnh bài tập"
           >
             <img src={resolveApiAssetUrl(value)} alt="" className="h-16 w-24 object-cover" />
           </button>
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground">
-              {isUploadedFile ? "Uploaded image ready to save" : "Image URL ready to save"}
+              {isUploadedFile ? "Ảnh tải lên sẵn sàng để lưu" : "URL ảnh sẵn sàng để lưu"}
             </p>
             <Button type="button" variant="outline" size="sm" onClick={() => onChange("")}>
-              Remove image
+              Xóa ảnh
             </Button>
           </div>
         </div>

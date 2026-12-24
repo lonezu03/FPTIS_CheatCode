@@ -78,6 +78,31 @@ export function validateBody(input: { weight: string; waist: string; recordDate:
   return errors;
 }
 
+export type BodyDraft = { recordDate: string; weight: string; waist: string; chest: string; arm: string; thigh: string };
+
+/** Weight and date are required; a girth that was not measured stays empty instead of being saved as a guess. */
+export function validateBodyDraft(input: BodyDraft, today: string) {
+  const errors: FieldErrors<keyof BodyDraft> = validateBody(input, today);
+  const ranges = { chest: ["Vòng ngực", 30, 250], arm: ["Vòng bắp tay", 10, 100], thigh: ["Vòng đùi", 20, 150] } as const;
+  for (const key of ["chest", "arm", "thigh"] as const) {
+    const value = parseDecimal(input[key]);
+    const [label, min, max] = ranges[key];
+    if (value !== null && (!Number.isFinite(value) || value < min || value > max)) errors[key] = `${label} từ ${min} đến ${max} cm.`;
+  }
+  return errors;
+}
+
+export function toBodyPayload(input: BodyDraft) {
+  return {
+    recordDate: input.recordDate,
+    weight: parseDecimal(input.weight) as number,
+    waist: parseDecimal(input.waist),
+    chest: parseDecimal(input.chest),
+    arm: parseDecimal(input.arm),
+    thigh: parseDecimal(input.thigh),
+  };
+}
+
 export function validateJournal(input: { title: string; body: string }) {
   const errors: FieldErrors<"title" | "body"> = {};
   if (input.title.trim().length > 200) errors.title = "Tối đa 200 ký tự.";

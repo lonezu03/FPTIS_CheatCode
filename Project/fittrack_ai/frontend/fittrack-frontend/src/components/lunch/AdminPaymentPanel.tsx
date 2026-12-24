@@ -1,3 +1,4 @@
+import { imageFileMessage, readImageFile } from "@/lib/image-file";
 import { useState } from "react";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -106,17 +107,10 @@ export default function AdminPaymentPanel() {
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (!file) return;
-                if (!["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"].includes(file.type)) {
-                  toast.error("Chỉ hỗ trợ PNG, JPEG, WebP, GIF hoặc AVIF.");
-                  return;
-                }
-                if (file.size > 1_000_000) {
-                  toast.error("Ảnh QR tối đa 1 MB.");
-                  return;
-                }
-                const reader = new FileReader();
-                reader.onload = () => setSettingsDraft((current) => ({ ...(current ?? settings), qrImageUrl: String(reader.result) }));
-                reader.readAsDataURL(file);
+                readImageFile(file).then(
+                  (qrImageUrl) => setSettingsDraft((current) => ({ ...(current ?? settings), qrImageUrl })),
+                  (error) => toast.error(imageFileMessage(error)),
+                );
               }}
             />
           </Field>

@@ -62,9 +62,10 @@ public class WeeklyCoachService {
             if (!Boolean.TRUE.equals(checkIn.getDataSufficient())) {
                 throw new IllegalStateException("Chưa đủ dữ liệu để áp dụng mục tiêu mới");
             }
-            user.setCalorieTargetOverride(checkIn.getProposedCalories());
-            user.setProteinTargetOverride(checkIn.getProposedProtein());
-            userRepository.save(user);
+            User account = userRepository.findByIdForUpdate(user.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản"));
+            account.setCalorieTargetOverride(checkIn.getProposedCalories());
+            account.setProteinTargetOverride(checkIn.getProposedProtein());
         }
         checkIn.setStatus(decision);
         checkIn.setDecidedAt(LocalDateTime.now(BUSINESS_ZONE));

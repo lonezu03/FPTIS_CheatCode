@@ -1,3 +1,5 @@
+import { IMAGE_FILE_TYPES, imageFileMessage, readImageFile } from "@/lib/image-file";
+import { parseDecimal, toBodyPayload, validateBodyDraft, type BodyDraft } from "@/components/quickadd/quick-add-validation";
 import { useState } from "react";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import axios from "axios";
@@ -35,28 +37,45 @@ const bodyCsvColumns: CsvColumn<BodyMeasurement>[] = [
   { header: "Vòng đùi (cm)", value: (row) => row.thigh },
 ];
 
+const bodyFields = [
+  { key: "weight", label: "Cân nặng", unit: "kg", hint: "Đo vào cùng một thời điểm trong ngày để dễ so sánh.", required: true },
+  { key: "waist", label: "Vòng eo", unit: "cm", hint: "Đo ngang rốn, thả lỏng bụng và không siết dây." },
+  { key: "chest", label: "Vòng ngực", unit: "cm", hint: "Đo quanh phần đầy nhất của ngực, giữ thước song song mặt đất." },
+  { key: "arm", label: "Vòng bắp tay", unit: "cm", hint: "Đo quanh phần lớn nhất của bắp tay khi thả lỏng." },
+  { key: "thigh", label: "Vòng đùi", unit: "cm", hint: "Đo quanh phần lớn nhất của đùi khi đứng thẳng." },
+] as const;
+
+const POSE_LABELS: Record<string, string> = { FRONT: "Chính diện", SIDE: "Nghiêng", BACK: "Phía sau", OTHER: "Góc khác" };
+
+function emptyDraft(recordDate: string): BodyDraft {
+  return { recordDate, weight: "", waist: "", chest: "", arm: "", thigh: "" };
+}
+
+function draftOf(item: BodyMeasurement): BodyDraft {
+  const text = (value: number | null) => (value == null ? "" : String(value));
+  return { recordDate: item.recordDate, weight: text(item.weight), waist: text(item.waist), chest: text(item.chest), arm: text(item.arm), thigh: text(item.thigh) };
+}
+
+/** `last` only shows the previous values as placeholders: nothing is saved unless it was typed. */
+function BodyFields({ idPrefix, draft, onChange, last, hints }: { idPrefix: string; draft: BodyDraft; onChange: (draft: BodyDraft) => void; last?: BodyMeasurement; hints?: boolean }) {
+  return bodyFields.map((field) => (
+    <FormField key={field.key} label={field.label} htmlFor={`${idPrefix}-${field.key}`} unit={field.unit} hint={hints ? field.hint : undefined} required={"required" in field}>
+      <Input id={`${idPrefix}-${field.key}`} inputMode="decimal" value={draft[field.key]}
+        placeholder={last?.[field.key] == null ? ("required" in field ? "Ví dụ: 65,5" : "Bỏ trống nếu không đo") : `Lần trước: ${last[field.key]}`}
+        onChange={(event) => onChange({ ...draft, [field.key]: event.target.value })} />
+    </FormField>
+  ));
+}
+
 export default function BodyTrackingPage() {
   const confirm = useConfirm();
   const queryClient = useQueryClient();
   const today = toLocalDateInput();
 
-  const [recordDate, setRecordDate] = useState(today);
-  const [weight, setWeight] = useState(60);
-  const [waist, setWaist] = useState(78);
-  const [chest, setChest] = useState(90);
-  const [arm, setArm] = useState(30);
-  const [thigh, setThigh] = useState(52);
+  const [draft, setDraft] = useState(() => emptyDraft(today));
   const [photoData, setPhotoData] = useState("");
   const [photoPose, setPhotoPose] = useState("FRONT");
-  const [editingBody, setEditingBody] = useState<{
-    id: string;
-    weight: number;
-    waist: number;
-    chest: number;
-    arm: number;
-    thigh: number;
-    recordDate: string;
-  } | null>(null);
+  const [editingBody, setEditingBody] = useState<{ id: string; draft: BodyDraft } | null>(null);
   const measurementPager = useServerPagination(20);
   const [exporting, setExporting] = useState(false);
   const exportMeasurements = async () => {
@@ -94,6 +113,7 @@ export default function BodyTrackingPage() {
     mutationFn: createBodyMeasurement,
     onSuccess: () => {
       toast.success("Đã lưu chỉ số");
+      setDraft(emptyDraft(today));
       queryClient.invalidateQueries({ queryKey: ["body-measurements"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-progress"] });
       queryClient.invalidateQueries({ queryKey: ["weekly-report"] });
@@ -123,23 +143,7 @@ export default function BodyTrackingPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: (payload: {
-      id: string;
-      weight: number;
-      waist: number;
-      chest: number;
-      arm: number;
-      thigh: number;
-      recordDate: string;
-    }) =>
-      updateBodyMeasurement(payload.id, {
-        weight: payload.weight,
-        waist: payload.waist,
-        chest: payload.chest,
-        arm: payload.arm,
-        thigh: payload.thigh,
-        recordDate: payload.recordDate,
-      }),
+    mutationFn: ({ id, draft: changed }: { id: string; draft: BodyDraft }) => updateBodyMeasurement(id, toBodyPayload(changed)),
     onSuccess: () => {
       toast.success("Đã cập nhật chỉ số");
       setEditingBody(null);
@@ -154,18 +158,13 @@ export default function BodyTrackingPage() {
       toast.error(message || "Không thể cập nhật chỉ số");
     },
   });
-  const photoMutation = useMutation({ mutationFn: () => createProgressPhoto({ imageUrl: photoData, takenDate: recordDate, pose: photoPose, weight }), onSuccess: async () => { toast.success("Đã lưu ảnh tiến độ"); setPhotoData(""); await queryClient.invalidateQueries({ queryKey: ["progress-photos"] }); }, onError: (error) => { const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined; toast.error(message || "Không thể lưu ảnh tiến độ"); } });
+  const photoMutation = useMutation({ mutationFn: () => createProgressPhoto({ imageUrl: photoData, takenDate: draft.recordDate || today, pose: photoPose, weight: photoWeight(draft.weight) }), onSuccess: async () => { toast.success("Đã lưu ảnh tiến độ"); setPhotoData(""); await queryClient.invalidateQueries({ queryKey: ["progress-photos"] }); }, onError: (error) => { const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined; toast.error(message || "Không thể lưu ảnh tiến độ"); } });
   const deletePhotoMutation = useMutation({ mutationFn: deleteProgressPhoto, onSuccess: () => queryClient.invalidateQueries({ queryKey: ["progress-photos"] }) });
 
-  const handleCreate = () => {
-    createMutation.mutate({
-      weight,
-      waist,
-      chest,
-      arm,
-      thigh,
-      recordDate,
-    });
+  const save = (value: BodyDraft, send: () => void) => {
+    const message = Object.values(validateBodyDraft(value, today)).find(Boolean);
+    if (message) toast.error(message);
+    else send();
   };
 
   const handleDelete = async (id: string, recordDate: string) => {
@@ -204,30 +203,12 @@ export default function BodyTrackingPage() {
 
           <CardContent className="space-y-4">
             <FormField label="Ngày đo" htmlFor="body-record-date" hint="Chọn ngày bạn thực hiện các phép đo này." required>
-              <Input id="body-record-date" type="date" value={recordDate} onChange={(event) => setRecordDate(event.target.value)} />
+              <Input id="body-record-date" type="date" max={today} value={draft.recordDate} onChange={(event) => setDraft({ ...draft, recordDate: event.target.value })} />
             </FormField>
 
-            <FormField label="Cân nặng" htmlFor="body-weight" unit="kg" hint="Đo vào cùng một thời điểm trong ngày để dễ so sánh." required>
-              <Input id="body-weight" type="number" min={20} max={350} step={0.1} value={weight} onChange={(event) => setWeight(Number(event.target.value))} />
-            </FormField>
+            <BodyFields idPrefix="body" draft={draft} onChange={setDraft} last={measurementPager.page === 1 ? items[0] : undefined} hints />
 
-            <FormField label="Vòng eo" htmlFor="body-waist" unit="cm" hint="Đo ngang rốn, thả lỏng bụng và không siết dây." required>
-              <Input id="body-waist" type="number" min={30} max={250} step={0.1} value={waist} onChange={(event) => setWaist(Number(event.target.value))} />
-            </FormField>
-
-            <FormField label="Vòng ngực" htmlFor="body-chest" unit="cm" hint="Đo quanh phần đầy nhất của ngực, giữ thước song song mặt đất.">
-              <Input id="body-chest" type="number" min={30} max={250} step={0.1} value={chest} onChange={(event) => setChest(Number(event.target.value))} />
-            </FormField>
-
-            <FormField label="Vòng bắp tay" htmlFor="body-arm" unit="cm" hint="Đo quanh phần lớn nhất của bắp tay khi thả lỏng.">
-              <Input id="body-arm" type="number" min={10} max={100} step={0.1} value={arm} onChange={(event) => setArm(Number(event.target.value))} />
-            </FormField>
-
-            <FormField label="Vòng đùi" htmlFor="body-thigh" unit="cm" hint="Đo quanh phần lớn nhất của đùi khi đứng thẳng.">
-              <Input id="body-thigh" type="number" min={20} max={150} step={0.1} value={thigh} onChange={(event) => setThigh(Number(event.target.value))} />
-            </FormField>
-
-            <Button className="w-full" onClick={handleCreate} disabled={createMutation.isPending}>
+            <Button className="w-full" onClick={() => save(draft, () => createMutation.mutate(toBodyPayload(draft)))} disabled={createMutation.isPending}>
             {createMutation.isPending ? "Đang lưu..." : "Lưu chỉ số"}
             </Button>
           </CardContent>
@@ -247,8 +228,8 @@ export default function BodyTrackingPage() {
                   <XAxis dataKey="recordDate" />
                   <YAxis />
                   <Tooltip />
-                  <Line type="monotone" dataKey="weight" strokeWidth={2} />
-                  <Line type="monotone" dataKey="waist" strokeWidth={2} />
+                  <Line type="monotone" name="Cân nặng (kg)" connectNulls dataKey="weight" stroke="#059669" strokeWidth={2} />
+                  <Line type="monotone" name="Vòng eo (cm)" connectNulls dataKey="waist" stroke="#d97706" strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -258,7 +239,7 @@ export default function BodyTrackingPage() {
 
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Camera className="size-5 text-emerald-700" /> Ảnh tiến độ</CardTitle></CardHeader>
-        <CardContent className="space-y-4"><p className="text-sm text-muted-foreground">Chụp cùng góc và ánh sáng để dễ so sánh. Chỉ bạn xem được ảnh.</p><div className="grid gap-3 sm:grid-cols-[1fr_180px_auto]"><Input type="file" aria-label="Chọn ảnh tiến độ" accept="image/png,image/jpeg,image/webp" onChange={async event => { const file = event.target.files?.[0]; if (file) setPhotoData(await fileToDataUri(file)); }} /><select className="h-10 rounded-md border bg-background px-3 text-sm" aria-label="Góc chụp" value={photoPose} onChange={event => setPhotoPose(event.target.value)}><option value="FRONT">Chính diện</option><option value="SIDE">Nghiêng</option><option value="BACK">Phía sau</option><option value="OTHER">Góc khác</option></select><Button disabled={!photoData || photoMutation.isPending} onClick={() => photoMutation.mutate()}>{photoMutation.isPending ? "Đang tải..." : "Lưu ảnh"}</Button></div>{photosQuery.isLoading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-label="Đang tải ảnh tiến độ">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="aspect-[3/4] rounded-2xl" />)}</div> : photosQuery.isError ? <ErrorState title="Không tải được ảnh tiến độ" message="Vui lòng thử lại." onRetry={() => void photosQuery.refetch()} retrying={photosQuery.isFetching} /> : photosQuery.data && photosQuery.data.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{photosQuery.data.map(photo => <div key={photo.id} className="group relative overflow-hidden rounded-2xl border bg-muted/20"><img className="aspect-[3/4] w-full object-cover" src={photo.imageUrl} alt={`Tiến độ ${photo.takenDate}`} /><div className="flex items-center justify-between p-3"><div><p className="text-sm font-semibold">{photo.takenDate}</p><p className="text-xs text-muted-foreground">{photo.weight ? `${photo.weight} kg · ` : ""}{photo.pose}</p></div><Button size="icon" variant="ghost" aria-label={`Xóa ảnh tiến độ ngày ${photo.takenDate}`} disabled={deletePhotoMutation.isPending} onClick={async () => { if (await confirm({ title: "Xóa ảnh tiến độ?", description: `Ảnh ngày ${photo.takenDate} sẽ bị xóa vĩnh viễn.`, confirmText: "Xóa", destructive: true })) deletePhotoMutation.mutate(photo.id); }}><Trash2 className="size-4 text-red-600" /></Button></div></div>)}</div> : <EmptyState kind="progress" title="Chưa có ảnh tiến độ" description="Thêm ảnh đầu tiên để theo dõi thay đổi cơ thể theo thời gian." />}</CardContent>
+        <CardContent className="space-y-4"><p className="text-sm text-muted-foreground">Chụp cùng góc và ánh sáng để dễ so sánh. Chỉ bạn xem được ảnh.</p><div className="grid gap-3 sm:grid-cols-[1fr_180px_auto]"><Input type="file" aria-label="Chọn ảnh tiến độ" accept={IMAGE_FILE_TYPES.join(",")} onChange={event => { const file = event.target.files?.[0]; setPhotoData(""); if (file) readImageFile(file).then(setPhotoData, error => toast.error(imageFileMessage(error))); }} /><select className="h-10 rounded-md border bg-background px-3 text-sm" aria-label="Góc chụp" value={photoPose} onChange={event => setPhotoPose(event.target.value)}><option value="FRONT">Chính diện</option><option value="SIDE">Nghiêng</option><option value="BACK">Phía sau</option><option value="OTHER">Góc khác</option></select><Button disabled={!photoData || photoMutation.isPending} onClick={() => photoMutation.mutate()}>{photoMutation.isPending ? "Đang tải..." : "Lưu ảnh"}</Button></div>{photosQuery.isLoading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-label="Đang tải ảnh tiến độ">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="aspect-[3/4] rounded-2xl" />)}</div> : photosQuery.isError ? <ErrorState title="Không tải được ảnh tiến độ" message="Vui lòng thử lại." onRetry={() => void photosQuery.refetch()} retrying={photosQuery.isFetching} /> : photosQuery.data && photosQuery.data.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{photosQuery.data.map(photo => <div key={photo.id} className="group relative overflow-hidden rounded-2xl border bg-muted/20"><img className="aspect-[3/4] w-full object-cover" src={photo.imageUrl} alt={`Tiến độ ${photo.takenDate}`} /><div className="flex items-center justify-between p-3"><div><p className="text-sm font-semibold">{photo.takenDate}</p><p className="text-xs text-muted-foreground">{photo.weight ? `${photo.weight} kg · ` : ""}{POSE_LABELS[photo.pose] ?? photo.pose}</p></div><Button size="icon" variant="ghost" aria-label={`Xóa ảnh tiến độ ngày ${photo.takenDate}`} disabled={deletePhotoMutation.isPending} onClick={async () => { if (await confirm({ title: "Xóa ảnh tiến độ?", description: `Ảnh ngày ${photo.takenDate} sẽ bị xóa vĩnh viễn.`, confirmText: "Xóa", destructive: true })) deletePhotoMutation.mutate(photo.id); }}><Trash2 className="size-4 text-red-600" /></Button></div></div>)}</div> : <EmptyState kind="progress" title="Chưa có ảnh tiến độ" description="Thêm ảnh đầu tiên để theo dõi thay đổi cơ thể theo thời gian." />}</CardContent>
       </Card>
 
       <Card>
@@ -291,7 +272,7 @@ export default function BodyTrackingPage() {
                 {measurementPagination.paginatedItems.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>{item.recordDate}</TableCell>
-                    <TableCell>{item.weight}kg</TableCell>
+                    <TableCell>{item.weight == null ? "—" : `${item.weight} kg`}</TableCell>
                     <TableCell>{item.waist == null ? "—" : `${item.waist} cm`}</TableCell>
                     <TableCell>{item.chest == null ? "—" : `${item.chest} cm`}</TableCell>
                     <TableCell>{item.arm == null ? "—" : `${item.arm} cm`}</TableCell>
@@ -301,15 +282,7 @@ export default function BodyTrackingPage() {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          setEditingBody({
-                            id: item.id,
-                            weight: item.weight,
-                            waist: item.waist,
-                            chest: item.chest,
-                            arm: item.arm,
-                            thigh: item.thigh,
-                            recordDate: item.recordDate,
-                          })
+                          setEditingBody({ id: item.id, draft: draftOf(item) })
                         }
                       >
                         Sửa
@@ -356,25 +329,11 @@ export default function BodyTrackingPage() {
           {editingBody && (
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label="Ngày đo" htmlFor="edit-body-date" className="sm:col-span-2" required>
-                <Input id="edit-body-date" type="date" value={editingBody.recordDate} onChange={(event) => setEditingBody({ ...editingBody, recordDate: event.target.value })} />
+                <Input id="edit-body-date" type="date" max={today} value={editingBody.draft.recordDate} onChange={(event) => setEditingBody({ ...editingBody, draft: { ...editingBody.draft, recordDate: event.target.value } })} />
               </FormField>
-              <FormField label="Cân nặng" htmlFor="edit-body-weight" unit="kg" required>
-                <Input id="edit-body-weight" type="number" step={0.1} value={editingBody.weight} onChange={(event) => setEditingBody({ ...editingBody, weight: Number(event.target.value) })} />
-              </FormField>
-              <FormField label="Vòng eo" htmlFor="edit-body-waist" unit="cm" required>
-                <Input id="edit-body-waist" type="number" step={0.1} value={editingBody.waist ?? ""} onChange={(event) => setEditingBody({ ...editingBody, waist: Number(event.target.value) })} />
-              </FormField>
-              <FormField label="Vòng ngực" htmlFor="edit-body-chest" unit="cm">
-                <Input id="edit-body-chest" type="number" step={0.1} value={editingBody.chest ?? ""} onChange={(event) => setEditingBody({ ...editingBody, chest: Number(event.target.value) })} />
-              </FormField>
-              <FormField label="Vòng bắp tay" htmlFor="edit-body-arm" unit="cm">
-                <Input id="edit-body-arm" type="number" step={0.1} value={editingBody.arm ?? ""} onChange={(event) => setEditingBody({ ...editingBody, arm: Number(event.target.value) })} />
-              </FormField>
-              <FormField label="Vòng đùi" htmlFor="edit-body-thigh" unit="cm">
-                <Input id="edit-body-thigh" type="number" step={0.1} value={editingBody.thigh ?? ""} onChange={(event) => setEditingBody({ ...editingBody, thigh: Number(event.target.value) })} />
-              </FormField>
+              <BodyFields idPrefix="edit-body" draft={editingBody.draft} onChange={(changed) => setEditingBody({ ...editingBody, draft: changed })} />
 
-              <Button className="w-full sm:col-span-2" onClick={() => updateMutation.mutate(editingBody)} disabled={updateMutation.isPending}>
+              <Button className="w-full sm:col-span-2" onClick={() => save(editingBody.draft, () => updateMutation.mutate(editingBody))} disabled={updateMutation.isPending}>
               {updateMutation.isPending ? "Đang lưu..." : "Lưu thay đổi"}
               </Button>
             </div>
@@ -385,4 +344,7 @@ export default function BodyTrackingPage() {
   );
 }
 
-function fileToDataUri(file: File): Promise<string> { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(file); }); }
+function photoWeight(text: string) {
+  const value = parseDecimal(text);
+  return value && Number.isFinite(value) ? value : undefined;
+}

@@ -9,8 +9,6 @@ import { invalidProps } from "./quick-field-styles";
 import { hasErrors, parseDecimal, validateBody, type FieldErrors } from "./quick-add-validation";
 import { useQuickAddFeedback } from "./use-quick-add-feedback";
 
-type BodyPayload = Parameters<typeof createBodyMeasurement>[0];
-
 export default function BodyQuickForm({ onDone }: { onDone: () => void }) {
   const today = toLocalDateInput();
   const [weight, setWeight] = useState("");
@@ -23,15 +21,14 @@ export default function BodyQuickForm({ onDone }: { onDone: () => void }) {
     mutationFn: () => {
       // Every measurement column is nullable in the API. Unmeasured values stay
       // null so reports never read them as 0.
-      const payload = {
-        weight: parseDecimal(weight),
+      return createBodyMeasurement({
+        weight: parseDecimal(weight) as number,
         waist: parseDecimal(waist),
         chest: null,
         arm: null,
         thigh: null,
         recordDate,
-      } as unknown as BodyPayload;
-      return createBodyMeasurement(payload);
+      });
     },
     onSuccess: (measurement) => {
       succeed(`Đã ghi cân nặng ${measurement.weight} kg`, "/body", [

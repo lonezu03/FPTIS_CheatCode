@@ -52,7 +52,10 @@ export default function ProfilePage() {
   }
 
   const handleSave = () => {
-    updateMutation.mutate(profile);
+    if (!profile.fullName?.trim()) return void toast.error("Vui lòng nhập họ và tên.");
+    if (!profile.age || !profile.height || !profile.weight) return void toast.error("Nhập tuổi, chiều cao và cân nặng để tính đúng mục tiêu dinh dưỡng.");
+    // The selects show these defaults for a new account, so saving must store what is on screen.
+    updateMutation.mutate({ ...profile, gender: profile.gender ?? "MALE", goal: profile.goal ?? "LEAN_BULK", activityLevel: profile.activityLevel ?? "MODERATE" });
   };
 
   const metrics = [
@@ -98,13 +101,13 @@ export default function ProfilePage() {
             <Input id="profile-email" value={profile.email ?? ""} disabled />
           </FormField>
           <FormField label="Tuổi" htmlFor="profile-age" unit="năm" hint="Dùng để ước tính nhu cầu năng lượng cơ bản." required>
-            <Input id="profile-age" type="number" min={13} max={120} value={profile.age ?? 23} onChange={(event) => setDraft({ ...profile, age: Number(event.target.value) })} />
+            <Input id="profile-age" type="number" min={13} max={120} value={profile.age ?? ""} onChange={(event) => setDraft({ ...profile, age: numberOrNull(event.target.value) })} />
           </FormField>
           <FormField label="Chiều cao" htmlFor="profile-height" unit="cm" hint="Đo khi đứng thẳng, không mang giày." required>
-            <Input id="profile-height" type="number" min={100} max={250} step={0.1} value={profile.height ?? 160} onChange={(event) => setDraft({ ...profile, height: Number(event.target.value) })} />
+            <Input id="profile-height" type="number" min={100} max={250} step={0.1} value={profile.height ?? ""} onChange={(event) => setDraft({ ...profile, height: numberOrNull(event.target.value) })} />
           </FormField>
           <FormField label="Cân nặng hiện tại" htmlFor="profile-weight" unit="kg" hint="Dùng để tính BMR và mục tiêu dinh dưỡng." required>
-            <Input id="profile-weight" type="number" min={20} max={350} step={0.1} value={profile.weight ?? 60} onChange={(event) => setDraft({ ...profile, weight: Number(event.target.value) })} />
+            <Input id="profile-weight" type="number" min={20} max={350} step={0.1} value={profile.weight ?? ""} onChange={(event) => setDraft({ ...profile, weight: numberOrNull(event.target.value) })} />
           </FormField>
           <FormField label="Giới tính sinh học" htmlFor="profile-gender" hint="Được dùng trong công thức ước tính BMR.">
             <select id="profile-gender" className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={profile.gender ?? "MALE"} onChange={(event) => setDraft({ ...profile, gender: event.target.value })}>
@@ -167,4 +170,8 @@ export default function ProfilePage() {
       <AppearanceCard />
     </div>
   );
+}
+
+function numberOrNull(text: string) {
+  return text === "" ? null : Number(text);
 }

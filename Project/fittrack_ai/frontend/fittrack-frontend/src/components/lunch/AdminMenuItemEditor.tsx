@@ -1,3 +1,4 @@
+import { imageFileMessage, readImageFile } from "@/lib/image-file";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Pencil, UtensilsCrossed } from "lucide-react";
@@ -132,17 +133,10 @@ export default function AdminMenuItemEditor({ menu }: { menu: LunchMenu }) {
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (!file) return;
-                    if (!["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"].includes(file.type)) {
-                      toast.error("Chỉ hỗ trợ PNG, JPEG, WebP, GIF hoặc AVIF.");
-                      return;
-                    }
-                    if (file.size > 1_000_000) {
-                      toast.error("Ảnh tối đa 1 MB.");
-                      return;
-                    }
-                    const reader = new FileReader();
-                    reader.onload = () => setDraft((current) => ({ ...current, imageUrl: String(reader.result) }));
-                    reader.readAsDataURL(file);
+                    readImageFile(file).then(
+                      (imageUrl) => setDraft((current) => ({ ...current, imageUrl })),
+                      (error) => toast.error(imageFileMessage(error)),
+                    );
                   }}
                 />
                 {draft.imageUrl && (

@@ -26,6 +26,8 @@ public interface BodyMeasurementRepository extends JpaRepository<BodyMeasurement
             LocalDate toDate
     );
 
+    boolean existsByUserAndRecordDateAfter(User user, LocalDate date);
+
     Optional<BodyMeasurement> findByIdAndUser(String id, User user);
 }
 

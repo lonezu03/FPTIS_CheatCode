@@ -63,7 +63,7 @@ public class GoalCalculatorService {
         double proteinCalories = calculateProtein(user) * 4;
         double fatCalories = calculateFat(user) * 9;
 
-        return (calories - proteinCalories - fatCalories) / 4;
+        return Math.max(0, (calories - proteinCalories - fatCalories) / 4);
     }
 
     private String safe(String value) {
