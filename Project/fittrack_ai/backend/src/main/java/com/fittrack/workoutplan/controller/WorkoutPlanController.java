@@ -6,6 +6,7 @@ import com.fittrack.workoutplan.dto.CreateWorkoutPlanRequest;
 import com.fittrack.workoutplan.dto.GenerateSessionFromPlanRequest;
 import com.fittrack.workoutplan.dto.WorkoutPlanResponse;
 import com.fittrack.workoutplan.service.WorkoutPlanService;
+import com.fittrack.workoutplan.service.WorkoutPlanTemplates;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +20,12 @@ import com.fittrack.common.dto.PageResponse;
 public class WorkoutPlanController {
 
     private final WorkoutPlanService workoutPlanService;
+    private final WorkoutPlanTemplates templates;
+
+    @GetMapping("/templates")
+    public List<WorkoutPlanResponse> getTemplates(Authentication authentication) {
+        return templates.list((User) authentication.getPrincipal());
+    }
 
     @PostMapping
     public WorkoutPlanResponse createPlan(

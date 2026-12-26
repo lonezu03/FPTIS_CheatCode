@@ -1,5 +1,6 @@
 package com.fittrack.workout.config;
 
+import com.fittrack.common.media.ImageReferences;
 import com.fittrack.workout.entity.Exercise;
 import com.fittrack.workout.repository.ExerciseRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,7 @@ public class ExerciseSeeder implements CommandLineRunner {
                 ));
 
         List<Exercise> values = EXERCISES.stream().map(seed -> {
-            String seedKey = "exercise:" + java.util.UUID.nameUUIDFromBytes(normalize(seed.name()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            String seedKey = seedKey(seed.name());
             if (bySeed.containsKey(seedKey)) return null;
             Exercise legacy = systemExercises.get(normalize(seed.name()));
             if (legacy != null) {
@@ -56,20 +57,56 @@ public class ExerciseSeeder implements CommandLineRunner {
             exercise.setCustom(false);
             exercise.setActive(true);
             exercise.setApprovalStatus("APPROVED");
-            // Deliberately preserve imageUrl so admins can curate images manually.
+            if (seed.image() != null) exercise.setImageUrl(ImageReferences.CATALOG_ROOT + seed.image() + ".jpg");
             return exercise;
         }).filter(java.util.Objects::nonNull).toList();
 
         exerciseRepository.saveAll(values);
     }
 
-    private String normalize(String value) {
+    public static String seedKey(String originalName) {
+        return "exercise:" + java.util.UUID.nameUUIDFromBytes(
+                normalize(originalName).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private static String normalize(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
-    private record SeedExercise(String name, String muscleGroup, String equipment, String description) {}
+    private record SeedExercise(String name, String muscleGroup, String equipment, String description, String image) {
+        SeedExercise(String name, String muscleGroup, String equipment, String description) {
+            this(name, muscleGroup, equipment, description, null);
+        }
+    }
 
     private static final List<SeedExercise> EXERCISES = List.of(
+            new SeedExercise("Wall Push-Up", "Chest", "Wall",
+                    "Chống đẩy tường. Đặt tay ngang ngực, rộng hơn vai một chút. Giữ thân thẳng, gập khuỷu đưa ngực gần tường rồi đẩy về. Đứng gần tường hơn để giảm độ khó.", "wall-push-up"),
+            new SeedExercise("Chair Sit-to-Stand", "Legs", "Chair",
+                    "Đứng lên ngồi xuống với ghế chắc, không có bánh xe. Đặt hai chân vững trên sàn, hơi nghiêng thân từ hông, đứng lên rồi ngồi xuống chậm.", "chair-squat"),
+            new SeedExercise("Supported Calf Raise", "Calves", "Chair",
+                    "Nhón gót có điểm tựa. Vịn nhẹ lưng ghế chắc, giữ thân thẳng, nâng hai gót rồi hạ xuống có kiểm soát. Không bật nảy.", "calf-raise"),
+            new SeedExercise("Standing Side Leg Raise", "Glutes", "Chair",
+                    "Nâng chân sang ngang. Vịn ghế chắc, giữ hông cân bằng và mũi chân hướng trước. Nâng một chân sang bên, hạ chậm rồi đổi bên.", "side-leg-raise"),
+            new SeedExercise("Bodyweight Squat", "Legs", "Bodyweight",
+                    "Squat không tạ. Mở chân rộng bằng vai, đẩy hông ra sau, gối hướng theo mũi chân. Giữ bàn chân áp sàn khi hạ người và đứng lên.", "squat"),
+            new SeedExercise("Glute Bridge", "Glutes", "Bodyweight",
+                    "Nâng hông nằm ngửa. Co gối, đặt hai chân trên sàn, siết mông nâng hông đến khi vai, hông và gối thẳng hàng. Không ưỡn lưng. Hạ chậm.", "glute-bridge"),
+            new SeedExercise("Bird Dog", "Core", "Bodyweight",
+                    "Duỗi tay chân đối bên. Chống hai tay dưới vai, gối dưới hông. Vươn một tay và chân đối diện, giữ lưng và hông ổn định rồi thu về và đổi bên.", "bird-dog"),
+            new SeedExercise("Knee Push-Up", "Chest", "Bodyweight",
+                    "Chống đẩy quỳ gối trên thảm. Giữ vai, hông và gối thẳng hàng. Gập khuỷu hạ ngực trong tầm thoải mái rồi đẩy lên, không để lưng võng.", "knee-push-up"),
+            new SeedExercise("Bodyweight Reverse Lunge", "Legs", "Bodyweight",
+                    "Chùng chân bước lùi không tạ. Bước một chân ra sau, hạ gối sau gần sàn, giữ gối trước hướng theo mũi chân. Đạp chân trước để đứng lên rồi đổi bên.", "reverse-lunge"),
+            new SeedExercise("Dumbbell Squat", "Legs", "Dumbbell",
+                    "Squat với tạ đơn. Giữ tạ hai bên đùi, đẩy hông ra sau và hạ chậm như ngồi ghế. Giữ lưng trung lập, gót chạm sàn rồi đứng lên.", "dumbbell-squat"),
+            new SeedExercise("Dumbbell Floor Press", "Chest", "Dumbbell",
+                    "Đẩy ngực tạ đơn trên sàn. Nằm ngửa co gối, bàn chân bám sàn. Đẩy tạ lên trên ngực, giữ cổ tay thẳng. Hạ tạ chậm đến khi bắp tay chạm nhẹ sàn.", "floor-press"),
+            new SeedExercise("Dumbbell Bent-Over Row", "Back", "Dumbbell",
+                    "Gập hông kéo hai tạ đơn. Gối hơi chùng, lưng trung lập, kéo hai khuỷu về sau sát thân. Hạ tạ chậm và giữ góc thân ổn định.", "bent-row"),
+            new SeedExercise("Dumbbell Hammer Curl", "Biceps", "Dumbbell",
+                    "Cuốn tạ đơn kiểu búa. Giữ hai lòng bàn tay hướng vào nhau, khuỷu sát thân, gập tay nâng tạ rồi hạ chậm. Không đung đưa thân người.", "hammer-curl"),
+
             new SeedExercise("Smith Machine Reverse Lunge", "Legs", "Smith Machine", "Bước một chân ra sau, hạ gối có kiểm soát rồi đẩy qua bàn chân trước để trở lại. Đặt chốt an toàn trước khi tập."),
             new SeedExercise("Smith Machine Standing Calf Raise", "Calves", "Smith Machine", "Đặt mũi bàn chân lên bục chắc chắn, nhón gót rồi hạ chậm. Giữ gối mềm và cài chốt an toàn."),
             new SeedExercise("Single-Arm Machine Chest Press", "Chest", "Chest Press Machine", "Dùng máy có tay đòn độc lập, giữ lưng áp đệm và thân không xoay khi đẩy từng bên."),

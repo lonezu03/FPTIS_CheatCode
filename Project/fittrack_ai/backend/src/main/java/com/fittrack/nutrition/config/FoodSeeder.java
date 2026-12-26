@@ -1,5 +1,6 @@
 package com.fittrack.nutrition.config;
 
+import com.fittrack.common.media.ImageReferences;
 import com.fittrack.nutrition.entity.Food;
 import com.fittrack.nutrition.repository.FoodRepository;
 import lombok.RequiredArgsConstructor;
@@ -53,7 +54,9 @@ public class FoodSeeder implements CommandLineRunner {
                     food.setUnit(seed.unit());
                     food.setCustom(false);
                     food.setActive(true);
-                    applyNutritionDetails(food, DETAILS.get(normalizeName(seed.name())));
+                    if (seed.image() != null) food.setImageUrl(ImageReferences.CATALOG_ROOT + seed.image() + ".jpg");
+                    food.setDataSourceName(seed.source());
+                    applyNutritionDetails(food, seed.details());
 
                     return food;
                 })
@@ -62,7 +65,7 @@ public class FoodSeeder implements CommandLineRunner {
         foodRepository.saveAll(foods);
     }
 
-    private String normalizeName(String name) {
+    private static String normalizeName(String name) {
         return name == null ? "" : name.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
@@ -82,10 +85,13 @@ public class FoodSeeder implements CommandLineRunner {
             food.setDataSourceName("FitTrack curated estimate; ưu tiên nhãn sản phẩm khi có");
             food.setVerified(false);
         }
-        // Deliberately preserve imageUrl so admins can curate images manually.
     }
 
-    private record SeedFood(String name, String unit, Double calories, Double protein, Double carbs, Double fat) {
+    private record SeedFood(String name, String unit, Double calories, Double protein, Double carbs, Double fat,
+                            NutritionDetails details, String source, String image) {
+        SeedFood(String name, String unit, Double calories, Double protein, Double carbs, Double fat) {
+            this(name, unit, calories, protein, carbs, fat, DETAILS.get(normalizeName(name)), null, null);
+        }
     }
 
     private record NutritionDetails(Double fiber, Double sugar, Double sodium, Double potassium,
@@ -120,6 +126,92 @@ public class FoodSeeder implements CommandLineRunner {
     );
 
     private static final List<SeedFood> FOODS = List.of(
+            // Per edible serving. See docs/CATALOG_CONTENT.md for FDC IDs and recipe weights.
+            new SeedFood("Cơm gạo lứt cá hồi và bông cải", "1 đĩa (350g)", 425.5, 28.59, 45.55, 14.22,
+                    new NutritionDetails(5.7, 1.75, 108.0, 806.0, 59.5, 1.85, 68.6, 259.41, 350.0),
+                    "USDA SR Legacy · cơm lứt 150g, cá hồi nướng 100g, bông cải luộc 100g. Chưa tính dầu, sốt hoặc gia vị thêm.", "brown-rice-salmon"),
+            new SeedFood("Cơm gà nướng với bắp và dưa leo", "1 đĩa (370g)", 426.6, 37.49, 57.02, 4.96,
+                    new NutritionDetails(2.34, 3.8, 77.3, 527.5, 41.4, 1.78, 4.98, 269.1, 370.0),
+                    "USDA SR Legacy · cơm trắng 150g, ức gà nướng 100g, bắp luộc 60g, dưa leo 60g. Chưa tính dầu, sốt hoặc gia vị thêm.", "corn-chicken-rice"),
+            new SeedFood("Bún tôm luộc rau sống", "1 tô (370g)", 305.7, 24.51, 45.62, 2.04,
+                    new NutritionDetails(3.21, 2.62, 915.6, 406.5, 120.6, 1.09, 6.85, 294.61, 370.0),
+                    "USDA SR Legacy · bún chín 160g, tôm luộc 90g, xà lách 40g, dưa leo 50g, cà rốt 30g. Chưa tính dầu, sốt hoặc gia vị thêm.", "shrimp-noodles"),
+            new SeedFood("Salad khoai lang trứng luộc", "1 đĩa (350g)", 289.0, 16.31, 31.49, 11.1,
+                    new NutritionDetails(5.35, 11.48, 199.1, 836.4, 136.1, 3.52, 38.66, 288.09, 350.0),
+                    "USDA SR Legacy · khoai lang luộc 150g, trứng luộc 100g, cải bó xôi 40g, cà chua 60g. Chưa tính dầu, sốt hoặc gia vị thêm.", "sweet-potato-egg"),
+            new SeedFood("Salad đậu gà và bơ", "1 tô (300g)", 298.0, 11.95, 40.18, 11.85,
+                    new NutritionDetails(13.52, 8.52, 16.6, 865.2, 77.7, 3.87, 18.7, 233.47, 300.0),
+                    "USDA SR Legacy · đậu gà luộc 110g, bơ 60g, dưa leo 60g, cà chua 70g. Chưa tính dầu, sốt hoặc gia vị thêm.", "chickpea-avocado"),
+            new SeedFood("Cơm gạo lứt đậu hũ và đậu nành Nhật", "1 tô (350g)", 406.9, 29.7, 46.28, 13.76,
+                    new NutritionDetails(8.38, null, 24.6, 721.4, 737.7, 5.15, 5.59, 257.24, 350.0),
+                    "USDA SR Legacy · cơm lứt 140g, đậu hũ cứng 100g, đậu nành Nhật 70g, dưa leo 40g. Chưa tính dầu, sốt hoặc gia vị thêm.", "tofu-rice"),
+            new SeedFood("Bánh mì nguyên cám bơ trứng", "1 phần (170g)", 357.1, 17.25, 36.37, 16.54,
+                    new NutritionDetails(8.52, 4.42, 405.2, 549.6, 110.2, 2.7, 6.0, 95.8, 170.0),
+                    "USDA SR Legacy · bánh mì nướng 60g, bơ 60g, trứng luộc 50g. Chưa tính dầu, sốt hoặc gia vị thêm.", "avocado-toast"),
+            new SeedFood("Sữa chua Hy Lạp xoài hạt chia", "1 bát (260g)", 197.1, 17.76, 24.59, 4.04,
+                    new NutritionDetails(5.04, null, 56.6, 420.2, 239.1, 1.04, 36.56, 211.69, 260.0),
+                    "USDA SR Legacy · sữa chua Hy Lạp 0% béo 150g, xoài 100g, hạt chia 10g. Chưa tính dầu, sốt hoặc gia vị thêm.", "mango-chia"),
+            new SeedFood("Cháo yến mạch chuối hạnh nhân", "1 bát (275g)", 285.85, 8.62, 43.1, 10.49,
+                    new NutritionDetails(7.02, 10.92, 8.15, 522.35, 60.55, 2.38, 6.96, 211.09, 275.0),
+                    "USDA SR Legacy · yến mạch nấu nước 180g, chuối 80g, hạnh nhân 15g. Chưa tính dầu, sốt hoặc gia vị thêm.", "banana-oats"),
+            new SeedFood("Salad diêm mạch ức gà", "1 tô (320g)", 314.3, 34.96, 29.74, 5.81,
+                    new NutritionDetails(5.08, 3.05, 110.1, 825.9, 80.5, 4.0, 20.83, 247.39, 320.0),
+                    "USDA SR Legacy · diêm mạch chín 120g, ức gà nướng 90g, cải bó xôi 40g, cà chua 70g. Chưa tính dầu, sốt hoặc gia vị thêm.", "quinoa-chicken"),
+            new SeedFood("Sữa chua Hy Lạp dâu tây và việt quất", "1 bát (270g)", 139.4, 16.12, 18.02, 0.96,
+                    new NutritionDetails(2.6, 13.26, 55.2, 357.1, 179.2, 0.53, 46.01, 233.42, 270.0),
+                    "USDA SR Legacy · sữa chua Hy Lạp 0% béo 150g, dâu tây 70g, việt quất 50g. Chưa tính dầu, sốt hoặc gia vị thêm.", "berry-yogurt"),
+            new SeedFood("Trái cây cắt miếng ổi, đu đủ và dứa", "1 đĩa (240g)", 128.8, 2.85, 30.61, 1.06,
+                    new NutritionDetails(6.8, 21.27, 8.8, 566.4, 40.8, 0.64, 269.6, 203.89, 240.0),
+                    "USDA SR Legacy · ổi 80g, đu đủ 80g, dứa 80g. Chưa tính dầu, sốt hoặc gia vị thêm.", "fruit-trio"),
+            new SeedFood("Hạt diêm mạch nấu chín", "100g", 120.0, 4.4, 21.3, 1.92,
+                    new NutritionDetails(2.8, 0.87, 7.0, 172.0, 17.0, 1.49, 0.0, 71.61, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 168917", "quinoa"),
+            new SeedFood("Đậu nành Nhật luộc (edamame)", "100g", 121.0, 11.91, 8.91, 5.2,
+                    new NutritionDetails(5.2, 2.18, 6.0, 436.0, 63.0, 2.27, 6.1, 72.77, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 168411", "edamame"),
+            new SeedFood("Đậu gà luộc không muối", "100g", 164.0, 8.86, 27.42, 2.59,
+                    new NutritionDetails(7.6, 4.8, 7.0, 291.0, 49.0, 2.89, 1.3, 60.21, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 173757", "chickpeas"),
+            new SeedFood("Đậu đen luộc không muối", "100g", 132.0, 8.86, 23.71, 0.54,
+                    new NutritionDetails(8.7, 0.32, 1.0, 355.0, 27.0, 2.1, 0.0, 65.74, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 173735", "black-beans"),
+            new SeedFood("Cải bó xôi tươi", "100g", 23.0, 2.86, 3.63, 0.39,
+                    new NutritionDetails(2.2, 0.42, 79.0, 558.0, 99.0, 2.71, 28.1, 91.4, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 168462", "spinach"),
+            new SeedFood("Xà lách lá xanh", "100g", 15.0, 1.36, 2.87, 0.15,
+                    new NutritionDetails(1.3, 0.78, 28.0, 194.0, 36.0, 0.86, 9.2, 94.98, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 169249", "lettuce"),
+            new SeedFood("Hạnh nhân nguyên hạt", "100g", 579.0, 21.15, 21.55, 49.93,
+                    new NutritionDetails(12.5, 4.35, 1.0, 733.0, 269.0, 3.71, 0.0, 4.41, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 170567", "almonds"),
+            new SeedFood("Hạt óc chó", "100g", 654.0, 15.23, 13.71, 65.21,
+                    new NutritionDetails(6.7, 2.61, 2.0, 441.0, 98.0, 2.91, 1.3, 4.07, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 170187", "walnuts"),
+            new SeedFood("Hạt chia khô", "100g", 486.0, 16.54, 42.12, 30.74,
+                    new NutritionDetails(34.4, null, 16.0, 407.0, 631.0, 7.72, 1.6, 5.8, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 170554", "chia"),
+            new SeedFood("Dâu tây", "100g", 32.0, 0.67, 7.68, 0.3,
+                    new NutritionDetails(2.0, 4.89, 1.0, 153.0, 16.0, 0.41, 58.8, 90.95, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 167762", "strawberries"),
+            new SeedFood("Việt quất", "100g", 57.0, 0.74, 14.49, 0.33,
+                    new NutritionDetails(2.4, 9.96, 1.0, 77.0, 6.0, 0.28, 9.7, 84.21, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 171711", "blueberries"),
+            new SeedFood("Dứa (thơm)", "100g", 50.0, 0.54, 13.12, 0.12,
+                    new NutritionDetails(1.4, 9.85, 1.0, 109.0, 13.0, 0.29, 47.8, 86.0, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 169124", "pineapple"),
+            new SeedFood("Đu đủ chín", "100g", 43.0, 0.47, 10.82, 0.26,
+                    new NutritionDetails(1.7, 7.82, 8.0, 182.0, 20.0, 0.25, 60.9, 88.06, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 169926", "papaya"),
+            new SeedFood("Ổi", "100g", 68.0, 2.55, 14.32, 0.95,
+                    new NutritionDetails(5.4, 8.92, 2.0, 417.0, 18.0, 0.26, 228.3, 80.8, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 173044", "guava"),
+            new SeedFood("Kiwi xanh", "100g", 61.0, 1.14, 14.66, 0.52,
+                    new NutritionDetails(3.0, 8.99, 3.0, 312.0, 34.0, 0.31, 92.7, 83.07, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 168153", "kiwi"),
+            new SeedFood("Bánh mì nguyên cám nướng", "100g", 306.0, 16.27, 51.16, 4.07,
+                    new NutritionDetails(7.5, 5.77, 565.0, 326.0, 130.0, 2.96, 0.0, 24.25, 100.0),
+                    "USDA FoodData Central · SR Legacy · FDC 172689", "wheat-toast"),
+
             new SeedFood("Cơm trắng chín", "100g", 130.0, 2.7, 28.0, 0.3),
             new SeedFood("Cơm gạo lứt chín", "100g", 111.0, 2.6, 23.0, 0.9),
             new SeedFood("Bún tươi", "100g", 110.0, 1.7, 25.7, 0.2),

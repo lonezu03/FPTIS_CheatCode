@@ -1,6 +1,7 @@
 package com.fittrack.workout.repository;
 
 import com.fittrack.workout.entity.Exercise;
+import com.fittrack.workout.entity.ExercisePreferenceLevel;
 import com.fittrack.user.entity.User;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,6 +13,15 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 
 public interface ExerciseRepository extends JpaRepository<Exercise, String>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Exercise> {
+    @Query("""
+            select e from Exercise e
+            where e.seedKey in :keys and e.active = true and e.approvalStatus = 'APPROVED'
+              and not exists (select p.id from ExercisePreference p
+                              where p.user = :user and p.exercise = e and p.preference = :excluded)
+            """)
+    List<Exercise> findForTemplates(@Param("keys") java.util.Set<String> keys, @Param("user") User user,
+                                    @Param("excluded") ExercisePreferenceLevel excluded);
+
     @Query("select distinct e.muscleGroup from Exercise e where e.active = true and e.approvalStatus = 'APPROVED' and e.muscleGroup is not null order by e.muscleGroup")
     List<String> muscleGroups();
     @Query("select distinct e.equipment from Exercise e where e.active = true and e.approvalStatus = 'APPROVED' and e.equipment is not null order by e.equipment")

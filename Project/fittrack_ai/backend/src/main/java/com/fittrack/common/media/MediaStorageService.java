@@ -91,6 +91,11 @@ public class MediaStorageService {
             String folder,
             String objectId
     ) {
+        // A catalog edit may keep its own bundled illustration, never supply an arbitrary local path.
+        if (currentValue != null && currentValue.startsWith(ImageReferences.CATALOG_ROOT)
+                && currentValue.equals(requestedValue)) {
+            return currentValue;
+        }
         String value = store(currentValue, requestedValue, currentMediaPath, folder, objectId);
         if (value == null || !value.startsWith("data:image/")) return value;
         String id = ImageReferences.STORED_PREFIX + sha256(value);

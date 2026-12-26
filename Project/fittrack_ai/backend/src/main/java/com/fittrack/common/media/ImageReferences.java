@@ -5,6 +5,7 @@ public final class ImageReferences {
     /** Prefix of a reference to a row of stored_images, e.g. {@code stored:<sha256>}. */
     public static final String STORED_PREFIX = "stored:";
     private static final String MEDIA_ROOT = "/api/media";
+    public static final String CATALOG_ROOT = MEDIA_ROOT + "/catalog/v1/";
     private static final java.util.Set<String> ALLOWED_DATA_PREFIXES = java.util.Set.of(
             "data:image/png;base64,",
             "data:image/jpeg;base64,",
