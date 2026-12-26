@@ -22,6 +22,13 @@ double trainingVolume(Iterable<Map<String, dynamic>> sessions) => sessions
           sum + ((e['weight'] as num?) ?? 0) * ((e['reps'] as num?) ?? 0),
     );
 
+/// A template starts a new editable plan. Never carry another plan's identity into a save.
+Map<String, dynamic> trainingPlanDraft(Map<String, dynamic> template) => {
+  'name': template['name'],
+  'description': template['description'],
+  'days': trainingCopy(template)['days'],
+};
+
 /// Keeps the server version and always derives order from the visible list.
 Map<String, dynamic> trainingPlanPayload(Map<String, dynamic> plan) => {
   'name': plan['name'],

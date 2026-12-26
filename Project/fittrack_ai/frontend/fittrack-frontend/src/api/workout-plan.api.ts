@@ -38,6 +38,15 @@ export type WorkoutPlan = {
   days: WorkoutPlanDay[];
 };
 
+export type WorkoutPlanTemplate = Pick<WorkoutPlan, "name" | "description"> & {
+  days: (Pick<WorkoutPlanDay, "name" | "dayOrder"> & {
+    exercises: Omit<WorkoutPlanExercise, "id">[];
+  })[];
+};
+
+export const getWorkoutPlanTemplates = async (): Promise<WorkoutPlanTemplate[]> =>
+  (await api.get<WorkoutPlanTemplate[]>("/workout-plans/templates")).data;
+
 export const getWorkoutPlans = async (): Promise<WorkoutPlan[]> => {
   const response = await api.get("/workout-plans");
 

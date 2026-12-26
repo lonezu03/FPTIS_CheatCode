@@ -5,6 +5,13 @@ theo dạng `fittrack-vYYYY.MM.DD.N`; chỉ tạo tag sau khi production smoke t
 
 ## [Unreleased]
 
+### 2026-12-26 · Giáo án mẫu và kho ảnh
+
+- Backend `558fb3b9` bổ sung 13 bài tập, 12 món theo khẩu phần, 16 thực phẩm
+  và 41 ảnh minh họa. Các mục đã chỉnh sửa được giữ nguyên. Không có migration mới.
+- Web và Flutter cho phép xem, chỉnh và lưu bản riêng từ bốn giáo án mẫu tại
+  **Luyện tập → Giáo án → Giáo án mẫu**. Xem [chi tiết và nguồn dữ liệu](docs/CATALOG_CONTENT.md).
+
 ### Added
 
 - Personal Journal V1/P1/P2 with 320 curated prompts, no-repeat daily rotation,

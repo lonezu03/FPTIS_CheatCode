@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { resolveApiAssetUrl } from "@/api/axios";
 import { Check, ChevronDown, Dumbbell, ImageOff, Search, SlidersHorizontal, X } from "lucide-react";
 
 import type { Exercise } from "@/api/workout.api";
@@ -260,7 +261,7 @@ function ExerciseThumb({ exercise, compact = false }: { exercise?: Exercise; com
   }
   return (
     <img
-      src={exercise.imageUrl}
+      src={resolveApiAssetUrl(exercise.imageUrl)}
       alt=""
       className={`${sizeClass} shrink-0 rounded-xl border bg-slate-50 object-cover`}
       loading="lazy"

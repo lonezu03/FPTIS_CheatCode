@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/store/auth.store";
+import { resolveApiAssetUrl } from "@/api/axios";
 import { CATALOG_STALE_MS } from "@/lib/query-times";
 import { clearSessionDraft, readSessionDraft, writeSessionDraft } from "@/lib/sessionDraft";
 import axios from "axios";
@@ -17,6 +18,7 @@ import {
   getWorkoutPlanDetail,
   updateWorkoutPlan,
   type WorkoutPlan,
+  type WorkoutPlanTemplate,
   type WorkoutPlanPayload,
 } from "../api/workout-plan.api";
 
@@ -29,6 +31,7 @@ import { useServerPagination } from "../hooks/useServerPagination";
 import FormField from "../components/common/FormField";
 import ExercisePicker from "../components/workouts/ExercisePicker";
 import TrainingPrograms from "@/components/workouts/TrainingPrograms";
+import WorkoutPlanTemplates from "@/components/workouts/WorkoutPlanTemplates";
 import WorkoutGroupFields from "@/components/workouts/WorkoutGroupFields";
 
 import { Button } from "@/components/ui/button";
@@ -85,6 +88,7 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
 
   const [draftDays, setDraftDays] = useState<PlanDayDraft[]>(() => [firstDay("")]);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
 
   const exercisesQuery = useQuery({
     queryKey: ["exercises"],
@@ -322,6 +326,19 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
     if (dirty && !(await confirm({ title: "Bỏ thay đổi đang nhập?", description: `Phần đang nhập chưa lưu sẽ mất để mở giáo án "${plan.name}".`, confirmText: "Bỏ thay đổi", cancelText: "Ở lại", destructive: true }))) return false;
     setFingerprint(JSON.stringify(plan)); setDirty(false);
     setEditingPlanId(plan.id);
+    loadPlan(plan);
+    return true;
+  };
+
+  const openTemplate = (template: WorkoutPlanTemplate) => {
+    setEditingPlanId(null);
+    setFingerprint(null);
+    setDirty(true);
+    loadPlan(template);
+  };
+
+  const loadPlan = (plan: WorkoutPlanTemplate) => {
+    setShowTemplates(false);
     setName(plan.name);
     setDescription(plan.description ?? "");
     setDraftDays(plan.days.map(day => ({
@@ -343,7 +360,6 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
     })));
     setEditorOpen(true);
     showEditor();
-    return true;
   };
 
   if (exercisesQuery.isLoading || plansQuery.isLoading) {
@@ -358,8 +374,12 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
     <div className="space-y-4 md:space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader title="Giáo án" />
-        {!editorOpen && <Button onClick={() => { setEditorOpen(true); showEditor(true); }}><Plus className="size-4" />Tạo giáo án</Button>}
+        {!editorOpen && <div className="flex flex-wrap gap-2">
+          {!recoverable && <Button variant="outline" aria-expanded={showTemplates} onClick={() => setShowTemplates(open => !open)}>Giáo án mẫu</Button>}
+          <Button onClick={() => { setShowTemplates(false); setEditorOpen(true); showEditor(true); }}><Plus className="size-4" />Tạo giáo án</Button>
+        </div>}
       </div>
+      {showTemplates && !editorOpen && !recoverable && <WorkoutPlanTemplates owner={owner} onSelect={openTemplate} />}
       <details className="rounded-2xl border bg-card p-4"><summary className="cursor-pointer font-semibold">Chu kỳ 4–12 tuần và lịch tập giáo án</summary><div className="mt-4"><TrainingPrograms plans={plans} /></div></details>
 
       {recoverable && <Card><CardContent className="space-y-3 p-4"><p>Có bản nháp giáo án chưa lưu trong tab này.</p><div className="flex flex-wrap gap-2"><Button onClick={async () => {
@@ -553,7 +573,7 @@ function WorkoutPlanWorkspace({ owner }: { owner: string }) {
 
       {editorOpen && bulkDay !== null && <Card><CardContent className="space-y-3 p-4"><p className="font-semibold">Chọn nhiều bài cho ngày {bulkDay + 1}</p><Input placeholder="Tìm tên, nhóm cơ, dụng cụ" aria-label="Tìm bài tập để thêm" value={bulkSearch} onChange={event => setBulkSearch(event.target.value)} /><div className="max-h-72 space-y-2 overflow-y-auto">{exercises.filter(item => `${item.name} ${item.muscleGroup} ${item.equipment}`.toLocaleLowerCase().includes(bulkSearch.toLocaleLowerCase())).map(item => <label className="flex items-center gap-2" key={item.id}><input type="checkbox" checked={bulkSelected.includes(item.id)} onChange={event => setBulkSelected(prev => event.target.checked ? [...prev, item.id] : prev.filter(id => id !== item.id))} />{item.name} · {item.muscleGroup}</label>)}</div><Button disabled={!bulkSelected.length} onClick={() => { setDirty(true); setDraftDays(prev => prev.map((day, index) => index !== bulkDay ? day : { ...day, exercises: [...day.exercises, ...bulkSelected.map(id => ({ exerciseId: id, exerciseOrder: 1, targetSets: 3, targetReps: 10, targetWeight: 0, targetRir: 2 }))] })); setBulkDay(null); }}>Thêm {bulkSelected.length} bài</Button><Button variant="outline" onClick={() => setBulkDay(null)}>Hủy</Button></CardContent></Card>}
       {plans.length === 0 ? (
-        <EmptyState kind="workout" title="Chưa có giáo án" description="Tạo giáo án dùng lại để bắt đầu buổi tập nhanh hơn." actionLabel="Tạo giáo án đầu tiên" onAction={() => { setEditorOpen(true); showEditor(true); }} />
+        !editorOpen && !showTemplates && <EmptyState kind="workout" title="Chưa có giáo án" description="Chọn một giáo án mẫu hoặc tự tạo lịch để dùng lại khi bắt đầu buổi tập." actionLabel="Tạo giáo án đầu tiên" onAction={() => { setEditorOpen(true); showEditor(true); }} />
       ) : (
         <div className="space-y-4">
           <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
@@ -647,7 +667,7 @@ function PlanCard({
               {day.exercises.map((exercise) => (
                 <article key={exercise.id} className="min-w-0 space-y-2 rounded-xl border p-3">
                   <div className="flex items-start gap-3">
-                    {exercise.imageUrl && <img src={exercise.imageUrl} alt={exercise.exerciseName} className="size-12 shrink-0 rounded-lg border object-cover" loading="lazy" />}
+                    {exercise.imageUrl && <img src={resolveApiAssetUrl(exercise.imageUrl)} alt={exercise.exerciseName} className="size-12 shrink-0 rounded-lg border object-cover" loading="lazy" />}
                     <div className="min-w-0">
                       <p className="break-words font-semibold">{exercise.exerciseName}</p>
                       <p className="break-words text-xs text-muted-foreground">{exercise.muscleGroup} · {exercise.equipment || "Không dụng cụ"}</p>
@@ -672,7 +692,7 @@ function PlanCard({
                         <div className="flex items-start gap-3">
                           {exercise.imageUrl && (
                             <img
-                              src={exercise.imageUrl}
+                              src={resolveApiAssetUrl(exercise.imageUrl)}
                               alt={exercise.exerciseName}
                               className="size-12 shrink-0 rounded-lg border object-cover"
                               loading="lazy"
@@ -720,14 +740,14 @@ function ExercisePreview({ exercise }: { exercise?: Exercise }) {
       <div className="flex aspect-square w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-card">
         {exercise.imageUrl ? (
           <a
-            href={exercise.imageUrl}
+            href={resolveApiAssetUrl(exercise.imageUrl)}
             target="_blank"
             rel="noreferrer"
             className="block size-full"
             title="Mở ảnh bài tập"
           >
             <img
-              src={exercise.imageUrl}
+              src={resolveApiAssetUrl(exercise.imageUrl)}
               alt={exercise.name}
               className="size-full object-cover transition-transform hover:scale-105"
               loading="lazy"

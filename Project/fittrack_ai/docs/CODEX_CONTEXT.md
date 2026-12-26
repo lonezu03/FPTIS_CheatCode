@@ -1,5 +1,27 @@
 # FitTrack Current Project State
 
+## Illustrated catalogs and workout templates (2026-12-26)
+
+- Added 13 exercise seeds, 12 recipe portions and 16 foods. All 41 new items use
+  bundled JPEGs under `backend/src/main/resources/static/api/media/catalog/v1/`.
+  Seeders preserve existing rows and admin edits. These defaults supersede the
+  older note about leaving all images for manual entry. [Sources and screenshots](CATALOG_CONTENT.md).
+- New Fitness read endpoint `GET /api/workout-plans/templates` resolves stable
+  seed keys and excludes incomplete plans for each user. Both plan editors open
+  a new draft from one of four templates. Save uses the existing owner-scoped POST.
+- Local checks with JDK 21 and H2 passed (287 backend tests, 4 skipped including
+  Docker-dependent PostgreSQL and the performance probe). Web lint, 515 tests
+  and build passed. Local Chromium smoke verified template preview, save, reload,
+  search and images. Checked 336 nutrition fields and logging half a serving.
+- Flutter 3.47.9 passed 84 tests. Analysis with `--no-fatal-infos` reports 104
+  informational notices. Android APK build needs a full Android SDK on the build
+  machine. No new migration.
+- Render deployed `558fb3b9` from main. GitHub Actions run 51938447042 passed,
+  including PostgreSQL gates and Docker build. Production health, readiness,
+  liveness and database returned UP. All 41 public images matched local bytes.
+  Templates returned 401 without credentials. Web ships via Vercel in the
+  following client commit. Verify signed-in flows on a device before APK release.
+
 ## Reports, notifications and sign-in (2026-12-24, night)
 
 - Planned workouts are reminded once within the hour before (`TrainingReminders`, external

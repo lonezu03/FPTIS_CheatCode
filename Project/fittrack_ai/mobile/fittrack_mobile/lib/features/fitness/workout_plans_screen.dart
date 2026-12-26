@@ -20,6 +20,7 @@ class WorkoutPlansScreen extends StatefulWidget {
 
 class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
   List<Map<String, dynamic>> plans = [];
+  bool loadingTemplates = false;
   bool loading = true;
   Object? error;
   int page = 0, pages = 0;
@@ -48,6 +49,29 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
       if (mounted) setState(() => error = e);
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> pickTemplate() async {
+    if (loadingTemplates) return;
+    setState(() => loadingTemplates = true);
+    try {
+      final raw = await context.read<ApiClient>().get(
+        '/workout-plans/templates',
+      );
+      if (!mounted) return;
+      final selected = await showModalBottomSheet<Map<String, dynamic>>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => PlanTemplatePicker(templates: trainingList(raw)),
+      );
+      if (selected == null || !mounted) return;
+      await edit(trainingPlanDraft(selected));
+    } catch (e) {
+      if (mounted) showMessage(context, displayError(e), error: true);
+    } finally {
+      if (mounted) setState(() => loadingTemplates = false);
     }
   }
 
@@ -80,13 +104,16 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const PageIntro(
-            title: 'Giáo án',
-          ),
+          const PageIntro(title: 'Giáo án'),
           FilledButton.icon(
             onPressed: () => edit(),
             icon: const Icon(Icons.add),
             label: const Text('Tạo giáo án'),
+          ),
+          OutlinedButton.icon(
+            onPressed: loadingTemplates ? null : pickTemplate,
+            icon: const Icon(Icons.library_books_outlined),
+            label: Text(loadingTemplates ? 'Đang tải mẫu…' : 'Giáo án mẫu'),
           ),
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
@@ -216,6 +243,118 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class PlanTemplatePicker extends StatelessWidget {
+  const PlanTemplatePicker({super.key, required this.templates});
+
+  final List<Map<String, dynamic>> templates;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Giáo án mẫu',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Đóng',
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          if (templates.isEmpty)
+            const Text(
+              'Chưa có mẫu phù hợp với các bài tập đang dùng. Bạn vẫn có thể tự tạo giáo án.',
+            )
+          else
+            const Text(
+              'Chọn mẫu để chỉnh bài, số hiệp và mức tạ trước khi lưu. Khởi động nhẹ trước buổi tập và dừng nếu thấy đau.',
+            ),
+          for (final plan in templates) _card(context, plan),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, Map<String, dynamic> plan) {
+    final days = trainingList(plan['days']);
+    final image = days
+        .expand((day) => trainingList(day['exercises']))
+        .map((item) => item['imageUrl'])
+        .whereType<String>()
+        .where((url) => url.isNotEmpty)
+        .firstOrNull;
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                if (image != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: CatalogImage(
+                      image,
+                      width: 64,
+                      height: 64,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Text(
+                    '${plan['name']}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text('${plan['description']}'),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text('Xem ${days.length} buổi tập'),
+              expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final day in days) ...[
+                  Text(
+                    '${day['name']}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  for (final item in trainingList(day['exercises']))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                        "${item['exerciseName']} · ${item['targetSets']} × ${item['targetReps']} · nghỉ ${item['restSeconds']} giây",
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+            ),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, plan),
+              child: const Text('Dùng mẫu này'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -604,9 +743,7 @@ class _PlanEditorState extends State<_PlanEditor> {
                       icon: const Icon(Icons.add),
                       label: const Text('Thêm ngày tập'),
                     ),
-                    const Text(
-                      'RIR: số lần bạn còn lặp thêm được.',
-                    ),
+                    const Text('RIR: số lần bạn còn lặp thêm được.'),
                   ],
                 ),
               ),
