@@ -13,6 +13,7 @@ const featureNames: Record<FeaturePermission, string> = {
   quoteEnabled: "Câu nói yêu thích",
   financeEnabled: "Tài chính",
   journalEnabled: "Nhật ký",
+  rentalEnabled: "Quản lý nhà trọ",
 };
 
 export default function FeatureRoute({ feature }: { feature: FeaturePermission }) {

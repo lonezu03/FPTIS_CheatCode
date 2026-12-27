@@ -9,7 +9,8 @@ export type FeaturePermission =
   | "scheduleEnabled"
   | "quoteEnabled"
   | "financeEnabled"
-  | "journalEnabled";
+  | "journalEnabled"
+  | "rentalEnabled";
 
 export function canUseFeature(user: AuthUser | null, feature: FeaturePermission) {
   return user?.role === "ADMIN" || user?.[feature] === true;

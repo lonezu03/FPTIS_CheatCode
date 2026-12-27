@@ -43,6 +43,18 @@ describe("navigation config", () => {
     expect(routes(visibleNavGroups(user({ healthEnabled: true, financeEnabled: true }), false))).toContain("/purchase-prices");
   });
 
+  it("keeps every rental workflow behind one opt-in special item", () => {
+    const hidden = visibleNavGroups(user(), false);
+    expect(hidden.some(g => g.id === "special")).toBe(false);
+    expect(searchNav(hidden, "phòng trọ").map(hit => hit.item.to)).not.toContain("/rentals");
+    const visible = visibleNavGroups(user({ rentalEnabled: true }), false);
+    expect(visible.find(g => g.id === "special")?.items.map(i => i.to)).toEqual(["/rentals"]);
+    for (const term of ["phòng trọ", "khach thue", "điện nước", "nhà mây"]) {
+      expect(searchNav(visible, term).map(hit => hit.item.to)).toEqual(["/rentals"]);
+    }
+    expect(findActive(visible, "/rentals")?.item.label).toBe("Quản lý nhà trọ");
+  });
+
   it("gives admins every module including administration", () => {
     const visible = visibleNavGroups(user({ role: "ADMIN" }), true);
     expect(routes(visible)).toHaveLength(navGroups.flatMap((group) => group.items).length);

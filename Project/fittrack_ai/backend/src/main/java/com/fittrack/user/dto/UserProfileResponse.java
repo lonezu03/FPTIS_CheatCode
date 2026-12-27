@@ -19,6 +19,7 @@ public class UserProfileResponse {
     private Boolean quoteEnabled;
     private Boolean financeEnabled;
     private Boolean journalEnabled;
+    private Boolean rentalEnabled;
     private Boolean passwordChangeRequired;
     private Boolean assistantConsent;
     private Boolean emailNotificationsEnabled;

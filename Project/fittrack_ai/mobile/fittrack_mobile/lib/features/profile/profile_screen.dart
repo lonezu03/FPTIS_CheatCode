@@ -163,6 +163,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         avatar: Icon(Icons.menu_book_outlined, size: 18),
                         label: Text('Nhật ký'),
                       ),
+                    if (auth.rentalEnabled || auth.isAdmin)
+                      const Chip(
+                        avatar: Icon(Icons.apartment_outlined, size: 18),
+                        label: Text('Quản lý nhà trọ'),
+                      ),
                     if (auth.chatbotEnabled || auth.isAdmin)
                       const Chip(
                         avatar: Icon(Icons.smart_toy_outlined, size: 18),

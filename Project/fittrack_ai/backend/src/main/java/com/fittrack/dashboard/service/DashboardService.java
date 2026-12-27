@@ -142,6 +142,7 @@ public class DashboardService {
                 .quoteEnabled(Boolean.TRUE.equals(user.getQuoteEnabled()))
                 .financeEnabled(Boolean.TRUE.equals(user.getFinanceEnabled()))
                 .journalEnabled(Boolean.TRUE.equals(user.getJournalEnabled()))
+                .rentalEnabled(Boolean.TRUE.equals(user.getRentalEnabled()))
                 .latestWorkoutNote(latestWorkoutNote)
                 .remainingCalories(round(targetCalories - totalCalories))
                 .remainingProtein(round(targetProtein - totalProtein))

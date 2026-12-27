@@ -14,6 +14,7 @@ export type AuthUser = {
   quoteEnabled: boolean;
   financeEnabled: boolean;
   journalEnabled: boolean;
+  rentalEnabled?: boolean;
   passwordChangeRequired: boolean;
 };
 

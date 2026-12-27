@@ -18,6 +18,7 @@ import '../assistant/assistant_screen.dart';
 import '../help/user_guide_sheet.dart';
 import '../lunch/lunch_screen.dart';
 import '../journal/journal_screen.dart';
+import '../rentals/rentals_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../planner/planner_screen.dart';
 import '../profile/profile_screen.dart';
@@ -171,6 +172,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         Icons.menu_book,
         JournalScreen(),
       ),
+    if (user.rentalEnabled || user.isAdmin)
+      const _Destination(
+        'Quản lý nhà trọ',
+        Icons.apartment_outlined,
+        Icons.apartment,
+        RentalsScreen(),
+      ),
     if (user.financeEnabled || user.isAdmin)
       const _Destination(
         'Tài chính',
@@ -243,6 +251,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     'Lịch & việc': 'planner',
     'Câu nói': 'quotes',
     'Nhật ký': 'journal',
+    'Quản lý nhà trọ': 'rentals',
     'Tài chính': 'finance',
     'AnCai PT': 'assistant',
     'Giáo án': 'workoutPlans',
@@ -271,9 +280,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   List<_Destination> _phoneDestinations(AuthUser user) {
     final primaryModules = _destinations(user)
         .where((e) => _moduleKey(e.label) != null)
+        .take(4)
         .toList();
+    final rentalIndex = primaryModules.indexWhere(
+      (e) => _moduleKey(e.label) == 'rentals',
+    );
     return [
-      ...primaryModules.take(4),
+      ...primaryModules,
       if (primaryModules.isEmpty)
         const _Destination(
           'Cá nhân',
@@ -285,7 +298,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         'Thêm',
         Icons.apps_outlined,
         Icons.apps,
-        MoreScreen(user: user, menu: menu),
+        MoreScreen(
+          user: user,
+          menu: menu,
+          onOpenRentals: rentalIndex < 0
+              ? null
+              : () => setState(() {
+                  index = rentalIndex;
+                  selectedLabel = primaryModules[rentalIndex].label;
+                }),
+        ),
         notification: true,
       ),
     ];

@@ -59,6 +59,83 @@ AuthUser _user(String role, {bool fitness = true, bool health = true}) =>
     );
 
 void main() {
+  test(
+    'old menu remains readable and rentals need both visibility and a grant',
+    () {
+      final api = _MenuApi();
+      final menu = MobileMenuController(api);
+      final user = _user('USER');
+      final enabled = AuthUser.fromJson({
+        ...user.toJson(),
+        'rentalEnabled': true,
+      });
+      final old = api.rows.where((row) => row['key'] != 'rentals').toList();
+      menu.accept({'version': 0, 'modules': old});
+      expect(menu.modules, hasLength(13));
+      expect(menu.allows('rentals', enabled), isFalse);
+      menu.accept({'version': 1, 'modules': api.rows});
+      expect(menu.allows('rentals', user), isFalse);
+      expect(
+        menu.allows('rentals', AuthUser.fromJson(enabled.toJson())),
+        isTrue,
+      );
+      expect(menu.allows('rentals', _user('ADMIN')), isTrue);
+      api.rows.lastWhere((row) => row['key'] == 'rentals')['visible'] = false;
+      menu.accept({'version': 2, 'modules': api.rows});
+      expect(menu.allows('rentals', enabled), isFalse);
+      expect(menu.allows('rentals', _user('ADMIN')), isFalse);
+      menu.dispose();
+      api.activity.dispose();
+    },
+  );
+  testWidgets(
+    'More offers one rental entry and reuses the existing tab when pinned',
+    (tester) async {
+      final api = _MenuApi();
+      final user = AuthUser.fromJson({
+        ..._user('USER').toJson(),
+        'rentalEnabled': true,
+      });
+      final session = AuthSession(api)..user = user;
+      final menu = MobileMenuController(api)
+        ..accept({'version': 0, 'modules': api.rows});
+      final notifications = NotificationCenter(api);
+      var opens = 0;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<ApiClient>.value(value: api),
+            ChangeNotifierProvider<AuthSession>.value(value: session),
+            ChangeNotifierProvider<NotificationCenter>.value(
+              value: notifications,
+            ),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: MoreScreen(
+                user: user,
+                menu: menu,
+                onOpenRentals: () => opens++,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField).first, 'phong tro');
+      await tester.pumpAndSettle();
+      expect(find.text('Quản lý nhà trọ'), findsOneWidget);
+      expect(find.text('Đặc biệt'), findsOneWidget);
+      await tester.tap(find.text('Quản lý nhà trọ'));
+      await tester.pumpAndSettle();
+      expect(opens, 1);
+      expect(find.byType(AppBar), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      notifications.dispose();
+      menu.dispose();
+      session.dispose();
+      api.activity.dispose();
+    },
+  );
   testWidgets(
     'More searches accentless names without exposing hidden modules',
     (tester) async {
@@ -94,6 +171,10 @@ void main() {
       await tester.enterText(search, 'deadline');
       await tester.pump();
       expect(find.text('Lịch & việc'), findsOneWidget);
+      await tester.enterText(search, 'nha tro');
+      await tester.pump();
+      expect(find.text('Quản lý nhà trọ'), findsNothing);
+      expect(find.text('Không tìm thấy chức năng phù hợp.'), findsOneWidget);
       await tester.enterText(search, 'kho thuc pham');
       await tester.pump();
       expect(find.text('Kho thực phẩm'), findsNothing);

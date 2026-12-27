@@ -80,6 +80,9 @@ public class User {
     private Boolean journalEnabled;
 
     @Column(nullable = false, columnDefinition = "boolean default false")
+    private Boolean rentalEnabled;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
     private Boolean passwordChangeRequired;
 
     @Column(nullable = false, columnDefinition = "bigint default 0")
@@ -145,6 +148,9 @@ public class User {
         }
         if (this.journalEnabled == null) {
             this.journalEnabled = true;
+        }
+        if (this.rentalEnabled == null) {
+            this.rentalEnabled = false;
         }
 
         if (this.passwordChangeRequired == null) {

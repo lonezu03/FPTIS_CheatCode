@@ -42,6 +42,10 @@ class FlywayPostgresMigrationTest {
             assertTrue(exists(connection,
                     "select 1 from information_schema.tables where table_name = 'lunch_payment_requests'"));
             assertTrue(exists(connection,
+                    "select 1 from information_schema.columns where table_name = 'users' and column_name = 'rental_enabled' and is_nullable = 'NO'"));
+            assertTrue(exists(connection,
+                    "select 1 from pg_indexes where indexname = 'idx_rental_payments_invoice'"));
+            assertTrue(exists(connection,
                     "select 1 from pg_indexes where indexname = 'idx_todos_calendar_owner_anchor'"));
             assertTrue(exists(connection,
                     "select 1 from pg_indexes where indexname = 'idx_schedule_calendar_owner_repeat'"));

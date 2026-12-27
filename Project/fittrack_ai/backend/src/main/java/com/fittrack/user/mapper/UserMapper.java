@@ -27,6 +27,7 @@ public class UserMapper {
                 .quoteEnabled(Boolean.TRUE.equals(user.getQuoteEnabled()))
                 .financeEnabled(Boolean.TRUE.equals(user.getFinanceEnabled()))
                 .journalEnabled(Boolean.TRUE.equals(user.getJournalEnabled()))
+                .rentalEnabled(Boolean.TRUE.equals(user.getRentalEnabled()))
                 .passwordChangeRequired(Boolean.TRUE.equals(user.getPasswordChangeRequired()))
                 .assistantConsent(Boolean.TRUE.equals(user.getAssistantConsent()))
                 .emailNotificationsEnabled(Boolean.TRUE.equals(user.getEmailNotificationsEnabled()))

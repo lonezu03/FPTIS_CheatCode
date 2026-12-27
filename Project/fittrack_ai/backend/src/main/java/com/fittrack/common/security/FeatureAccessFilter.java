@@ -87,6 +87,9 @@ public class FeatureAccessFilter extends OncePerRequestFilter {
                 && !Boolean.TRUE.equals(user.getJournalEnabled())) {
             return "Nhật ký";
         }
+        if (path.startsWith("/api/rentals") && !Boolean.TRUE.equals(user.getRentalEnabled())) {
+            return "Quản lý nhà trọ";
+        }
         return null;
     }
 

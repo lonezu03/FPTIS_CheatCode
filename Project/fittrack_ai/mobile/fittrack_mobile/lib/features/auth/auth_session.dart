@@ -23,6 +23,7 @@ class AuthUser {
     this.quoteEnabled = false,
     this.financeEnabled = false,
     this.journalEnabled = false,
+    this.rentalEnabled = false,
     required this.passwordChangeRequired,
   });
 
@@ -39,6 +40,7 @@ class AuthUser {
   final bool quoteEnabled;
   final bool financeEnabled;
   final bool journalEnabled;
+  final bool rentalEnabled;
   final bool passwordChangeRequired;
 
   bool get isAdmin => role == 'ADMIN';
@@ -57,6 +59,7 @@ class AuthUser {
     quoteEnabled: json['quoteEnabled'] == true,
     financeEnabled: json['financeEnabled'] == true,
     journalEnabled: json['journalEnabled'] == true,
+    rentalEnabled: json['rentalEnabled'] == true,
     passwordChangeRequired: json['passwordChangeRequired'] == true,
   );
 
@@ -74,6 +77,7 @@ class AuthUser {
     'quoteEnabled': quoteEnabled,
     'financeEnabled': financeEnabled,
     'journalEnabled': journalEnabled,
+    'rentalEnabled': rentalEnabled,
     'passwordChangeRequired': passwordChangeRequired,
   };
 }

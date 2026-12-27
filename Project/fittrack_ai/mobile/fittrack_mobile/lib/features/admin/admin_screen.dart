@@ -232,6 +232,12 @@ class _UsersAdminTabState extends State<_UsersAdminTab> {
                       onChanged: (v) => _toggle(user, 'journalEnabled', v),
                     ),
                     SwitchListTile(
+                      title: const Text('Quản lý nhà trọ'),
+                      subtitle: const Text('Module đặc biệt'),
+                      value: user['rentalEnabled'] == true,
+                      onChanged: (v) => _toggle(user, 'rentalEnabled', v),
+                    ),
+                    SwitchListTile(
                       title: const Text('Tài chính cá nhân'),
                       value: user['financeEnabled'] == true,
                       onChanged: (v) => _toggle(user, 'financeEnabled', v),

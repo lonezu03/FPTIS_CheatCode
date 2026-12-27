@@ -36,6 +36,7 @@ public class DashboardTodayResponse {
     private boolean quoteEnabled;
     private boolean financeEnabled;
     private boolean journalEnabled;
+    private boolean rentalEnabled;
     private String latestWorkoutNote;
     private Double remainingCalories;
     private Double remainingProtein;

@@ -20,6 +20,7 @@ const mobileModuleLabels = <String, String>{
   'exercises': 'Kho bài tập',
   'foods': 'Kho thực phẩm',
   'nutrition': 'Nhật ký ăn uống',
+  'rentals': 'Quản lý nhà trọ',
 };
 
 const mobileMenuCacheKey = 'fittrack_mobile_menu';
@@ -98,7 +99,7 @@ class MobileMenuController extends ChangeNotifier {
       if (!_disposed && modules.isNotEmpty) notifyListeners();
       for (var attempt = 0; ; attempt++) {
         try {
-          accept(await api.get('/mobile-menu'));
+          accept(await api.get('/mobile-menu', queryParameters: {'schema': 2}));
           break;
         } catch (e) {
           if (_disposed) return;
@@ -126,9 +127,12 @@ class MobileMenuController extends ChangeNotifier {
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
     final keys = rows.map((e) => e['key']).toSet();
-    if (rows.length != mobileModuleLabels.length ||
+    // The pre-rentals server and its on-device cache contain exactly the original keys.
+    final expected = mobileModuleLabels.keys
+        .where((key) => key != 'rentals' || keys.contains('rentals'));
+    if (rows.length != expected.length ||
         keys.length != rows.length ||
-        !keys.containsAll(mobileModuleLabels.keys) ||
+        !keys.containsAll(expected) ||
         rows.any((e) => e['visible'] is! bool)) {
       throw const FormatException('Danh sách module không hợp lệ.');
     }
@@ -149,6 +153,7 @@ class MobileMenuController extends ChangeNotifier {
       'quotes' => user.quoteEnabled,
       'finance' => user.financeEnabled,
       'journal' => user.journalEnabled,
+      'rentals' => user.rentalEnabled,
       'assistant' => user.chatbotEnabled,
       _ => false,
     };

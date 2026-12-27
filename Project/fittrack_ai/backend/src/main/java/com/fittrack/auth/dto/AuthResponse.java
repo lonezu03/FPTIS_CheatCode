@@ -23,6 +23,7 @@ public class AuthResponse {
     private Boolean quoteEnabled;
     private Boolean financeEnabled;
     private Boolean journalEnabled;
+    private Boolean rentalEnabled;
     private Boolean passwordChangeRequired;
     private String refreshToken;
 }

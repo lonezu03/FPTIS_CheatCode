@@ -14,6 +14,7 @@ export type UserProfile = {
   quoteEnabled: boolean;
   financeEnabled: boolean;
   journalEnabled: boolean;
+  rentalEnabled?: boolean;
   passwordChangeRequired: boolean;
   assistantConsent: boolean;
   emailNotificationsEnabled: boolean;

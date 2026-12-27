@@ -49,6 +49,27 @@ class MobileMenuIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
     }
+    @Test void schemaTwoAddsOneRentalEntryAndLegacySavesKeepItsVisibilityAndPosition() throws Exception {
+        mvc.perform(get("/api/mobile-menu?schema=2").with(user("regular").roles("USER")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.modules.length()").value(14))
+                .andExpect(jsonPath("$.modules[13].key").value("rentals"));
+        var extended = new ArrayList<>(MobileMenuService.defaults());
+        extended.add(3, new MobileMenuService.Entry("rentals", false));
+        var v2 = new MobileMenuService.Menu(service.get().version(), extended);
+        mvc.perform(put("/api/admin/mobile-menu").with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(v2)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.modules.length()").value(14));
+        var legacy = service.get();
+        assertEquals(MobileMenuService.defaults(), legacy.modules());
+        var reversed = new ArrayList<>(legacy.modules());
+        Collections.reverse(reversed);
+        assertEquals(reversed, service.update(new MobileMenuService.Menu(legacy.version(), reversed), "old").modules());
+        reversed.add(3, new MobileMenuService.Entry("rentals", false));
+        assertEquals(reversed, service.get(2).modules());
+        assertThrows(ResponseStatusException.class, () -> service.update(v2, "stale"));
+        assertThrows(IllegalArgumentException.class, () -> service.update(
+                new MobileMenuService.Menu(service.get().version(), extended.subList(0, 13)), "invalid"));
+    }
     @Test void supportsAllHiddenReorderingAndAuditWithoutChangingUserPermissions() {
         var input = new ArrayList<>(MobileMenuService.defaults()); Collections.reverse(input);
         var hidden = input.stream().map(e -> new MobileMenuService.Entry(e.key(), false)).toList();

@@ -4,6 +4,7 @@ import {
   Bell,
   BellRing,
   BookHeart,
+  Building2,
   CalendarDays,
   CalendarHeart,
   Pill,
@@ -201,6 +202,20 @@ export const navGroups: NavGroup[] = [
       { to: "/music/guitar", label: "Ghi-ta", icon: Guitar, keywords: "guitar ghi ta ghita dan hop am chord spider tiet tau quat cha" },
       { to: "/music/flute", label: "Sáo trúc C5", icon: Wind, keywords: "sao truc sao do flute the bam ngan dai not nhac" },
       { to: "/music/tools", label: "Đếm nhịp & lên dây", icon: Timer, keywords: "metronome dem nhip tuner chinh day len day cao do nhac cu dan sao" },
+    ],
+  },
+  {
+    id: "special",
+    label: "Đặc biệt",
+    icon: Building2,
+    items: [
+      {
+        to: "/rentals",
+        label: "Quản lý nhà trọ",
+        icon: Building2,
+        feature: "rentalEnabled",
+        keywords: "nha may quan ly nha tro khu tro phong tro khach thue hop dong dien nuoc hoa don tien phong thu tien cong no rental",
+      },
     ],
   },
   {

@@ -10,6 +10,7 @@ import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart';
 import '../quotes/quote_screen.dart';
 import '../journal/journal_screen.dart';
+import '../rentals/rentals_screen.dart';
 import '../finance/finance_screen.dart';
 import '../assistant/assistant_screen.dart';
 import '../fitness/fitness_screen.dart';
@@ -35,10 +36,16 @@ import '../personal_tracking/monthly_report_screen.dart';
 import '../music/music_screen.dart';
 
 class MoreScreen extends StatefulWidget {
-  const MoreScreen({super.key, required this.user, required this.menu});
+  const MoreScreen({
+    super.key,
+    required this.user,
+    required this.menu,
+    this.onOpenRentals,
+  });
 
   final AuthUser user;
   final MobileMenuController menu;
+  final VoidCallback? onOpenRentals;
 
   @override
   State<MoreScreen> createState() => _MoreScreenState();
@@ -55,6 +62,7 @@ const _searchAliases = <String, String>{
   'Câu nói': 'trích dẫn quote',
   'Tài chính': 'chi tiêu thu chi tiền giao dịch ngân sách',
   'Nhật ký': 'nhật kí viết cảm xúc',
+  'Quản lý nhà trọ': 'đặc biệt nhà mây khu trọ phòng trọ khách thuê hợp đồng điện nước hóa đơn thanh toán công nợ',
   'AnCai PT': 'trợ lý chatbot hỏi đáp',
   'Giáo án': 'kế hoạch tập lịch tập',
   'Nhật ký ăn uống': 'calo calories bữa ăn dinh dưỡng',
@@ -315,6 +323,7 @@ class _MoreScreenState extends State<MoreScreen> {
       'quotes': (Icons.format_quote_outlined, const QuoteScreen()),
       'finance': (Icons.account_balance_wallet_outlined, const FinanceScreen()),
       'journal': (Icons.menu_book_outlined, const JournalScreen()),
+      'rentals': (Icons.apartment_outlined, const RentalsScreen(showTitle: false)),
       'assistant': (Icons.smart_toy_outlined, const AssistantScreen()),
       'workoutPlans': (
         Icons.calendar_month_outlined,
@@ -333,9 +342,14 @@ class _MoreScreenState extends State<MoreScreen> {
           ListTile(
             leading: CircleAvatar(child: Icon(pages[entry['key']]!.$1)),
             title: Text(mobileModuleLabels[entry['key']]!),
+            subtitle: entry['key'] == 'rentals' ? const Text('Đặc biệt') : null,
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               final key = entry['key'] as String;
+              if (key == 'rentals' && widget.onOpenRentals != null) {
+                widget.onOpenRentals!();
+                return;
+              }
               final page = pages[key]!.$2;
               if (const ['exercises', 'foods'].contains(key)) {
                 Navigator.push(

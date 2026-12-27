@@ -17,6 +17,7 @@ export type AdminUser = {
   quoteEnabled: boolean;
   financeEnabled: boolean;
   journalEnabled: boolean;
+  rentalEnabled?: boolean;
   createdAt: string;
 };
 
@@ -61,6 +62,7 @@ export async function updateAdminUser(
     quoteEnabled?: boolean;
     financeEnabled?: boolean;
     journalEnabled?: boolean;
+    rentalEnabled?: boolean;
   },
 ): Promise<AdminUser> {
   const response = await api.patch<AdminUser>(`/admin/users/${id}`, payload);

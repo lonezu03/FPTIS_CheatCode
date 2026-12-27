@@ -24,6 +24,7 @@ export type DashboardToday = {
   quoteEnabled: boolean;
   financeEnabled: boolean;
   journalEnabled: boolean;
+  rentalEnabled?: boolean;
   latestWorkoutNote: string | null;
   remainingCalories: number;
   remainingProtein: number;

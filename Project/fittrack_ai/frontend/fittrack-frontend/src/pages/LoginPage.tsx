@@ -72,6 +72,7 @@ export default function LoginPage() {
         quoteEnabled: data.quoteEnabled,
         financeEnabled: data.financeEnabled,
         journalEnabled: data.journalEnabled,
+        rentalEnabled: data.rentalEnabled === true,
         passwordChangeRequired: data.passwordChangeRequired,
       });
       navigate(data.passwordChangeRequired ? "/change-password" : "/dashboard", { replace: true });

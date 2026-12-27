@@ -64,6 +64,7 @@ class AuthServiceTest {
                         && Boolean.TRUE.equals(user.getQuoteEnabled())
                         && Boolean.TRUE.equals(user.getFinanceEnabled())
                         && Boolean.TRUE.equals(user.getJournalEnabled())
+                        && Boolean.FALSE.equals(user.getRentalEnabled())
         ));
     }
 
@@ -92,6 +93,7 @@ class AuthServiceTest {
                         && Boolean.TRUE.equals(user.getQuoteEnabled())
                         && Boolean.TRUE.equals(user.getFinanceEnabled())
                         && Boolean.TRUE.equals(user.getJournalEnabled())
+                        && Boolean.FALSE.equals(user.getRentalEnabled())
         ));
     }
 

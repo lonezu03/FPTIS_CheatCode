@@ -136,6 +136,9 @@ public class AdminUserService {
         if (request.journalEnabled() != null) {
             target.setJournalEnabled(request.journalEnabled());
         }
+        if (request.rentalEnabled() != null) {
+            target.setRentalEnabled(request.rentalEnabled());
+        }
         AdminUserResponse response = toResponse(userRepository.save(target));
         auditService.record(currentAdmin, "USER_UPDATED", "USER", target.getId(), Map.ofEntries(
                 Map.entry("role", target.getRole()), Map.entry("active", Boolean.TRUE.equals(target.getActive())),
@@ -147,7 +150,8 @@ public class AdminUserService {
                 Map.entry("scheduleEnabled", Boolean.TRUE.equals(target.getScheduleEnabled())),
                 Map.entry("quoteEnabled", Boolean.TRUE.equals(target.getQuoteEnabled())),
                 Map.entry("financeEnabled", Boolean.TRUE.equals(target.getFinanceEnabled())),
-                Map.entry("journalEnabled", Boolean.TRUE.equals(target.getJournalEnabled()))
+                Map.entry("journalEnabled", Boolean.TRUE.equals(target.getJournalEnabled())),
+                Map.entry("rentalEnabled", Boolean.TRUE.equals(target.getRentalEnabled()))
         ));
         return response;
     }
@@ -181,6 +185,7 @@ public class AdminUserService {
         target.setQuoteEnabled(false);
         target.setFinanceEnabled(false);
         target.setJournalEnabled(false);
+        target.setRentalEnabled(false);
         userRepository.save(target);
         auditService.record(currentAdmin, "USER_DELETED", "USER", targetId, Map.of(
                 "email", targetEmail,
@@ -218,6 +223,7 @@ public class AdminUserService {
                 Boolean.TRUE.equals(user.getQuoteEnabled()),
                 Boolean.TRUE.equals(user.getFinanceEnabled()),
                 Boolean.TRUE.equals(user.getJournalEnabled()),
+                Boolean.TRUE.equals(user.getRentalEnabled()),
                 user.getCreatedAt()
         );
     }

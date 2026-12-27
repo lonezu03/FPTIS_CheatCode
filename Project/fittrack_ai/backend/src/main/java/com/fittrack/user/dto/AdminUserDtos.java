@@ -27,6 +27,7 @@ public final class AdminUserDtos {
             boolean quoteEnabled,
             boolean financeEnabled,
             boolean journalEnabled,
+            boolean rentalEnabled,
             LocalDateTime createdAt
     ) {
     }
@@ -48,10 +49,11 @@ public final class AdminUserDtos {
             Boolean scheduleEnabled,
             Boolean quoteEnabled,
             Boolean financeEnabled,
-            Boolean journalEnabled
+            Boolean journalEnabled,
+            Boolean rentalEnabled
     ) {
         public UpdateAdminUserRequest(String fullName, String role, Boolean active) {
-            this(fullName, role, active, null, null, null, null, null, null, null, null, null);
+            this(fullName, role, active, null, null, null, null, null, null, null, null, null, null);
         }
 
         public UpdateAdminUserRequest(
@@ -67,7 +69,7 @@ public final class AdminUserDtos {
                 Boolean quoteEnabled
         ) {
             this(fullName, role, active, lunchEnabled, fitnessEnabled, healthEnabled,
-                    chatbotEnabled, todoEnabled, scheduleEnabled, quoteEnabled, null, null);
+                    chatbotEnabled, todoEnabled, scheduleEnabled, quoteEnabled, null, null, null);
         }
     }
 

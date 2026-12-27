@@ -57,6 +57,7 @@ export default function AppLayout() {
         quoteEnabled: profile.quoteEnabled,
         financeEnabled: profile.financeEnabled,
         journalEnabled: profile.journalEnabled,
+        rentalEnabled: profile.rentalEnabled === true,
         passwordChangeRequired: profile.passwordChangeRequired,
       });
       return profile;
@@ -85,6 +86,7 @@ export default function AppLayout() {
       quoteEnabled: profile.quoteEnabled,
       financeEnabled: profile.financeEnabled,
       journalEnabled: profile.journalEnabled,
+      rentalEnabled: profile.rentalEnabled === true,
       passwordChangeRequired: profile.passwordChangeRequired,
     };
   }, [authUser, profileQuery.data]);

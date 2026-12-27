@@ -54,6 +54,7 @@ public class AuthService {
                 .quoteEnabled(true)
                 .financeEnabled(true)
                 .journalEnabled(true)
+                .rentalEnabled(false)
                 .emailVerified(true)
                 .build();
 
@@ -162,6 +163,7 @@ public class AuthService {
                 .quoteEnabled(Boolean.TRUE.equals(user.getQuoteEnabled()))
                 .financeEnabled(Boolean.TRUE.equals(user.getFinanceEnabled()))
                 .journalEnabled(Boolean.TRUE.equals(user.getJournalEnabled()))
+                .rentalEnabled(Boolean.TRUE.equals(user.getRentalEnabled()))
                 .passwordChangeRequired(Boolean.TRUE.equals(user.getPasswordChangeRequired()))
                 .build();
     }

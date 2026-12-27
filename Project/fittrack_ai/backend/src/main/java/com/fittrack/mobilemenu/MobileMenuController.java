@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.*;
 public class MobileMenuController {
     private final MobileMenuService service;
     @GetMapping("/api/mobile-menu")
-    public ResponseEntity<MobileMenuService.Menu> get() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.get());
+    public ResponseEntity<MobileMenuService.Menu> get(@RequestParam(defaultValue = "1") int schema) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.get(schema));
     }
     // SecurityConfig protects /api/admin/** independently of method security.
     @PutMapping("/api/admin/mobile-menu")

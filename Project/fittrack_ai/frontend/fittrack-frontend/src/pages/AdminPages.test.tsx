@@ -49,11 +49,16 @@ describe("admin pages", () => {
 
     fireEvent.click((await screen.findAllByRole("button", { name: "Sửa" }))[0]);
     const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "Bật hết" }));
+    expect(dialog.getByLabelText("Quản lý nhà trọ")).toBeChecked();
+    fireEvent.click(dialog.getByRole("button", { name: "Mặc định" }));
+    expect(dialog.getByLabelText("Quản lý nhà trọ")).not.toBeChecked();
     fireEvent.click(dialog.getByRole("button", { name: "Tắt hết" }));
     fireEvent.click(dialog.getByLabelText("Đặt cơm"));
+    fireEvent.click(dialog.getByLabelText("Quản lý nhà trọ"));
     fireEvent.click(dialog.getByRole("button", { name: "Lưu thay đổi" }));
     await waitFor(() => expect(updateAdminUser).toHaveBeenCalled());
-    expect(vi.mocked(updateAdminUser).mock.calls[0][1]).toMatchObject({ fullName: "An", role: "USER", active: true, lunchEnabled: true, financeEnabled: false });
+    expect(vi.mocked(updateAdminUser).mock.calls[0][1]).toMatchObject({ fullName: "An", role: "USER", active: true, lunchEnabled: true, financeEnabled: false, rentalEnabled: true });
   });
 
   it("asks before sending an announcement and only sends to the chosen people", async () => {

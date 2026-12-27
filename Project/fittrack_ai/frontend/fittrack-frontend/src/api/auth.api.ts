@@ -16,6 +16,7 @@ export type AuthResponse = {
   quoteEnabled: boolean;
   financeEnabled: boolean;
   journalEnabled: boolean;
+  rentalEnabled?: boolean;
   passwordChangeRequired: boolean;
 };
 

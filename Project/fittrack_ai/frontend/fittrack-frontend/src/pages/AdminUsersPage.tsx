@@ -55,6 +55,7 @@ type UserAccessPayload = {
   quoteEnabled: boolean;
   financeEnabled: boolean;
   journalEnabled: boolean;
+  rentalEnabled: boolean;
 };
 
 type ModuleKey = Exclude<keyof UserAccessPayload, "fullName" | "role" | "active">;
@@ -70,6 +71,7 @@ const modules: Array<[ModuleKey, string]> = [
   ["quoteEnabled", "Câu nói"],
   ["financeEnabled", "Tài chính cá nhân"],
   ["journalEnabled", "Nhật ký cá nhân"],
+  ["rentalEnabled", "Quản lý nhà trọ"],
 ];
 
 const statusFilters: Array<[AdminUserStatusFilter, string]> = [
@@ -367,7 +369,7 @@ function EditUserDialog({
   const [fullName, setFullName] = useState(user.fullName ?? "");
   const [role, setRole] = useState<"USER" | "ADMIN">(user.role);
   const [active, setActive] = useState(user.active);
-  const [access, setAccess] = useState<Access>(() => Object.fromEntries(modules.map(([key]) => [key, user[key]])) as Access);
+  const [access, setAccess] = useState<Access>(() => Object.fromEntries(modules.map(([key]) => [key, user[key] === true])) as Access);
   const setAll = (value: (key: ModuleKey) => boolean) => setAccess(Object.fromEntries(modules.map(([key]) => [key, value(key)])) as Access);
 
   const isSelf = user.id === currentUserId;
@@ -424,7 +426,7 @@ function EditUserDialog({
               {role !== "ADMIN" && (
                 <div className="flex flex-wrap gap-1">
                   <Button type="button" size="sm" variant="ghost" onClick={() => setAll(() => true)}>Bật hết</Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setAll((key) => key !== "lunchEnabled")}>Mặc định</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setAll((key) => key !== "lunchEnabled" && key !== "rentalEnabled")}>Mặc định</Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => setAll(() => false)}>Tắt hết</Button>
                 </div>
               )}

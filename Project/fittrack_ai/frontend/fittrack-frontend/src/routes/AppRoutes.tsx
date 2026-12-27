@@ -31,6 +31,7 @@ const MedicinesPage = lazy(() => import("../pages/MedicinesPage"));
 const QuotesPage = lazy(() => import("../pages/QuotesPage"));
 const FinancePage = lazy(() => import("../pages/FinancePage"));
 const JournalPage = lazy(() => import("../pages/JournalPage"));
+const RentalsPage = lazy(() => import("../pages/RentalsPage"));
 const AdminJournalPromptsPage = lazy(() => import("../pages/AdminJournalPromptsPage"));
 const ChangePasswordPage = lazy(() => import("../pages/ChangePasswordPage"));
 const MealPlanningPage = lazy(() => import('../pages/MealPlanningPage'));
@@ -99,6 +100,9 @@ export default function AppRoutes() {
                 <Route path="/finance" element={<FinancePage />} />
                 <Route path="/finance/savings" element={<SavingsGoalsPage />} />
                 <Route path="/finance/shared" element={<SharedExpensesPage />} />
+              </Route>
+              <Route element={<FeatureRoute feature="rentalEnabled" />}>
+                <Route path="/rentals" element={<RentalsPage />} />
               </Route>
               <Route element={<FeatureRoute feature="journalEnabled" />}>
                 <Route path="/journal" element={<JournalPage />} />
